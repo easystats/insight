@@ -9,6 +9,11 @@
 
 ## Bug fixes
 
+* Fixed a bug in `get_loglikelihood()` with adjustment that caused incorrect
+  Jacobian adjustments for `identity` and `expm1` response transformations, as
+  well as for unweighted models with other transformations such as `log(x + 1)`
+  or `log(log(x))`.
+
 * `check_if_installed()` now reports the original load error when an installed
   package cannot be loaded. Installation prompts only include packages that are
   missing or require an update (easystats/performance#692).
