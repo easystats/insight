@@ -1,5 +1,4 @@
 skip_on_cran()
-skip_on_os("mac")
 skip_if_not_installed("mice")
 skip_if_not_installed("nnet")
 
@@ -17,34 +16,23 @@ test_that("param", {
   pooled <- mice::pool(model)
   out1 <- get_parameters(pooled)
   out2 <- get_statistic(pooled)
-  out1$Estimate <- round(out1$Estimate, 4)
-  out2$Statistic <- round(out2$Statistic, 4)
-  expect_equal(out1$Response, c("6", "6", "6", "8", "8", "8"))
-  expect_equal(out2$Response, c("6", "6", "6", "8", "8", "8"))
-  expect_identical(
-    capture.output(out1),
-    c(
-      "    Parameter Estimate Response",
-      "1 (Intercept) -54.2937        6",
-      "2        disp   0.2231        6",
-      "3          hp   0.2030        6",
-      "4 (Intercept) -92.8615        8",
-      "5        disp   0.2578        8",
-      "6          hp   0.4259        8"
-    )
-  )
-  expect_identical(
-    capture.output(out2),
-    c(
-      "    Parameter Statistic Response",
-      "1 (Intercept)   -1.1577        6",
-      "2        disp    0.5763        6",
-      "3          hp    0.3571        6",
-      "4 (Intercept)   -1.3732        8",
-      "5        disp    0.6402        8",
-      "6          hp    0.6742        8"
-    )
-  )
+  expect_identical(out1$Parameter, rep(c("(Intercept)", "disp", "hp"), 2))
+  expect_identical(out2$Parameter, rep(c("(Intercept)", "disp", "hp"), 2))
+  expect_identical(out1$Response, c("6", "6", "6", "8", "8", "8"))
+  expect_identical(out2$Response, c("6", "6", "6", "8", "8", "8"))
+
+  # The imputations, and so the pooled values, change with the version of mice
+  # and can differ between platforms. We therefore compare the pooled values
+  # with Rubin's rules from `mice::pool.scalar()`, applied to the same models.
+  estimates <- vapply(model, function(m) as.vector(t(stats::coef(m))), numeric(6))
+  se <- vapply(model, function(m) sqrt(diag(stats::vcov(m))), numeric(6))
+  reference <- lapply(seq_len(nrow(estimates)), function(i) {
+    mice::pool.scalar(estimates[i, ], se[i, ]^2)
+  })
+  qbar <- vapply(reference, function(i) i$qbar, numeric(1))
+  pooled_se <- vapply(reference, function(i) sqrt(i$t), numeric(1))
+  expect_equal(out1$Estimate, qbar, tolerance = 1e-6)
+  expect_equal(out2$Statistic, qbar / pooled_se, tolerance = 1e-6)
   expect_identical(
     find_parameters(pooled),
     list(conditional = c("(Intercept)", "disp", "hp"))
