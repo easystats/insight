@@ -9,6 +9,10 @@
 
 ## Bug fixes
 
+* `get_varcov()` for *pscl* hurdle and zero-inflated models now keeps component
+  prefixes so covariance labels match `get_parameters()`. Single-coefficient
+  components return a 1 by 1 matrix (#1291).
+
 * Fixed a bug in `get_loglikelihood()` with adjustment that caused incorrect
   Jacobian adjustments for `identity` and `expm1` response transformations, as
   well as for unweighted models with other transformations such as `log(x + 1)`

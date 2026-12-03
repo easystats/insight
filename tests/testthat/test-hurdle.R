@@ -147,3 +147,14 @@ test_that("find_terms", {
 test_that("find_statistic", {
   expect_identical(find_statistic(m1), "z-statistic")
 })
+
+test_that("hurdle covariance component names match parameters", {
+  full <- stats::vcov(m1)
+  for (component in c("all", "conditional", "zero_inflated", "zi")) {
+    parameters <- get_parameters(m1, component = component)$Parameter
+    expect_equal(
+      get_varcov(m1, component = component),
+      full[parameters, parameters, drop = FALSE]
+    )
+  }
+})
