@@ -459,17 +459,23 @@ get_predicted_ci.nlme <- function(
     as.vector(do.call(stats::predict, c(list(x), predict_args)))
   }
   coefs <- x$coefficients$fixed
+  .get_predicted_se_delta(predict_fixed, coefs, stats::vcov(x), nrow(data))
+}
+
+
+# Apply the delta method to a prediction function on the coefficient scale.
+.get_predicted_se_delta <- function(predict_at, coefs, covariance, n) {
   steps <- pmax(abs(coefs), 1) * .Machine$double.eps^(1 / 3)
   jacobian <- vapply(
     seq_along(coefs),
     function(i) {
       h <- replace(numeric(length(coefs)), i, steps[i])
-      (predict_fixed(coefs + h) - predict_fixed(coefs - h)) / (2 * steps[i])
+      (predict_at(coefs + h) - predict_at(coefs - h)) / (2 * steps[i])
     },
-    numeric(nrow(data))
+    numeric(n)
   )
-  jacobian <- matrix(jacobian, nrow = nrow(data))
-  sqrt(rowSums((jacobian %*% stats::vcov(x)) * jacobian))
+  jacobian <- matrix(jacobian, nrow = n)
+  sqrt(rowSums((jacobian %*% covariance) * jacobian))
 }
 
 

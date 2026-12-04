@@ -543,7 +543,8 @@ get_varcov.hurdle <- function(
     c("conditional", "zero_inflated", "zi", "all")
   )
 
-  if (is.null(vcov)) {
+  if (is.null(vcov) && !inherits(x, c("hurdle", "zeroinfl"))) {
+    # Keep the native component selection for the zerocount alias.
     vc <- switch(
       component,
       conditional = stats::vcov(object = x, model = "count"),
@@ -552,13 +553,17 @@ get_varcov.hurdle <- function(
       stats::vcov(object = x)
     )
   } else {
-    vc <- .get_varcov_sandwich(
-      x,
-      vcov_fun = vcov,
-      vcov_args = vcov_args,
-      verbose = verbose,
-      ...
-    )
+    vc <- if (is.null(vcov)) {
+      stats::vcov(x)
+    } else {
+      .get_varcov_sandwich(
+        x,
+        vcov_fun = vcov,
+        vcov_args = vcov_args,
+        verbose = verbose,
+        ...
+      )
+    }
     keep <- switch(
       component,
       conditional = startsWith(colnames(vc), "count_"),
