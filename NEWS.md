@@ -2,6 +2,9 @@
 
 ## Changes
 
+* `get_predicted_ci()` and `get_predicted()` now return Wald confidence
+  intervals by response for multivariate linear models (#402).
+
 * `format_table()` with `select = "ci"` or another layout with the `{ci}` token
   now shows the CI level in the column name, for example
   `"Coefficient (95% CI)"` instead of `"Coefficient (CI)"`. If the CI level is
@@ -11,6 +14,13 @@
 
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).
+
+* `get_predicted()` now returns response means and confidence intervals for
+  extended-support beta regression models from *betareg* (#1121).
+
+* `get_varcov()` for *pscl* hurdle and zero-inflated models now keeps component
+  prefixes so covariance labels match `get_parameters()`. Single-coefficient
+  components return a 1 by 1 matrix (#1291).
 
 * Fixed a bug in `get_loglikelihood()` with adjustment that caused incorrect
   Jacobian adjustments for `identity` and `expm1` response transformations, as

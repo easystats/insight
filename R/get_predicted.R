@@ -440,7 +440,11 @@ get_predicted.lm <- function(
   )
 
   # 4. step: final preparation
-  .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
+  predictions <- .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
+  if (inherits(x, "mlm") && is.data.frame(predictions) && !is.null(out$ci_data)) {
+    attr(predictions, "ci_data") <- out$ci_data
+  }
+  predictions
 }
 
 #' @export
