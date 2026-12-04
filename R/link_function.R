@@ -240,16 +240,6 @@ link_function.multinom <- function(x, ...) {
 }
 
 
-.check_multinom_link_input <- function(values, n_classes) {
-  if (!is.matrix(values) || !is.numeric(values) || ncol(values) != n_classes) {
-    format_error(sprintf(
-      "Supply a numeric matrix with one column per outcome class (%d columns).",
-      n_classes
-    ))
-  }
-}
-
-
 .link_function_logit <- function(x, ...) {
   .extract_generic_linkfun(x, "logit")
 }

@@ -351,7 +351,13 @@ link_inverse.multinom <- function(x, ...) {
   n_classes <- x$n[3L]
   function(eta) {
     .check_multinom_link_input(eta, n_classes)
-    row_max <- apply(eta, 1L, max)
+    max_column <- max.col(eta, ties.method = "first")
+    row_max <- eta[cbind(seq_len(nrow(eta)), max_column)]
+    if (anyNA(row_max)) {
+      # Preserve the distinction between NA and NaN in incomplete rows.
+      missing_rows <- is.na(row_max)
+      row_max[missing_rows] <- apply(eta[missing_rows, , drop = FALSE], 1L, max)
+    }
     if (any(eta == Inf, na.rm = TRUE) || any(row_max == -Inf, na.rm = TRUE)) {
       format_error("Use logits with a finite maximum in each complete row.")
     }
