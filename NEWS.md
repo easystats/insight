@@ -9,6 +9,9 @@
 
 ## Bug fixes
 
+* `get_predicted()` now returns response means and confidence intervals for
+  extended-support beta regression models from *betareg* (#1121).
+
 * `get_varcov()` for *pscl* hurdle and zero-inflated models now keeps component
   prefixes so covariance labels match `get_parameters()`. Single-coefficient
   components return a 1 by 1 matrix (#1291).
