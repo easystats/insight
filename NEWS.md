@@ -2,6 +2,9 @@
 
 ## Changes
 
+* `format_table(group_in_parameter = TRUE)` includes grouping factors in
+  random-effect standard deviation and correlation labels (#406).
+
 * `format_table()` with `select = "ci"` or another layout with the `{ci}` token
   now shows the CI level in the column name, for example
   `"Coefficient (95% CI)"` instead of `"Coefficient (CI)"`. If the CI level is

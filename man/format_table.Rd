@@ -23,7 +23,8 @@ format_table(
   use_symbols = getOption("insight_use_symbols", FALSE),
   select = NULL,
   verbose = TRUE,
-  ...
+  ...,
+  group_in_parameter = FALSE
 )
 }
 \arguments{
@@ -133,6 +134,10 @@ columns are considers as "parameter columns" and placed first:
 \item{verbose}{Toggle messages and warnings.}
 
 \item{...}{Arguments passed to or from other methods.}
+
+\item{group_in_parameter}{Logical. If \code{TRUE}, include the grouping factor in
+the labels for random-effect standard deviations and correlations. The
+result includes the separate \code{Group} column.}
 }
 \value{
 A data frame. Note that \code{format_table()} converts all columns
