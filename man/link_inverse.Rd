@@ -35,6 +35,15 @@ For multivariate-response models, a list of functions is returned.
 \description{
 Returns the link-inverse function from a model object.
 }
+\section{Multinomial models}{
+
+For multinomial fits from \code{nnet::multinom()}, the returned function applies
+softmax to each row of a numeric logit matrix with one column per outcome
+class. Use a one-row matrix for a single observation. Values of \code{-Inf}
+map to zero probabilities when the row also contains a finite logit. Binary
+factor fits use the usual inverse logit.
+}
+
 \examples{
 # example from ?stats::glm
 counts <- c(18, 17, 15, 20, 10, 20, 25, 13, 12)

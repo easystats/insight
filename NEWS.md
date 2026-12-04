@@ -9,6 +9,9 @@
 
 ## Bug fixes
 
+* `link_function()` and `link_inverse()` now use centered logits and
+  row-wise softmax for multinomial `nnet::multinom()` fits (#603).
+
 * Fixed a bug in `get_loglikelihood()` with adjustment that caused incorrect
   Jacobian adjustments for `identity` and `expm1` response transformations, as
   well as for unweighted models with other transformations such as `log(x + 1)`
