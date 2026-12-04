@@ -553,7 +553,7 @@ format_table <- function(
   for (stats in c("t", "Chi2")) {
     if (stats %in% names(x) && "df" %in% names(x)) {
       if (is.character(x$df)) {
-        x$df[x$df == ""] <- NA_character_
+        x$df[!is.na(x$df) & !nzchar(x$df, keepNA = TRUE)] <- NA_character_
       }
       dof <- unique(x$df)
       dof <- dof[!is.na(dof)]
@@ -563,7 +563,7 @@ format_table <- function(
       }
     } else if (stats %in% names(x) && "df_error" %in% names(x)) {
       if (is.character(x$df_error)) {
-        x$df_error[x$df_error == ""] <- NA_character_
+        x$df_error[!is.na(x$df_error) & !nzchar(x$df_error, keepNA = TRUE)] <- NA_character_
       }
       dof <- unique(x$df_error)
       dof <- dof[!is.na(dof)]
