@@ -30,7 +30,10 @@ second argument has to be a model).}
 method, or \code{get_predicted_ci()}.}
 
 \item{predictions}{A vector of predicted values (as obtained by
-\code{stats::fitted()}, \code{stats::predict()} or \code{\link[=get_predicted]{get_predicted()}}).}
+\code{stats::fitted()}, \code{stats::predict()} or \code{\link[=get_predicted]{get_predicted()}}). For multivariate
+linear models, supply a prediction matrix from \code{stats::predict()} or a data
+frame with \code{Row}, \code{Response} and \code{Predicted} columns from \code{\link[=get_predicted]{get_predicted()}}.
+Supply the same \code{data} used to obtain the predictions.}
 
 \item{data}{An optional data frame in which to look for variables with which
 to predict. If omitted, the data used to fit the model is used. Visualization
@@ -164,6 +167,11 @@ level of its predictions. A direct call to \code{get_predicted_ci()} uses the
 Only Wald confidence intervals are available. Prediction intervals, the
 \code{vcov} and \code{vcov_args} arguments, other values of \code{ci_method} and a \code{level}
 with more than one value are not yet supported for these models.
+
+For multivariate linear models, Wald confidence intervals are computed for
+each response separately. The result includes \code{Row} and \code{Response} columns to
+identify each interval. The intervals use the fitted model's standard errors
+and variance-covariance matrix.
 
 It is preferred to rely on standard errors returned by \code{get_predicted()} (i.e.
 returned by the \code{predict()}-function), because these are more accurate than
