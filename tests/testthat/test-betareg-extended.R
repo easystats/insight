@@ -1,3 +1,5 @@
+skip_on_cran()
+
 test_that("extended beta regression uses response means and full covariance", {
   skip_if_not_installed("betareg", "3.2-4")
   skip_if_not_installed("numDeriv")
