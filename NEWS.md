@@ -2,6 +2,9 @@
 
 ## Changes
 
+* `get_predicted_ci()` and `get_predicted()` now return Wald confidence
+  intervals by response for multivariate linear models (#402).
+
 * `format_table()` with `select = "ci"` or another layout with the `{ci}` token
   now shows the CI level in the column name, for example
   `"Coefficient (95% CI)"` instead of `"Coefficient (CI)"`. If the CI level is

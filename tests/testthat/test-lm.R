@@ -291,11 +291,9 @@ test_that("find_statistic", {
   expect_identical(find_statistic(m4), "z-statistic")
 })
 
-test_that("find_statistic", {
+test_that("multivariate lm predictions can omit the confidence interval", {
   m <- lm(cbind(mpg, hp) ~ cyl + drat, data = mtcars)
-  expect_message(
-    get_predicted(m),
-    "not yet supported for models of class `mlm`"
-  )
-  expect_s3_class(suppressMessages(get_predicted(m)), "get_predicted")
+  result <- get_predicted(m, ci = NULL)
+  expect_s3_class(result, "get_predicted")
+  expect_null(attr(result, "ci_data"))
 })

@@ -2,7 +2,10 @@
 #'
 #' @inheritParams get_predicted
 #' @param predictions A vector of predicted values (as obtained by
-#'   `stats::fitted()`, `stats::predict()` or [get_predicted()]).
+#'   `stats::fitted()`, `stats::predict()` or [get_predicted()]). For multivariate
+#' linear models, supply a prediction matrix from `stats::predict()` or a data
+#' frame with `Row`, `Response` and `Predicted` columns from [get_predicted()].
+#' Supply the same `data` used to obtain the predictions.
 #' @param se Numeric vector of standard error of predicted values. If `NULL`,
 #'   standard errors are calculated based on the variance-covariance matrix.
 #' @inheritParams get_predicted
@@ -38,6 +41,11 @@
 #' Only Wald confidence intervals are available. Prediction intervals, the
 #' `vcov` and `vcov_args` arguments, other values of `ci_method` and a `level`
 #' with more than one value are not yet supported for these models.
+#'
+#' For multivariate linear models, Wald confidence intervals are computed for
+#' each response separately. The result includes `Row` and `Response` columns to
+#' identify each interval. The intervals use the fitted model's standard errors
+#' and variance-covariance matrix.
 #'
 #' It is preferred to rely on standard errors returned by `get_predicted()` (i.e.
 #' returned by the `predict()`-function), because these are more accurate than
@@ -215,7 +223,101 @@ get_predicted_ci.default <- function(
 }
 
 #' @export
-get_predicted_ci.mlm <- function(x, verbose = TRUE, ...) {
+get_predicted_ci.mlm <- function(
+  x,
+  predictions = NULL,
+  data = NULL,
+  se = NULL,
+  ci = 0.95,
+  ci_type = "confidence",
+  ci_method = NULL,
+  vcov = NULL,
+  vcov_args = NULL,
+  verbose = TRUE,
+  ...
+) {
+  if (is.null(ci)) {
+    return(NULL)
+  }
+  if (
+    ci_type != "confidence" ||
+      (!is.null(ci_method) && ci_method != "wald") ||
+      !is.null(se) ||
+      !is.null(vcov) ||
+      !is.null(vcov_args)
+  ) {
+    if (verbose) {
+      format_alert(
+        "Only Wald confidence intervals are available for multivariate linear models."
+      )
+    }
+    return(NULL)
+  }
+
+  if (is.null(predictions)) {
+    predictions <- do.call(stats::predict, compact_list(list(x, newdata = data)))
+  }
+  responses <- colnames(x$coefficients)
+  if (is.matrix(predictions)) {
+    predictions <- data.frame(
+      Row = rep(seq_len(nrow(predictions)), times = ncol(predictions)),
+      Response = rep(colnames(predictions), each = nrow(predictions)),
+      Predicted = as.vector(predictions)
+    )
+  }
+  if (
+    !is.data.frame(predictions) ||
+      !all(c("Row", "Response", "Predicted") %in% names(predictions)) ||
+      !all(predictions$Response %in% responses)
+  ) {
+    format_error(
+      "Supply multivariate predictions from `stats::predict()` or `get_predicted()`."
+    )
+  }
+
+  selected_responses <- unique(as.character(predictions$Response))
+  if (!length(selected_responses)) {
+    # Use the first response to construct the interval columns for empty predictions.
+    selected_responses <- responses[1L]
+  }
+
+  # The outcome models share the design, QR decomposition and degrees of freedom.
+  intervals <- lapply(selected_responses, function(response) {
+    model <- x
+    class(model) <- "lm"
+    model$coefficients <- x$coefficients[, response]
+    model$residuals <- x$residuals[, response]
+    model$fitted.values <- x$fitted.values[, response]
+    model$effects <- x$effects[, response]
+
+    result <- stats::predict(model, newdata = data, se.fit = TRUE)
+    index <- which(predictions$Response == response)
+    rows <- predictions$Row[index]
+    if (
+      !is.numeric(rows) ||
+        anyNA(rows) ||
+        any(rows < 1 | rows > length(result$se.fit) | rows %% 1 != 0)
+    ) {
+      format_error("Prediction row indices must refer to rows in the prediction data.")
+    }
+
+    bounds <- get_predicted_ci.default(
+      model,
+      predictions$Predicted[index],
+      se = result$se.fit[rows],
+      ci = ci
+    )
+    cbind(Index = index, bounds)
+  })
+
+  intervals <- do.call(rbind, intervals)
+  cbind(
+    predictions[c("Row", "Response")],
+    intervals[order(intervals$Index), -1, drop = FALSE]
+  )
+}
+
+.get_predicted_ci_unsupported <- function(x, verbose = TRUE, ...) {
   if (verbose) {
     format_alert(paste0(
       "Confidence intervals are not yet supported for models of class `",
@@ -266,10 +368,10 @@ get_predicted_ci.polr <- function(
 
 
 #' @export
-get_predicted_ci.multinom <- get_predicted_ci.mlm
+get_predicted_ci.multinom <- .get_predicted_ci_unsupported
 
 #' @export
-get_predicted_ci.bracl <- get_predicted_ci.mlm
+get_predicted_ci.bracl <- .get_predicted_ci_unsupported
 
 # nonlinear mixed models have no linear model matrix. We use the delta method:
 # the Jacobian of predict() with respect to the fixed effects, at the level of
