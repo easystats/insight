@@ -23,7 +23,7 @@ get_predicted.betareg <- function(
   requested <- dots$type %||% predict
   if (
     !isTRUE(x$dist %in% c("xbeta", "xbetax")) ||
-      !requested[1L] %in% c("expectation", "expected", "response", "mean") ||
+      length(requested) == 0L || !requested[1L] %in% c("expectation", "expected", "response", "mean") ||
       !identical(ci_type, "confidence")
   ) {
     return(NextMethod())
