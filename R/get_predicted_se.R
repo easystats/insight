@@ -39,6 +39,13 @@ get_predicted_se <- function(
     )
   }
 
+  # pscl model matrix terms use bare coefficient names.
+  if (inherits(x, c("hurdle", "zeroinfl")) && !is.null(dimnames(vcovmat))) {
+    dimnames(vcovmat) <- lapply(dimnames(vcovmat), function(labels) {
+      sub("^(count|zero)_", "", labels)
+    })
+  }
+
   mm <- .get_predicted_ci_modelmatrix(
     x,
     data = data,
