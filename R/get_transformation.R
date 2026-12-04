@@ -45,7 +45,7 @@
 #' @export
 get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
   if (include_all) {
-    lapply(find_terms(x), function(i) {
+    lapply(.find_transformation_terms(x), function(i) {
       stats::setNames(
         lapply(i, .get_transformation, verbose = verbose),
         clean_names(i)

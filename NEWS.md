@@ -9,6 +9,9 @@
 
 ## Bug fixes
 
+* `find_transformation()` and `get_transformation()` now report unsupported
+  transformations as unknown (#584).
+
 * Fixed a bug in `get_loglikelihood()` with adjustment that caused incorrect
   Jacobian adjustments for `identity` and `expm1` response transformations, as
   well as for unweighted models with other transformations such as `log(x + 1)`

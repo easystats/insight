@@ -87,6 +87,50 @@ test_that("find_transformation - unknown", {
   expect_null(find_transformation(model))
 })
 
+test_that("unsupported response transformations do not give an identity inverse", {
+  center_response <- function(x) x - mean(x)
+  models <- list(
+    lm(center_response(mpg) ~ hp, data = mtcars),
+    lm(center_response(log(mpg)) ~ hp, data = mtcars),
+    lm(scale(mpg) ~ hp, data = mtcars),
+    lm(base::scale(mpg) ~ hp, data = mtcars),
+    lm(mpg + 3 ~ hp, data = mtcars),
+    lm(mpg + mpg ~ hp, data = mtcars),
+    lm(-mpg ~ hp, data = mtcars)
+  )
+
+  for (model in models) {
+    expect_null(find_transformation(model))
+    expect_null(get_transformation(model))
+    expect_identical(
+      unname(find_transformation(model, include_all = TRUE)$response),
+      NA_character_
+    )
+    expect_identical(
+      unname(get_transformation(model, include_all = TRUE)$response),
+      list(NULL)
+    )
+  }
+
+  model <- glm(cbind(am, 1 - am) ~ hp, data = mtcars, family = binomial())
+  expect_identical(find_transformation(model), "identity")
+  expect_identical(find_transformation("cbind(x - y)"), "identity")
+  expect_identical(find_transformation("survival::Surv(time, status)"), "identity")
+})
+
+test_that("finding all transformations preserves unknown terms", {
+  center_term <- function(x) x - mean(x)
+  model <- lm(I(2 * mpg + 3) ~ log(hp) + center_term(wt), data = mtcars)
+
+  expect_identical(
+    find_transformation(model, include_all = TRUE),
+    list(
+      response = c(mpg = NA_character_),
+      conditional = c(hp = "log", `center_term(wt)` = NA_character_)
+    )
+  )
+})
+
 test_that("find_transformation - strange bayestestR example", {
   mod <- lm(log(mpg) ~ gear + hp, data = mtcars)
   expect_identical(find_transformation(mod), "log")

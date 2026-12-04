@@ -20,6 +20,8 @@
 #'   Returns `"identity"` for no transformation, and e.g. `"log(y+3)"` when
 #'   a specific values was added to the response variables before
 #'   log-transforming. For unknown transformations, returns `NULL`.
+#'   With `include_all = TRUE`, unknown transformations are represented by
+#'   `NA_character_` in the named vectors of model terms.
 #'
 #' @examples
 #' # identity, no transformation
@@ -54,43 +56,68 @@ find_transformation.default <- function(x, include_all = FALSE, ...) {
     return(NULL)
   }
 
+  model_terms <- .find_transformation_terms(x, verbose = FALSE)
+
   # sanity check for multivariate models
   if (is_multivariate(x)) {
-    result <- lapply(find_terms(x, verbose = FALSE), function(i) {
+    result <- lapply(model_terms, function(i) {
       find_transformation(i[["response"]])
     })
     unlist(result)
   } else if (include_all) {
-    lapply(find_terms(x, verbose = FALSE), function(i) {
+    lapply(model_terms, function(i) {
       stats::setNames(
-        unlist(lapply(i, find_transformation), use.names = FALSE),
+        vapply(
+          i,
+          function(term) {
+            transformation <- find_transformation(term)
+            if (is.null(transformation)) NA_character_ else transformation
+          },
+          character(1),
+          USE.NAMES = FALSE
+        ),
         clean_names(i)
       )
     })
   } else {
-    # "raw" response
-    rv <- find_terms(x, verbose = FALSE)[["response"]]
-    # for divisions, like x/3, `find_response()` returns a character vector
-    # of length 2, one with the nominator and the denominator. In this case,
-    # check against original response
-    original_response <- safe_deparse(find_formula(x, verbose = FALSE)$conditional[[2]])
-    # check if we have the pattern (x/<number)
-    if (.is_division(original_response)) {
-      # if so, check if the pattern really match
-      nominator <- gsub("/.*", "\\1", original_response)
-      denominator <- gsub(".*\\/(.*)", "\\1", original_response)
-      # and if so again, then reconstruct division string
-      if (all(rv == c(nominator, denominator))) {
-        rv <- paste(nominator, denominator, sep = "/") # nolint
-      }
-    }
-    find_transformation(rv)
+    find_transformation(model_terms[["response"]])
   }
 }
 
 
 #' @export
 find_transformation.character <- function(x, ...) {
+  calls <- vapply(
+    x,
+    function(term) .transformation_call(.safe(str2lang(term), on_error = "")),
+    character(1),
+    USE.NAMES = FALSE
+  )
+  transformed <- !calls %in%
+    c(
+      "",
+      "[",
+      "[[",
+      "$",
+      "@",
+      "cbind",
+      "Surv",
+      "Hist",
+      "Event",
+      "mvbind",
+      "Pair",
+      "factor",
+      "as.factor",
+      "ordered",
+      "as.ordered",
+      "identity"
+    )
+  supported <- calls %in%
+    c("log", "log1p", "log2", "log10", "exp", "expm1", "sqrt", "/", "^", "**")
+  if (any(transformed & !supported)) {
+    return(NULL)
+  }
+
   transform_fun <- "identity"
 
   # remove whitespaces
@@ -176,8 +203,7 @@ find_transformation.character <- function(x, ...) {
   } else if (any(grepl("(.*)(\\^|\\*\\*)\\s?-?(\\d+|[()])", x))) {
     # power-transformation
     transform_fun <- "power"
-  } else if (any(grepl("I\\((.*)\\)", x))) {
-    # (unknown) I-transformation
+  } else if (any(transformed) || any(grepl("I\\((.*)\\)", x))) {
     transform_fun <- NULL
   }
 
@@ -186,6 +212,46 @@ find_transformation.character <- function(x, ...) {
 
 
 # helper -----------------------------
+
+.find_transformation_terms <- function(x, verbose = TRUE) {
+  model_terms <- find_terms(x, verbose = verbose)
+  if (is.null(model_terms[["response"]])) {
+    return(model_terms)
+  }
+
+  # find_terms() can split arithmetic responses and discard their operators.
+  model_formula <- find_formula(x, verbose = verbose)$conditional
+  if (
+    inherits(model_formula, "formula") &&
+      length(model_formula) == 3L &&
+      .transformation_call(model_formula[[2L]]) %in% c("+", "-", "*", "/", "^", "**", ":")
+  ) {
+    model_terms[["response"]] <- safe_deparse(model_formula[[2L]])
+  }
+  model_terms
+}
+
+.transformation_call <- function(expr) {
+  while (
+    is.call(expr) &&
+      length(expr) == 2L &&
+      (identical(expr[[1L]], quote(`(`)) || identical(expr[[1L]], quote(I)))
+  ) {
+    expr <- expr[[2L]]
+  }
+  if (!is.call(expr)) {
+    return("")
+  }
+
+  fn <- expr[[1L]]
+  if (
+    is.call(fn) &&
+      (identical(fn[[1L]], quote(`::`)) || identical(fn[[1L]], quote(`:::`)))
+  ) {
+    fn <- fn[[3L]]
+  }
+  if (is.symbol(fn)) as.character(fn) else NA_character_
+}
 
 .is_division <- function(x) {
   any(grepl("(.*)/([0-9\\.\\+\\-]+)(\\)*)$", x)) &&
