@@ -93,10 +93,10 @@
 #'
 #' **Note:** glue-like syntax is still experimental in the case of more complex models
 #' (like mixed models) and may not return expected results.
-#' @param ... Arguments passed to or from other methods.
 #' @param group_in_parameter Logical. If `TRUE`, include the grouping factor in
 #'   the labels for random-effect standard deviations and correlations. The
-#'   result includes the separate `Group` column.
+#'   separate `Group` column is retained when present.
+#' @param ... Arguments passed to or from other methods.
 #' @inheritParams format_p
 #' @inheritParams format_value
 #' @inheritParams get_data
@@ -149,9 +149,9 @@ format_table <- function(
   exact = TRUE,
   use_symbols = getOption("insight_use_symbols", FALSE),
   select = NULL,
+  group_in_parameter = FALSE,
   verbose = TRUE,
-  ...,
-  group_in_parameter = FALSE
+  ...
 ) {
   # validation check
   if (is.null(x) || (is.data.frame(x) && nrow(x) == 0)) {
@@ -553,7 +553,7 @@ format_table <- function(
   for (stats in c("t", "Chi2")) {
     if (stats %in% names(x) && "df" %in% names(x)) {
       if (is.character(x$df)) {
-        x$df[!nzchar(x$df, keepNA = TRUE)] <- NA_character_
+        x$df[x$df == ""] <- NA_character_
       }
       dof <- unique(x$df)
       dof <- dof[!is.na(dof)]
@@ -563,7 +563,7 @@ format_table <- function(
       }
     } else if (stats %in% names(x) && "df_error" %in% names(x)) {
       if (is.character(x$df_error)) {
-        x$df_error[!nzchar(x$df_error, keepNA = TRUE)] <- NA_character_
+        x$df_error[x$df_error == ""] <- NA_character_
       }
       dof <- unique(x$df_error)
       dof <- dof[!is.na(dof)]
