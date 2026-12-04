@@ -215,18 +215,28 @@ find_transformation.character <- function(x, ...) {
 
 .find_transformation_terms <- function(x, verbose = TRUE) {
   model_terms <- find_terms(x, verbose = verbose)
-  if (is.null(model_terms[["response"]])) {
+  if (is.null(model_terms)) {
     return(model_terms)
   }
 
+  model_formula <- find_formula(x, verbose = verbose)
+  if (is_multivariate(model_formula)) {
+    return(Map(.restore_transformation_response, model_terms, model_formula))
+  }
+
+  .restore_transformation_response(model_terms, model_formula)
+}
+
+.restore_transformation_response <- function(model_terms, model_formula) {
   # find_terms() can split arithmetic responses and discard their operators.
-  model_formula <- find_formula(x, verbose = verbose)$conditional
+  conditional <- model_formula$conditional
   if (
-    inherits(model_formula, "formula") &&
-      length(model_formula) == 3L &&
-      .transformation_call(model_formula[[2L]]) %in% c("+", "-", "*", "/", "^", "**", ":")
+    !is.null(model_terms[["response"]]) &&
+      inherits(conditional, "formula") &&
+      length(conditional) == 3L &&
+      .transformation_call(conditional[[2L]]) %in% c("+", "-", "*", "/", "^", "**", ":")
   ) {
-    model_terms[["response"]] <- safe_deparse(model_formula[[2L]])
+    model_terms[["response"]] <- safe_deparse(conditional[[2L]])
   }
   model_terms
 }
