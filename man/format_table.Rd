@@ -22,6 +22,7 @@ format_table(
   exact = TRUE,
   use_symbols = getOption("insight_use_symbols", FALSE),
   select = NULL,
+  group_in_parameter = FALSE,
   verbose = TRUE,
   ...
 )
@@ -129,6 +130,10 @@ columns are considers as "parameter columns" and placed first:
 
 \strong{Note:} glue-like syntax is still experimental in the case of more complex models
 (like mixed models) and may not return expected results.}
+
+\item{group_in_parameter}{Logical. If \code{TRUE}, include the grouping factor in
+the labels for random-effect standard deviations and correlations. The
+separate \code{Group} column is retained when present.}
 
 \item{verbose}{Toggle messages and warnings.}
 
