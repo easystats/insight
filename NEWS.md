@@ -15,6 +15,9 @@
 
 ## Bug fixes
 
+* `link_function()` and `link_inverse()` now use centered logits and
+  row-wise softmax for multinomial `nnet::multinom()` fits (#603).
+
 * `get_predicted()` now returns response means and confidence intervals for
   extended-support beta regression models from *betareg* (#1121).
 
