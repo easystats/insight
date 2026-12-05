@@ -2,6 +2,9 @@
 
 ## Changes
 
+* `get_parameters()` now extracts coefficients from individual **fable** model
+  fits (`mdl_ts`).
+
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
