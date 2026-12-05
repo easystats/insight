@@ -88,6 +88,22 @@ get_parameters.default <- function(x, verbose = TRUE, ...) {
 
 
 #' @export
+get_parameters.mdl_ts <- function(x, ...) {
+  coefficients <- stats::coef(x, ...)
+  if (NROW(coefficients) == 0L) {
+    return(data.frame(Parameter = character(), Estimate = numeric()))
+  }
+
+  params <- data.frame(
+    Parameter = coefficients[["term"]],
+    Estimate = coefficients[["estimate"]],
+    stringsAsFactors = FALSE
+  )
+  text_remove_backticks(params)
+}
+
+
+#' @export
 get_parameters.summary.lm <- function(x, ...) {
   cf <- stats::coef(x)
 
