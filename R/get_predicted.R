@@ -448,17 +448,22 @@ get_predicted.lm <- function(
       inherits(x$na.action, "exclude") &&
       NROW(out$predictions) == NROW(x$fitted.values)
   ) {
-    rows <- stats::napredict(x$na.action, seq_len(NROW(out$predictions)))
+    fitted_rows <- stats::setNames(seq_len(NROW(out$predictions)), names(x$fitted.values))
+    rows <- stats::napredict(x$na.action, fitted_rows)
     draws <- attr(out$predictions, "iterations")
     out$predictions <- stats::napredict(x$na.action, out$predictions)
     if (!is.null(draws)) {
-      attr(out$predictions, "iterations") <- draws[rows, , drop = FALSE]
+      draws <- draws[rows, , drop = FALSE]
+      rownames(draws) <- names(rows)
+      attr(out$predictions, "iterations") <- draws
     }
     if (!is.null(out$ci_data)) {
       out$ci_data <- out$ci_data[rows, , drop = FALSE]
+      rownames(out$ci_data) <- names(rows)
     }
     if (!is.null(my_args$data)) {
       my_args$data <- my_args$data[rows, , drop = FALSE]
+      rownames(my_args$data) <- names(rows)
     }
   }
 
