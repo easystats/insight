@@ -61,7 +61,12 @@ test_that("format_table respects a random-effect grouping factor named Residual"
 })
 
 test_that("format_table uses the reported degrees of freedom when other cells are blank or missing", {
-  rows <- data.frame(Parameter = letters[1:3], t = 1:3, df = c("12", "", NA))
+  rows <- data.frame(
+    Parameter = letters[1:3],
+    t = 1:3,
+    df = c("12", "", NA),
+    stringsAsFactors = FALSE
+  )
   expect_true("t(12)" %in% names(format_table(rows, pretty_names = FALSE)))
 
   names(rows)[2:3] <- c("Chi2", "df_error")
