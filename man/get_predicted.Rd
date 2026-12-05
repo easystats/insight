@@ -112,7 +112,9 @@ method, or \code{get_predicted_ci()}.}
 
 \item{data}{An optional data frame in which to look for variables with which
 to predict. If omitted, the data used to fit the model is used. Visualization
-matrices can be generated using \code{\link[=get_datagrid]{get_datagrid()}}.}
+matrices can be generated using \code{\link[=get_datagrid]{get_datagrid()}}.
+For univariate \code{lm()} or \code{glm()} fits with \code{na.action = na.exclude},
+predictions for the original data retain an \code{NA} at each excluded row.}
 
 \item{predict}{string or \code{NULL}
 \itemize{
