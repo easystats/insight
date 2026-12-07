@@ -26,6 +26,8 @@
 #' @param data An optional data frame in which to look for variables with which
 #'   to predict. If omitted, the data used to fit the model is used. Visualization
 #'   matrices can be generated using [get_datagrid()].
+#'   For univariate `lm()` or `glm()` fits with `na.action = na.exclude`,
+#'   predictions for the original data retain an `NA` at each excluded row.
 #' @param predict string or `NULL`
 #' * `"link"` returns predictions on the model's link-scale (for logistic models,
 #'   that means the log-odds scale) with a confidence interval (CI). This option
@@ -438,6 +440,32 @@ get_predicted.lm <- function(
     verbose = verbose,
     ...
   )
+
+  # Restore excluded rows for in-sample univariate linear-model predictions.
+  if (
+    is.null(data) && is.null(list(...)$newdata) &&
+      inherits(x, "lm") && !inherits(x, "mlm") &&
+      inherits(x$na.action, "exclude") &&
+      NROW(out$predictions) == NROW(x$fitted.values)
+  ) {
+    fitted_rows <- stats::setNames(seq_len(NROW(out$predictions)), names(x$fitted.values))
+    rows <- stats::napredict(x$na.action, fitted_rows)
+    draws <- attr(out$predictions, "iterations")
+    out$predictions <- stats::napredict(x$na.action, out$predictions)
+    if (!is.null(draws)) {
+      draws <- draws[rows, , drop = FALSE]
+      rownames(draws) <- names(rows)
+      attr(out$predictions, "iterations") <- draws
+    }
+    if (!is.null(out$ci_data)) {
+      out$ci_data <- out$ci_data[rows, , drop = FALSE]
+      rownames(out$ci_data) <- names(rows)
+    }
+    if (!is.null(my_args$data)) {
+      my_args$data <- my_args$data[rows, , drop = FALSE]
+      rownames(my_args$data) <- names(rows)
+    }
+  }
 
   # 4. step: final preparation
   predictions <- .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)

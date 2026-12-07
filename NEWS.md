@@ -18,6 +18,9 @@
 
 ## Bug fixes
 
+* Preserve excluded training rows in predictions from univariate linear and
+  generalized linear models fitted with `na.exclude` (#341).
+
 * `get_predicted()` now returns response means and confidence intervals for
   extended-support beta regression models from *betareg* (#1121).
 
