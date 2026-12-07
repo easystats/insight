@@ -47,7 +47,12 @@ get_modelmatrix.fastglm <- function(x, data = NULL, ...) {
     return(stats::model.matrix(object = x, ...))
   }
   model_terms <- stats::delete.response(stats::terms(x))
-  mf <- stats::model.frame(model_terms, data = data, xlev = x$xlevels)
+  mf <- stats::model.frame(
+    model_terms,
+    data = data,
+    xlev = x$xlevels,
+    na.action = stats::na.pass
+  )
   stats::model.matrix(model_terms, mf, contrasts.arg = x$contrasts)
 }
 
