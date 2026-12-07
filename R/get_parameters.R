@@ -516,12 +516,12 @@ get_parameters.multinom_weightit <- function(x, ...) {
 #' @export
 get_parameters.fastglm_multinom <- function(x, ...) {
   params <- stats::coef(x)
-  labels <- .fastglm_multinom_labels(x, names(params))
+  param_labels <- .fastglm_multinom_labels(x, names(params))
 
   out <- data.frame(
-    Parameter = labels$Parameter,
+    Parameter = param_labels$Parameter,
     Estimate = unname(params),
-    Response = labels$Response,
+    Response = param_labels$Response,
     stringsAsFactors = FALSE,
     row.names = NULL
   )

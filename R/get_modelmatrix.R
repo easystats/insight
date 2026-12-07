@@ -46,14 +46,7 @@ get_modelmatrix.fastglm <- function(x, data = NULL, ...) {
   if (is.null(data)) {
     return(stats::model.matrix(object = x, ...))
   }
-  model_terms <- stats::delete.response(stats::terms(x))
-  mf <- stats::model.frame(
-    model_terms,
-    data = data,
-    xlev = x$xlevels,
-    na.action = stats::na.pass
-  )
-  stats::model.matrix(model_terms, mf, contrasts.arg = x$contrasts)
+  .fastglm_modelmatrix(stats::terms(x), data, x$xlevels, x$contrasts)
 }
 
 #' @export
@@ -63,10 +56,39 @@ get_modelmatrix.fastglmFit <- get_modelmatrix.fastglm
 get_modelmatrix.fastglm_truncated <- get_modelmatrix.fastglm
 
 #' @export
+get_modelmatrix.fastglm_multinom <- get_modelmatrix.fastglm
+
+#' @export
 get_modelmatrix.fastglm_ordinal <- function(x, data = NULL, ...) {
   mm <- get_modelmatrix.fastglm(x, data = data, ...)
   # the thresholds take the place of the intercept
   mm[, colnames(mm) != "(Intercept)", drop = FALSE]
+}
+
+#' @export
+get_modelmatrix.fastglm_hurdle <- function(x, data = NULL, model = "count", ...) {
+  # the model matrix of the count or the zero component, as for model.matrix()
+  model <- validate_argument(model, c("count", "zero"))
+  if (is.null(data)) {
+    return(stats::model.matrix(object = x, model = model, ...))
+  }
+  .fastglm_modelmatrix(x$terms[[model]], data, x$levels, x$contrasts[[model]])
+}
+
+#' @export
+get_modelmatrix.fastglm_zi <- get_modelmatrix.fastglm_hurdle
+
+.fastglm_modelmatrix <- function(model_terms, data, xlev, contrasts) {
+  model_terms <- stats::delete.response(model_terms)
+  # rows with missing values are kept, as in the predictions of fastglm, so
+  # that each row of `data` has a row in the model matrix
+  mf <- stats::model.frame(
+    model_terms,
+    data = data,
+    xlev = xlev,
+    na.action = stats::na.pass
+  )
+  stats::model.matrix(model_terms, mf, contrasts.arg = contrasts)
 }
 
 #' @export

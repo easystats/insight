@@ -30,7 +30,7 @@ test_that("fastglm() formula fits match glm()", {
   expect_equal(get_statistic(m), get_statistic(ref), tolerance = 1e-3)
   expect_equal(get_varcov(m), get_varcov(ref), tolerance = 1e-3)
   expect_identical(get_df(m, type = "wald"), Inf)
-  expect_equal(get_df(m), get_df(ref))
+  expect_identical(get_df(m), get_df(ref))
   expect_equal(find_formula(m), find_formula(ref), ignore_attr = TRUE)
   expect_identical(find_variables(m), find_variables(ref))
   expect_equal(get_data(m), get_data(ref), ignore_attr = TRUE)
@@ -50,7 +50,7 @@ test_that("fastglm() gaussian fits use t-statistics", {
 
   expect_identical(find_statistic(m), "t-statistic")
   expect_equal(get_statistic(m), get_statistic(ref), tolerance = 1e-8)
-  expect_equal(get_df(m, type = "wald"), get_df(ref, type = "wald"))
+  expect_identical(get_df(m, type = "wald"), get_df(ref, type = "wald"))
   expect_identical(model_info_flags(m), model_info_flags(ref))
 })
 
@@ -198,7 +198,7 @@ test_that("fastglm_hurdle() fits match pscl::hurdle()", {
   )
   ci <- as.data.frame(pred)
   expect_true(all(ci$CI_low < ci$Predicted & ci$Predicted < ci$CI_high))
-  expect_equal(
+  expect_identical(
     as.vector(get_predicted(m, predict = "link")),
     unname(stats::predict(m, type = "link")[, "count"])
   )
@@ -274,8 +274,8 @@ test_that("fastglm_zi() negative binomial fits match pscl::zeroinfl()", {
   m <- fastglm::fastglm_zi(f, data = bioChemists, dist = "negbin")
   ref <- pscl::zeroinfl(f, data = bioChemists, dist = "negbin")
 
-  expect_equal(get_parameters(m)$Estimate, unname(stats::coef(m)))
-  expect_equal(
+  expect_identical(get_parameters(m)$Estimate, unname(stats::coef(m)))
+  expect_identical(
     get_statistic(m)$Statistic,
     unname(stats::coef(summary(m))[, 3])
   )
@@ -330,7 +330,11 @@ test_that("fastglm_truncated() fits match the count part of pscl::hurdle()", {
   # the expectation is the mean of the truncated distribution
   m <- fastglm::fastglm_truncated(f, data = subset(bioChemists, art > 0))
   lambda <- exp(stats::predict(m, type = "link"))
-  expect_equal(as.vector(get_predicted(m)), unname(lambda / (1 - exp(-lambda))))
+  expect_equal(
+    as.vector(get_predicted(m)),
+    unname(lambda / (1 - exp(-lambda))),
+    tolerance = 1e-10
+  )
   expect_true(model_info(m)$is_count)
   expect_identical(link_inverse(m)(0.3), exp(0.3))
 })
@@ -570,4 +574,232 @@ test_that("fastglm_multinom() fits match nnet::multinom()", {
   expect_identical(nrow(merged), 12L)
   expect_equal(merged$Predicted.x, merged$Predicted.y, tolerance = 1e-4)
   expect_true(all(pred$CI_low < pred$Predicted & pred$Predicted < pred$CI_high))
+})
+
+
+# Predictions ------------------------------------------------------------------
+
+test_that("get_predicted() keeps rows of fastglm models with missing values", {
+  skip_if_not_installed("pscl")
+  data(bioChemists, package = "pscl")
+  newdata <- bioChemists[1:4, ]
+  newdata$ment[2] <- NA
+
+  # fastglm returns standard errors of zero for every row when any row has
+  # missing values, so they must come from the complete rows
+  models <- list(
+    fastglm::fastglm(art ~ fem + ment, data = bioChemists, family = poisson()),
+    fastglm::fastglm_hurdle(art ~ fem + ment | fem, data = bioChemists)
+  )
+  for (m in models) {
+    pred <- as.data.frame(get_predicted(m, data = newdata, ci = 0.95))
+    pred_complete <- as.data.frame(get_predicted(m, data = newdata[-2, ], ci = 0.95))
+    expect_identical(nrow(pred), 4L, label = class(m)[1])
+    expect_true(all(is.na(pred[2, ])), label = class(m)[1])
+    expect_equal(pred[-2, ], pred_complete, ignore_attr = TRUE, label = class(m)[1])
+  }
+
+  m <- fastglm::fastglm_ordinal(Sat ~ Infl + Type, data = housing, weights = Freq)
+  newdata <- housing[1:3, ]
+  newdata$Infl[2] <- NA
+  pred <- as.data.frame(get_predicted(m, data = newdata, ci = 0.95))
+  expect_identical(nrow(pred), 9L)
+  expect_true(all(is.na(pred$CI_low[pred$Row == 2])))
+  expect_false(anyNA(pred$CI_low[pred$Row != 2]))
+})
+
+test_that("get_predicted() passes arguments on to the predict() methods of fastglm", {
+  skip_if_not_installed("pscl")
+  data(bioChemists, package = "pscl")
+  m <- fastglm::fastglm_hurdle(art ~ fem + ment | fem, data = bioChemists)
+  newdata <- bioChemists[1:3, ]
+
+  expect_identical(
+    as.vector(get_predicted(m, newdata = newdata)),
+    as.vector(get_predicted(m, data = newdata))
+  )
+  expect_length(get_predicted(m, newdata = newdata), 3L)
+
+  pred <- get_predicted(m, predict = "prob", at = 0:2, data = newdata, ci = 0.95)
+  pred <- as.data.frame(pred)
+  expect_identical(unique(pred$Response), c("0", "1", "2"))
+  expect_identical(
+    pred$Predicted,
+    as.vector(stats::predict(m, newdata = newdata, type = "prob", at = 0:2))
+  )
+  expect_true(all(pred$CI_low < pred$Predicted & pred$Predicted < pred$CI_high))
+
+  # the predict() methods of ordinal models reject arguments they don't use,
+  # so only their own arguments are passed on; modelbased passes
+  # `iterations = NULL`, for example
+  m <- fastglm::fastglm_ordinal(Sat ~ Infl + Type, data = housing, weights = Freq)
+  expect_identical(
+    as.data.frame(get_predicted(m, iterations = NULL, ci_method = NULL, ci = 0.95)),
+    as.data.frame(get_predicted(m, ci = 0.95))
+  )
+  m <- fastglm::fastglm_ordinal(
+    Sat ~ Infl + Type,
+    data = housing,
+    weights = Freq,
+    nonparallel = ~Infl
+  )
+  expect_length(get_predicted(m, iterations = NULL), 3L)
+})
+
+test_that("get_predicted() omits intervals it can't compute for fastglm models", {
+  skip_if_not_installed("pscl")
+  data(bioChemists, package = "pscl")
+  m <- fastglm::fastglm_hurdle(art ~ fem + ment | fem, data = bioChemists)
+  newdata <- bioChemists[1:3, ]
+
+  # standard errors come from the covariance matrix of the model only
+  expect_message(
+    get_predicted(m, data = newdata, ci = 0.95, vcov = "HC0"),
+    "`vcov` argument is not yet supported"
+  )
+  pred <- get_predicted(m, data = newdata, ci = 0.95, vcov = "HC0", verbose = FALSE)
+  expect_null(attr(pred, "ci_data"))
+  expect_message(
+    get_predicted(m, data = newdata, ci = 0.95, ci_type = "prediction"),
+    "Prediction intervals"
+  )
+
+  # fastglm has no standard errors for the count probabilities of zero-truncated
+  # models, which have no column names
+  m <- fastglm::fastglm_truncated(art ~ fem + ment, data = subset(bioChemists, art > 0))
+  expect_message(
+    get_predicted(m, predict = "prob", at = 3:5, data = newdata, ci = 0.95),
+    "could not be computed"
+  )
+  pred <- get_predicted(
+    m,
+    predict = "prob",
+    at = 3:5,
+    data = newdata,
+    ci = 0.95,
+    verbose = FALSE
+  )
+  expect_null(attr(pred, "ci_data"))
+  pred <- as.data.frame(pred)
+  expect_identical(unique(pred$Response), c("3", "4", "5"))
+  expect_identical(
+    pred$Predicted,
+    as.vector(stats::predict(m, newdata = newdata, type = "prob", at = 3:5))
+  )
+  pred <- as.data.frame(get_predicted(m, predict = "prob", data = newdata))
+  expect_identical(unique(pred$Response), as.character(1:10))
+})
+
+test_that("get_predicted() gives intervals at several levels for fastglm models", {
+  skip_if_not_installed("pscl")
+  data(bioChemists, package = "pscl")
+  m <- fastglm::fastglm_hurdle(art ~ fem + ment | fem, data = bioChemists)
+
+  pred <- as.data.frame(get_predicted(m, ci = c(0.8, 0.95)))
+  expect_named(
+    pred,
+    c("Predicted", "SE", "CI_low_0.8", "CI_high_0.8", "CI_low_0.95", "CI_high_0.95")
+  )
+  pred_95 <- as.data.frame(get_predicted(m, ci = 0.95))
+  expect_identical(pred$CI_low_0.95, pred_95$CI_low)
+  expect_identical(pred$CI_high_0.95, pred_95$CI_high)
+  expect_true(all(pred$CI_low_0.95 < pred$CI_low_0.8))
+  expect_true(all(pred$CI_high_0.8 < pred$CI_high_0.95))
+
+  m <- fastglm::fastglm_ordinal(Sat ~ Infl + Type, data = housing, weights = Freq)
+  pred <- as.data.frame(get_predicted(m, ci = c(0.8, 0.95)))
+  pred_95 <- as.data.frame(get_predicted(m, ci = 0.95))
+  expect_identical(pred$CI_low_0.95, pred_95$CI_low)
+  expect_true(all(pred$CI_low_0.95 < pred$CI_low_0.8))
+})
+
+
+# Other accessors --------------------------------------------------------------
+
+test_that("get_modelmatrix() uses `data` for all fastglm models", {
+  skip_if_not_installed("pscl")
+  data(bioChemists, package = "pscl")
+  m <- fastglm::fastglm_hurdle(art ~ fem + ment | fem + kid5, data = bioChemists)
+
+  # the model.matrix() methods of fastglm ignore `data`
+  for (model in c("count", "zero")) {
+    mm <- get_modelmatrix(m, data = bioChemists, model = model)
+    expect_identical(dim(mm), dim(stats::model.matrix(m, model = model)), label = model)
+    expect_equal(
+      mm,
+      stats::model.matrix(m, model = model),
+      ignore_attr = TRUE,
+      label = model
+    )
+    mm_new <- get_modelmatrix(m, data = bioChemists[1:5, ], model = model)
+    expect_identical(nrow(mm_new), 5L, label = model)
+  }
+  expect_identical(
+    colnames(get_modelmatrix(m, data = bioChemists[1:5, ], model = "zero")),
+    c("(Intercept)", "femWomen", "kid5")
+  )
+
+  m <- fastglm::fastglm_zi(art ~ fem + ment | fem + kid5, data = bioChemists)
+  expect_identical(nrow(get_modelmatrix(m, data = bioChemists[1:5, ])), 5L)
+
+  skip_if_not_installed("fastglm", minimum_version = "0.1.5")
+  m <- fastglm::fastglm_multinom(Sat ~ Infl + Type, data = housing, weights = Freq)
+  mm <- get_modelmatrix(m, data = housing[c(1, 4, 7), ])
+  expect_identical(dim(mm), c(3L, 6L))
+  expect_equal(mm, stats::model.matrix(m)[c(1, 4, 7), ], ignore_attr = TRUE)
+})
+
+test_that("get_sigma() of fastglm models is the root of the dispersion, as for glm()", {
+  skip_if_not_installed("pscl")
+  data(bioChemists, package = "pscl")
+  x <- stats::model.matrix(~ fem + ment, data = bioChemists)
+
+  # matrix fits don't inherit from glm, so stats::sigma() would use the
+  # deviance
+  families <- list(binomial(), poisson(), quasipoisson(), Gamma(link = "log"))
+  for (family in families) {
+    y <- switch(
+      family$family,
+      binomial = as.numeric(bioChemists$art > 0),
+      Gamma = bioChemists$phd,
+      bioChemists$art
+    )
+    m <- fastglm::fastglm(x, y, family = family)
+    ref <- glm(y ~ fem + ment, data = bioChemists, family = family)
+    expect_equal(
+      as.numeric(get_sigma(m)),
+      as.numeric(get_sigma(ref)),
+      tolerance = 1e-4,
+      label = family$family
+    )
+  }
+
+  m <- fastglm::fastglm_nb(stats::model.matrix(~ Sex + Age, data = quine), quine$Days)
+  expect_identical(as.numeric(get_sigma(m)), 1)
+})
+
+test_that("get_varcov() gives the robust covariance of fastglm ordinal models", {
+  skip_if_not_installed("sandwich")
+  m <- fastglm::fastglm_ordinal(Sat ~ Infl + Type, data = housing, weights = Freq)
+
+  # sandwich treats the weights of polr() as case weights, so the reference
+  # uses one row per observation
+  housing_long <- housing[rep(seq_len(nrow(housing)), housing$Freq), ]
+  ref <- MASS::polr(Sat ~ Infl + Type, data = housing_long, Hess = TRUE)
+  vc <- get_varcov(m, vcov = "HC0")
+  vc_ref <- sandwich::sandwich(ref)
+  expect_identical(colnames(vc), names(stats::coef(m)))
+  colnames(vc) <- rownames(vc) <- sub("threshold:", "", colnames(vc), fixed = TRUE)
+  expect_equal(
+    vc,
+    vc_ref[colnames(vc), colnames(vc)],
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+
+  expect_identical(
+    get_varcov(m, vcov = "HC1"),
+    stats::vcov(m, type = "HC1"),
+    ignore_attr = TRUE
+  )
 })
