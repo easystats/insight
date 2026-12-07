@@ -67,20 +67,38 @@ test_that("model_info() recognizes the family of bartisan fits", {
 
 test_that("model_info() recognizes bartisan survival models", {
   skip_if_not_installed("survival")
-  data(cancer, package = "survival")
-  set.seed(123)
-  m <- bartisan::bartisan(
-    survival::Surv(time, status) ~ age + sex,
-    data = lung,
-    family = bartisan::weibull_aft(),
-    control = control
-  )
+  fit_survival <- function(family) {
+    set.seed(123)
+    bartisan::bartisan(
+      survival::Surv(time, status) ~ age + sex,
+      data = survival::lung,
+      family = family,
+      control = control
+    )
+  }
 
+  m <- fit_survival(bartisan::weibull_aft())
   info <- model_info(m)
   expect_true(info$is_survival)
   expect_true(info$is_censored)
   expect_identical(info$link_function, "log")
   expect_identical(find_variables(m)$response, c("time", "status"))
+
+  # a lognormal survival time does not make a survival model linear, and the
+  # predictor of every accelerated failure time family is on the scale of the
+  # log survival time
+  m_lognormal <- fit_survival(bartisan::lognormal_aft())
+  expect_setequal(
+    model_info_flags(m_lognormal),
+    c("is_censored", "is_survival", "is_bayesian")
+  )
+  m_lognormal_ls <- fit_survival(bartisan::lognormal_aft_ls())
+  expect_setequal(
+    model_info_flags(m_lognormal_ls),
+    c("is_censored", "is_survival", "is_bayesian")
+  )
+  expect_identical(model_info(m_lognormal_ls)$family, "lognormal")
+  expect_identical(model_info(m_lognormal_ls)$link_function, "log")
 })
 
 test_that("find_formula() and friends work for bartisan fits", {
@@ -169,6 +187,44 @@ test_that("get_predicted() summarizes the posterior draws of bartisan fits", {
   expect_equal(
     as.vector(get_predicted(m_binomial, data = newdata)),
     unname(colMeans(rstantools::posterior_epred(m_binomial, newdata = newdata)))
+  )
+})
+
+test_that("get_predicted() resolves and passes on arguments for bartisan fits", {
+  # `type`, `newdata`, and the aliases of `predict` work as for other models
+  expect_identical(
+    get_predicted(m_binomial, predict = NULL, type = "link"),
+    get_predicted(m_binomial, predict = "link")
+  )
+  expect_identical(
+    get_predicted(m_binomial, predict = "response"),
+    get_predicted(m_binomial)
+  )
+  set.seed(123)
+  pred <- get_predicted(m_binomial, predict = "predicted")
+  set.seed(123)
+  expect_equal(
+    as.vector(pred),
+    unname(colMeans(rstantools::posterior_predict(m_binomial)))
+  )
+  newdata <- mt[1:3, ]
+  expect_identical(
+    get_predicted(m_binomial, newdata = newdata),
+    get_predicted(m_binomial, data = newdata)
+  )
+
+  # arguments of the posterior methods of bartisan, such as `offset`, are passed
+  # on, as is `centrality_function`
+  offset <- c(-1, 0, 1)
+  expect_equal(
+    as.vector(get_predicted(m_binomial, data = newdata, offset = offset)),
+    unname(colMeans(
+      rstantools::posterior_epred(m_binomial, newdata = newdata, offset = offset)
+    ))
+  )
+  expect_equal(
+    as.vector(get_predicted(m_binomial, centrality_function = stats::median)),
+    unname(apply(rstantools::posterior_epred(m_binomial), 2, stats::median))
   )
 })
 

@@ -24,13 +24,28 @@ get_predicted.bartisan_fit <- function(
   }
   ci_method <- validate_argument(tolower(ci_method), c("quantile", "eti", "hdi"))
 
-  if (is.null(predict)) {
-    format_error("Please specify the `predict` argument.")
-  }
-  predict <- validate_argument(
-    predict,
-    c("expectation", "response", "link", "prediction")
+  # resolves `type`, and aliases such as "response" and "predicted", into `predict`
+  my_args <- .get_predicted_args(
+    x,
+    data = data,
+    predict = predict,
+    ci = ci,
+    verbose = verbose,
+    ...
   )
+  predict <- my_args$predict
+  predict <- validate_argument(predict, c("expectation", "link", "prediction"))
+
+  # .get_predicted_args() fills in missing data with the model frame, but
+  # bartisan predicts from its stored in-sample fits only when `newdata` is NULL
+  dots <- list(...)
+  if (is.null(data)) {
+    data <- dots$newdata
+  }
+
+  # remaining arguments, such as `offset` and `weights`, go on to bartisan,
+  # except those set here or that bartisan would read differently
+  dots[c("newdata", "type", "draws", "transform")] <- NULL
 
   draw_function <- switch(
     predict,
@@ -38,7 +53,7 @@ get_predicted.bartisan_fit <- function(
     prediction = rstantools::posterior_predict,
     rstantools::posterior_epred
   )
-  draws <- draw_function(x, newdata = data)
+  draws <- do.call(draw_function, c(list(x, newdata = data), dots))
 
   # families with more than one linear predictor have no single link scale
   if (!is.numeric(draws) || is.null(dim(draws))) {
@@ -58,14 +73,20 @@ get_predicted.bartisan_fit <- function(
     }
   }
 
-  predictions <- .get_predicted_centrality_from_draws(x, iter = draws, datagrid = data)
+  predictions <- .get_predicted_centrality_from_draws(
+    x,
+    iter = draws,
+    datagrid = data,
+    ...
+  )
 
   ci_data <- get_predicted_ci(
     x,
     predictions = predictions,
     data = data,
     ci = ci,
-    ci_method = ci_method
+    ci_method = ci_method,
+    ...
   )
 
   .get_predicted_out(
