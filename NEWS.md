@@ -1,5 +1,12 @@
 # insight (devel)
 
+## New supported models
+
+* Support for models from package *bartisan*. These forests have no
+  coefficients, so they are supported as Bayesian models: `get_predicted()`
+  summarizes their posterior draws, and `model_info()`, `find_formula()`, and
+  `find_algorithm()` work as for other Bayesian models.
+
 ## Changes
 
 * `get_parameters()` now extracts coefficients from individual **fable** model
@@ -17,6 +24,10 @@
   not known, the name still shows `"CI"`.
 
 ## Bug fixes
+
+* Fixed issue in `get_parameters()`, where the warning for a model whose
+  parameters can't be retrieved named the class of the error instead of the
+  class of the model.
 
 * `get_predicted()` now returns response means and confidence intervals for
   extended-support beta regression models from *betareg* (#1121).

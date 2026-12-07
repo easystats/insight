@@ -764,6 +764,45 @@ model_info.mhurdle <- function(x, ...) {
 # Bayesian Models ---------------------------
 
 #' @export
+model_info.bartisan_fit <- function(x, verbose = TRUE, ...) {
+  faminfo <- stats::family(x)
+  family_name <- faminfo$family
+
+  # the Dirichlet process mixture and location-scale families are continuous
+  # responses with an identity link; for accelerated failure time models, the
+  # `link` field holds the distribution of the survival time
+  fitfam <- switch(
+    family_name,
+    dpm = ,
+    dpm_ls = ,
+    gaussian_ls = "gaussian",
+    Gamma_ls = "Gamma",
+    zip = "zero_inflated_poisson",
+    zinb = "zero_inflated_negbinomial",
+    aft = faminfo$link,
+    family_name
+  )
+  link_fun <- if (identical(family_name, "aft")) "log" else faminfo$link
+
+  out <- .retrieve_model_info(
+    x = x,
+    fitfam = fitfam,
+    logit.link = link_fun == "logit",
+    link.fun = link_fun,
+    verbose = verbose,
+    ...
+  )
+
+  # survival models are recognized by class elsewhere; here the family decides
+  survival_families <- c("aft", "lognormal_aft_ls", "dpm_aft", "dpm_aft_ls", "ph")
+  if (family_name %in% survival_families && !is.null(out$is_survival)) {
+    out$is_survival <- TRUE
+    out$is_censored <- TRUE
+  }
+  out
+}
+
+#' @export
 model_info.stanreg <- function(x, ...) {
   if (inherits(x, "polr")) {
     model_info.polr(x)

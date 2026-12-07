@@ -51,7 +51,7 @@ supported_models <- function() {
     "bamlss", "bamlss.frame", "bayesx", "bayesQR", "BBmm", "BBreg", "bcplm",
     "betamfx", "betaor", "betareg", "bfsl", "BFBayesFactor", "BGGM", "bife",
     "bifeAPEs", "biglm", "bigglm", "blavaan", "blrm", "bracl", "brglm", "brmsfit",
-    "brmultinom", "btergm",
+    "brmultinom", "btergm", "bartisan_fit",
 
     # c ----------------------------
     "censReg", "cgam", "cgamm", "cglm", "clm", "clm2", "clmm", "clmm2",

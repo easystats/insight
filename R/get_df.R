@@ -235,6 +235,14 @@ get_df.rlm <- function(x, type = "residual", verbose = TRUE, ...) {
 get_df.mipo <- get_df.rlm
 
 #' @export
+get_df.bartisan_fit <- function(x, type = "residual", verbose = TRUE, ...) {
+  # a forest has no coefficients, so there are no residual degrees of freedom;
+  # the default would refit the formula as a frequentist model and count its
+  # coefficients
+  Inf
+}
+
+#' @export
 get_df.lcmm <- get_df.rlm
 
 #' @export

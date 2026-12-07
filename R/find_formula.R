@@ -1559,6 +1559,9 @@ find_formula.merMod <- function(x, verbose = TRUE, ...) {
 find_formula.rlmerMod <- find_formula.merMod
 
 #' @export
+find_formula.bartisan_fit <- find_formula.merMod
+
+#' @export
 find_formula.mmrm <- find_formula.merMod
 
 #' @export
