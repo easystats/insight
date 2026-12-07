@@ -1,5 +1,13 @@
 # insight (devel)
 
+## New supported models
+
+* Support for models from package *fastglm*: GLMs fit with `fastglm()`,
+  `glm(method = fastglm_fit)`, or `fastglm_streaming()`, and models fit with
+  `fastglm_nb()`, `fastglm_truncated()`, `fastglm_hurdle()`, `fastglm_zi()`,
+  `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
+  `fastglm_multinom()`.
+
 ## Changes
 
 * `get_parameters()` now extracts coefficients from individual **fable** model

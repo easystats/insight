@@ -149,7 +149,7 @@
     inherits(
       x,
       c("svyolr", "polr", "serp", "clm", "clm2", "clmm", "mixor", "LORgee",
-        "mvord", "ordinal_weightit")
+        "mvord", "ordinal_weightit", "fastglm_ordinal")
     ) |
     fitfam %in% c("cumulative", "ordinal")
 
@@ -167,7 +167,8 @@
         "DirichletRegModel",
         "multinom",
         "brmultinom",
-        "multinom_weightit"
+        "multinom_weightit",
+        "fastglm_multinom"
       )
     ) |
     fitfam %in%

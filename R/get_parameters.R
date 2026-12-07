@@ -514,6 +514,44 @@ get_parameters.multinom_weightit <- function(x, ...) {
 
 
 #' @export
+get_parameters.fastglm_multinom <- function(x, ...) {
+  params <- stats::coef(x)
+  labels <- .fastglm_multinom_labels(x, names(params))
+
+  out <- data.frame(
+    Parameter = labels$Parameter,
+    Estimate = unname(params),
+    Response = labels$Response,
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+
+  text_remove_backticks(out)
+}
+
+
+# Coefficients of fastglm multinomial models are named "<response>:<parameter>",
+# and parameter names can contain ":" themselves (interactions). Response
+# levels are matched as prefixes, longest first.
+.fastglm_multinom_labels <- function(x, coef_names) {
+  responses <- setdiff(x$levels, x$reference)
+  responses <- responses[order(nchar(responses), decreasing = TRUE)]
+
+  parameter <- coef_names
+  response <- character(length(coef_names))
+
+  for (r in responses) {
+    prefix <- paste0(r, ":")
+    matched <- !nzchar(response) & startsWith(coef_names, prefix)
+    response[matched] <- r
+    parameter[matched] <- substring(coef_names[matched], nchar(prefix) + 1L)
+  }
+
+  list(Parameter = parameter, Response = response)
+}
+
+
+#' @export
 get_parameters.brmultinom <- get_parameters.multinom
 
 

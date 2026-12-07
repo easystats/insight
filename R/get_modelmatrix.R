@@ -40,6 +40,31 @@ get_modelmatrix.merMod <- function(x, ...) {
 }
 
 #' @export
+get_modelmatrix.fastglm <- function(x, data = NULL, ...) {
+  # the model.matrix() methods of fastglm return the design matrix of the fit
+  # and ignore `data`
+  if (is.null(data)) {
+    return(stats::model.matrix(object = x, ...))
+  }
+  model_terms <- stats::delete.response(stats::terms(x))
+  mf <- stats::model.frame(model_terms, data = data, xlev = x$xlevels)
+  stats::model.matrix(model_terms, mf, contrasts.arg = x$contrasts)
+}
+
+#' @export
+get_modelmatrix.fastglmFit <- get_modelmatrix.fastglm
+
+#' @export
+get_modelmatrix.fastglm_truncated <- get_modelmatrix.fastglm
+
+#' @export
+get_modelmatrix.fastglm_ordinal <- function(x, data = NULL, ...) {
+  mm <- get_modelmatrix.fastglm(x, data = data, ...)
+  # the thresholds take the place of the intercept
+  mm[, colnames(mm) != "(Intercept)", drop = FALSE]
+}
+
+#' @export
 get_modelmatrix.coxme <- function(x, ...) {
   model_terms <- stats::terms(x)
   dots <- list(...)

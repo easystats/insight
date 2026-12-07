@@ -389,6 +389,9 @@ model_info.blrm <- model_info.logistf
 model_info.multinom <- model_info.logistf
 
 #' @export
+model_info.fastglm_multinom <- model_info.logistf
+
+#' @export
 model_info.mlogit <- model_info.logistf
 
 #' @export
@@ -447,6 +450,19 @@ model_info.serp <- model_info.clm
 
 #' @export
 model_info.mixor <- model_info.clm
+
+#' @export
+model_info.fastglm_ordinal <- function(x, verbose = TRUE, ...) {
+  faminfo <- stats::binomial(link = x$link)
+  .retrieve_model_info(
+    x = x,
+    fitfam = faminfo$family,
+    logit.link = faminfo$link == "logit",
+    link.fun = faminfo$link,
+    verbose = verbose,
+    ...
+  )
+}
 
 #' @export
 model_info.ordinal_weightit <- function(x, verbose = TRUE, ...) {
@@ -742,6 +758,32 @@ model_info.hurdle <- function(x, ...) {
   .retrieve_model_info(
     x = x,
     fitfam = fitfam,
+    zero.inf = TRUE,
+    hurdle = TRUE,
+    link.fun = "log",
+    ...
+  )
+}
+
+
+# fastglm stores the count distribution in `dist`, as pscl and countreg do
+
+#' @export
+model_info.fastglm_zi <- model_info.zeroinfl
+
+#' @export
+model_info.fastglm_truncated <- model_info.zerotrunc
+
+#' @export
+model_info.fastglm_hurdle <- model_info.hurdle
+
+#' @export
+model_info.fastglm_twopart <- function(x, ...) {
+  # the positive part is a Gamma GLM with log link, the binary part models
+  # whether the response is positive
+  .retrieve_model_info(
+    x = x,
+    fitfam = "Gamma",
     zero.inf = TRUE,
     hurdle = TRUE,
     link.fun = "log",

@@ -583,6 +583,47 @@ get_varcov.zeroinfl <- get_varcov.hurdle
 #' @export
 get_varcov.zerocount <- get_varcov.hurdle
 
+
+#' @export
+get_varcov.fastglm_hurdle <- function(
+  x,
+  component = "conditional",
+  vcov = NULL,
+  vcov_args = NULL,
+  verbose = TRUE,
+  ...
+) {
+  .check_get_varcov_dots(x, ...)
+
+  component <- validate_argument(
+    component,
+    c("conditional", "zero_inflated", "zi", "all")
+  )
+
+  if (is.null(vcov)) {
+    vc <- stats::vcov(x)
+  } else {
+    vc <- .get_varcov_sandwich(
+      x,
+      vcov_fun = vcov,
+      vcov_args = vcov_args,
+      verbose = verbose,
+      ...
+    )
+  }
+
+  if (component != "all") {
+    keep <- .fastglm_zi_component(colnames(vc)) ==
+      switch(component, conditional = "conditional", "zero_inflated")
+    vc <- vc[keep, keep, drop = FALSE]
+  }
+
+  .process_vcov(vc, verbose, ...)
+}
+
+#' @export
+get_varcov.fastglm_zi <- get_varcov.fastglm_hurdle
+
 #' @export
 get_varcov.zcpglm <- function(x, component = "conditional", verbose = TRUE, ...) {
   .check_get_varcov_dots(x, ...)

@@ -191,6 +191,18 @@ find_parameters.multinom_weightit <- function(x, flatten = FALSE, ...) {
   }
 }
 
+#' @export
+find_parameters.fastglm_multinom <- function(x, flatten = FALSE, ...) {
+  labels <- .fastglm_multinom_labels(x, names(stats::coef(x)))
+  pars <- list(conditional = text_remove_backticks(unique(labels$Parameter)))
+
+  if (flatten) {
+    unique(unlist(pars, use.names = FALSE))
+  } else {
+    pars
+  }
+}
+
 
 # SEM models ------------------------------------------------------
 
