@@ -88,6 +88,32 @@ get_parameters.default <- function(x, verbose = TRUE, ...) {
 
 
 #' @export
+get_parameters.mdl_ts <- function(x, verbose = TRUE, ...) {
+  coefficients <- stats::coef(x)
+  if (NROW(coefficients) == 0L) {
+    return(data.frame(Parameter = character(), Estimate = numeric(), stringsAsFactors = FALSE))
+  }
+  if (!is.data.frame(coefficients) || !all(c("term", "estimate") %in% names(coefficients))) {
+    if (isTRUE(verbose)) {
+      format_warning("Model coefficients must contain 'term' and 'estimate' columns.")
+    }
+    return(NULL)
+  }
+
+  params <- data.frame(
+    Parameter = coefficients[["term"]],
+    Estimate = coefficients[["estimate"]],
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+  if (".response" %in% names(coefficients)) {
+    params$Response <- coefficients[[".response"]]
+  }
+  text_remove_backticks(params)
+}
+
+
+#' @export
 get_parameters.summary.lm <- function(x, ...) {
   cf <- stats::coef(x)
 
