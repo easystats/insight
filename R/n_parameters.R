@@ -162,6 +162,12 @@ n_parameters.hurdle <- n_parameters.zeroinfl
 #' @export
 n_parameters.zerotrunc <- n_parameters.default
 
+#' @export
+n_parameters.fastglm_hurdle <- n_parameters.zeroinfl
+
+#' @export
+n_parameters.fastglm_zi <- n_parameters.zeroinfl
+
 
 # GAMs ----------------------------
 
@@ -269,6 +275,9 @@ n_parameters.blavaan <- n_parameters.lavaan
 n_parameters.multinom <- function(x, ...) {
   nrow(get_parameters(x))
 }
+
+#' @export
+n_parameters.fastglm_multinom <- n_parameters.multinom
 
 
 #' @export

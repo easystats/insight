@@ -35,6 +35,35 @@ get_parameters.zerotrunc <- get_parameters.default
 
 
 #' @export
+get_parameters.fastglm_hurdle <- function(x, component = "all", ...) {
+  component <- validate_argument(
+    component,
+    c("all", "conditional", "zi", "zero_inflated")
+  )
+  cf <- stats::coef(x)
+
+  pars <- data.frame(
+    Parameter = names(cf),
+    Estimate = unname(cf),
+    Component = .fastglm_zi_component(names(cf)),
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+
+  if (component != "all") {
+    pars <- .filter_component(pars, component)
+    pars <- .remove_column(pars, "Component")
+    rownames(pars) <- NULL
+  }
+
+  text_remove_backticks(pars)
+}
+
+#' @export
+get_parameters.fastglm_zi <- get_parameters.fastglm_hurdle
+
+
+#' @export
 get_parameters.zcpglm <- function(x, component = "all", ...) {
   component <- validate_argument(
     component,

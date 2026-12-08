@@ -69,6 +69,9 @@ supported_models <- function() {
     # f ----------------------------
     "fdm", "feis", "felm", "feglm", "fitdistr", "fixest", "flexsurvreg",
     "flac", "flic",
+    "fastglm", "fastglmFit", "fastglm_hurdle", "fastglm_multinom", "fastglm_nb",
+    "fastglm_ordinal", "fastglm_ordinal_partial", "fastglm_ordinal_stream",
+    "fastglm_stream", "fastglm_truncated", "fastglm_twopart", "fastglm_zi",
 
     # g ----------------------------
     "gam", "Gam", "gamlss", "gamm", "gamm4", "garch", "gbm", "gee", "geeglm",

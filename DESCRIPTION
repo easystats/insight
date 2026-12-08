@@ -1,7 +1,7 @@
 Type: Package
 Package: insight
 Title: Easy Access to Model Information for Various Model Objects
-Version: 1.7.0.12
+Version: 1.7.0.14
 Authors@R:
     c(person(given = "Daniel",
              family = "Lüdecke",
@@ -123,6 +123,7 @@ Suggests:
     emmeans,
     epiR,
     estimatr,
+    fastglm,
     feisr,
     fixest (>= 0.11.2),
     fungible,

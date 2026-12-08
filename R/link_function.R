@@ -289,6 +289,11 @@ link_function.multinom_weightit <- function(x, ...) {
 #' @export
 link_function.ordinal_weightit <- link_function.multinom_weightit
 
+#' @export
+link_function.fastglm_multinom <- function(x, ...) {
+  stats::make.link(link = "logit")$linkfun
+}
+
 
 # Phylo glm ------------------------
 
@@ -325,6 +330,15 @@ link_function.hurdle <- link_function.zeroinfl
 
 #' @export
 link_function.zerotrunc <- link_function.zeroinfl
+
+#' @export
+link_function.fastglm_truncated <- link_function.zeroinfl
+
+#' @export
+link_function.fastglm_hurdle <- link_function.zeroinfl
+
+#' @export
+link_function.fastglm_zi <- link_function.zeroinfl
 
 
 # Tobit links ---------------------------------
@@ -376,6 +390,11 @@ link_function.serp <- link_function.clm
 
 #' @export
 link_function.mixor <- link_function.clm
+
+#' @export
+link_function.fastglm_ordinal <- function(x, ...) {
+  stats::make.link(link = x$link)$linkfun
+}
 
 
 # mfx models ------------------------------------------------------

@@ -86,6 +86,9 @@ is_regression_model <- function(x) {
     # f --------------------
     "fdm", "feglm", "feis", "felm", "fitdistr", "fixest", "flexmix",
     "flexsurvreg", "flac", "flic",
+    "fastglm", "fastglmFit", "fastglm_hurdle", "fastglm_multinom", "fastglm_nb",
+    "fastglm_ordinal", "fastglm_ordinal_partial", "fastglm_ordinal_stream",
+    "fastglm_stream", "fastglm_truncated", "fastglm_twopart", "fastglm_zi",
 
     # g --------------------
     "gam", "Gam", "GAMBoost", "gamlr", "gamlss", "gamm", "gamm4",
