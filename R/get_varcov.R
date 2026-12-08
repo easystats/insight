@@ -583,6 +583,65 @@ get_varcov.zeroinfl <- get_varcov.hurdle
 #' @export
 get_varcov.zerocount <- get_varcov.hurdle
 
+
+#' @export
+get_varcov.fastglm_hurdle <- function(
+  x,
+  component = "conditional",
+  vcov = NULL,
+  vcov_args = NULL,
+  verbose = TRUE,
+  ...
+) {
+  .check_get_varcov_dots(x, ...)
+
+  component <- validate_argument(
+    component,
+    c("conditional", "zero_inflated", "zi", "all")
+  )
+
+  if (is.null(vcov)) {
+    vc <- stats::vcov(x)
+  } else {
+    vc <- .get_varcov_sandwich(
+      x,
+      vcov_fun = vcov,
+      vcov_args = vcov_args,
+      verbose = verbose,
+      ...
+    )
+  }
+
+  if (component != "all") {
+    keep <- .fastglm_zi_component(colnames(vc)) ==
+      switch(component, conditional = "conditional", "zero_inflated")
+    vc <- vc[keep, keep, drop = FALSE]
+  }
+
+  .process_vcov(vc, verbose, ...)
+}
+
+#' @export
+get_varcov.fastglm_zi <- get_varcov.fastglm_hurdle
+
+#' @export
+get_varcov.fastglm_ordinal <- function(
+  x,
+  verbose = TRUE,
+  vcov = NULL,
+  vcov_args = NULL,
+  ...
+) {
+  # sandwich has no methods for ordinal models from fastglm, which compute the
+  # HC0 and HC1 estimators themselves
+  if (is.character(vcov) && length(vcov) == 1L && vcov %in% c("HC0", "HC1")) {
+    .check_get_varcov_dots(x, ...)
+    vc <- do.call(stats::vcov, c(list(x, type = vcov), vcov_args))
+    return(.process_vcov(vc, verbose, ...))
+  }
+  get_varcov.default(x, verbose = verbose, vcov = vcov, vcov_args = vcov_args, ...)
+}
+
 #' @export
 get_varcov.zcpglm <- function(x, component = "conditional", verbose = TRUE, ...) {
   .check_get_varcov_dots(x, ...)

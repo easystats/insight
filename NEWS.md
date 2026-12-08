@@ -1,9 +1,28 @@
 # insight (devel)
 
+## New supported models
+
+* Support for models from package *bartisan*. These forests have no
+  coefficients, so they are supported as Bayesian models: `get_predicted()`
+  summarizes their posterior draws, and `model_info()`, `find_formula()`, and
+  `find_algorithm()` work as for other Bayesian models.
+
+* Support for models from package *fastglm*: GLMs fit with `fastglm()`,
+  `glm(method = fastglm_fit)`, or `fastglm_streaming()`, and models fit with
+  `fastglm_nb()`, `fastglm_truncated()`, `fastglm_hurdle()`, `fastglm_zi()`,
+  `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
+  `fastglm_multinom()`.
+
 ## Changes
+
+* `get_parameters()` now extracts coefficients from individual **fable** model
+  fits (`mdl_ts`).
 
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
+
+* `format_table(group_in_parameter = TRUE)` includes grouping factors in
+  random-effect standard deviation and correlation labels (#406).
 
 * `format_table()` with `select = "ci"` or another layout with the `{ci}` token
   now shows the CI level in the column name, for example
@@ -14,6 +33,13 @@
 
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).
+
+* `find_transformation()` and `get_transformation()` now report unsupported
+  transformations as unknown (#584).
+
+* Fixed issue in `get_parameters()`, where the warning for a model whose
+  parameters can't be retrieved named the class of the error instead of the
+  class of the model.
 
 * `get_predicted()` now returns response means and confidence intervals for
   extended-support beta regression models from *betareg* (#1121).

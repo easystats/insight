@@ -1,7 +1,7 @@
 Type: Package
 Package: insight
 Title: Easy Access to Model Information for Various Model Objects
-Version: 1.7.0.10
+Version: 1.7.0.15
 Authors@R:
     c(person(given = "Daniel",
              family = "Lüdecke",
@@ -92,6 +92,7 @@ Suggests:
     afex,
     aod,
     ape,
+    bartisan,
     BayesFactor,
     bayestestR,
     bbmle,
@@ -122,6 +123,7 @@ Suggests:
     emmeans,
     epiR,
     estimatr,
+    fastglm,
     feisr,
     fixest (>= 0.11.2),
     fungible,
@@ -238,4 +240,4 @@ Config/testthat/edition: 3
 Config/testthat/parallel: false
 Config/Needs/website: easystats/easystatstemplate
 Config/Needs/check: stan-dev/cmdstanr
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

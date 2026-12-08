@@ -51,7 +51,7 @@ supported_models <- function() {
     "bamlss", "bamlss.frame", "bayesx", "bayesQR", "BBmm", "BBreg", "bcplm",
     "betamfx", "betaor", "betareg", "bfsl", "BFBayesFactor", "BGGM", "bife",
     "bifeAPEs", "biglm", "bigglm", "blavaan", "blrm", "bracl", "brglm", "brmsfit",
-    "brmultinom", "btergm",
+    "brmultinom", "btergm", "bartisan_fit",
 
     # c ----------------------------
     "censReg", "cgam", "cgamm", "cglm", "clm", "clm2", "clmm", "clmm2",
@@ -69,6 +69,9 @@ supported_models <- function() {
     # f ----------------------------
     "fdm", "feis", "felm", "feglm", "fitdistr", "fixest", "flexsurvreg",
     "flac", "flic",
+    "fastglm", "fastglmFit", "fastglm_hurdle", "fastglm_multinom", "fastglm_nb",
+    "fastglm_ordinal", "fastglm_ordinal_partial", "fastglm_ordinal_stream",
+    "fastglm_stream", "fastglm_truncated", "fastglm_twopart", "fastglm_zi",
 
     # g ----------------------------
     "gam", "Gam", "gamlss", "gamm", "gamm4", "garch", "gbm", "gee", "geeglm",

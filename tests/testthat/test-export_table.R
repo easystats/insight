@@ -679,60 +679,81 @@ test_that("export_table, table_width, remove duplicated empty lines", {
       "   |                                 |    |      "
     )
   )
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    empty_line = "-",
-    remove_duplicates = TRUE
-  )))
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    empty_line = "-",
-    sep = " | ",
-    remove_duplicates = TRUE
-  )))
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    empty_line = "-",
-    cross = "+",
-    remove_duplicates = TRUE
-  )))
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      empty_line = "-",
+      remove_duplicates = TRUE
+    )),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      empty_line = "-",
+      sep = " | ",
+      remove_duplicates = TRUE
+    )),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      empty_line = "-",
+      cross = "+",
+      remove_duplicates = TRUE
+    )),
+    variant = snapshot_variant()
+  )
 
   data(efc_insight, package = "insight")
   out <- datawizard::data_codebook(efc_insight[, 1:4])
   out$.row_id <- NULL
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    remove_duplicates = TRUE,
-    empty_line = "-",
-    cross = "+"
-  )))
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    remove_duplicates = FALSE,
-    empty_line = "-",
-    cross = "+"
-  )))
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      remove_duplicates = TRUE,
+      empty_line = "-",
+      cross = "+"
+    )),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      remove_duplicates = FALSE,
+      empty_line = "-",
+      cross = "+"
+    )),
+    variant = snapshot_variant()
+  )
   out <- datawizard::data_codebook(efc_insight[, 1:3])
   out$.row_id <- NULL
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    remove_duplicates = TRUE,
-    empty_line = "-",
-    cross = "+"
-  )))
-  expect_snapshot(print(export_table(
-    out,
-    table_width = 60,
-    remove_duplicates = FALSE,
-    empty_line = "-",
-    cross = "+"
-  )))
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      remove_duplicates = TRUE,
+      empty_line = "-",
+      cross = "+"
+    )),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    print(export_table(
+      out,
+      table_width = 60,
+      remove_duplicates = FALSE,
+      empty_line = "-",
+      cross = "+"
+    )),
+    variant = snapshot_variant()
+  )
 })
 
 
@@ -946,9 +967,12 @@ test_that("export_table, by in text format", {
   data(mtcars)
   data(iris)
 
-  expect_snapshot(export_table(mtcars, by = c("cyl", "gear")))
-  expect_snapshot(export_table(iris, by = "Species"))
-  expect_snapshot(export_table(mtcars, by = ~ cyl + gear))
+  expect_snapshot(
+    export_table(mtcars, by = c("cyl", "gear")),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(export_table(iris, by = "Species"), variant = snapshot_variant())
+  expect_snapshot(export_table(mtcars, by = ~ cyl + gear), variant = snapshot_variant())
 
   # errors
   expect_error(
@@ -986,40 +1010,58 @@ test_that("export_table, tinytable with indented rows", {
     Interactions = c(8, 9),
     Controls = c(2, 3, 7)
   )
-  expect_snapshot(export_table(mp, format = "tt", row_groups = groups, table_width = Inf))
-  expect_snapshot(export_table(
-    mp,
-    format = "text",
-    row_groups = groups,
-    table_width = Inf
-  ))
-  expect_snapshot(export_table(
-    mp,
-    format = "markdown",
-    row_groups = groups,
-    table_width = Inf
-  ))
-  expect_snapshot(export_table(
-    mp,
-    format = "text",
-    row_groups = groups,
-    table_width = Inf,
-    align = "llrrlr"
-  ))
-  expect_snapshot(export_table(
-    mp,
-    format = "markdown",
-    row_groups = groups,
-    table_width = Inf,
-    align = "llrrlr"
-  ))
+  expect_snapshot(
+    export_table(mp, format = "tt", row_groups = groups, table_width = Inf),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    export_table(
+      mp,
+      format = "text",
+      row_groups = groups,
+      table_width = Inf
+    ),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    export_table(
+      mp,
+      format = "markdown",
+      row_groups = groups,
+      table_width = Inf
+    ),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    export_table(
+      mp,
+      format = "text",
+      row_groups = groups,
+      table_width = Inf,
+      align = "llrrlr"
+    ),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    export_table(
+      mp,
+      format = "markdown",
+      row_groups = groups,
+      table_width = Inf,
+      align = "llrrlr"
+    ),
+    variant = snapshot_variant()
+  )
 
   attr(mp, "indent_rows") <- list(
     Engine = c("cyl [6]", "cyl [8]", "vs", "hp"),
     Interactions = c(8, 9),
     Controls = c(2, 3, 7)
   )
-  expect_snapshot(export_table(mp, format = "tt", table_width = Inf))
+  expect_snapshot(
+    export_table(mp, format = "tt", table_width = Inf),
+    variant = snapshot_variant()
+  )
 
   # manually validate correct coefficients
   junk <- capture.output(export_table(
@@ -1047,7 +1089,10 @@ test_that("export_table, tinytable with indented rows", {
     "Engine", "Controls", "Controls", "Engine", "Engine", "Engine", "Controls",
     "Interactions", "Interactions"
   )
-  expect_snapshot(export_table(mp, format = "tt", by = "groups", table_width = Inf))
+  expect_snapshot(
+    export_table(mp, format = "tt", by = "groups", table_width = Inf),
+    variant = snapshot_variant()
+  )
 })
 
 
@@ -1060,17 +1105,26 @@ test_that("export_table, removing captions work", {
   mod <- lm(Petal.Length ~ Species, data = iris)
   means <- modelbased::estimate_means(mod, by = "Species", type = "response")
 
-  expect_snapshot(print(means, table_width = Inf))
-  expect_snapshot(print(means, title = "", table_width = Inf))
-  expect_snapshot(print(means, caption = "", table_width = Inf))
-  expect_snapshot(print(means, footer = "", caption = "", table_width = Inf))
+  expect_snapshot(print(means, table_width = Inf), variant = snapshot_variant())
+  expect_snapshot(
+    print(means, title = "", table_width = Inf),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    print(means, caption = "", table_width = Inf),
+    variant = snapshot_variant()
+  )
+  expect_snapshot(
+    print(means, footer = "", caption = "", table_width = Inf),
+    variant = snapshot_variant()
+  )
 
   skip_if_not_installed("gt")
   set.seed(123)
   out <- gt::as_raw_html(print_html(means))
-  expect_snapshot(as.character(out))
+  expect_snapshot(as.character(out), variant = snapshot_variant())
   out <- gt::as_raw_html(print_html(means, footer = "", caption = ""))
-  expect_snapshot(as.character(out))
+  expect_snapshot(as.character(out), variant = snapshot_variant())
 })
 
 test_that("export_table, empty strings remove captions for lists of tables", {
@@ -1167,9 +1221,12 @@ test_that("export_table, html output for lists with group columns", {
     stringsAsFactors = FALSE
   )
   attr(d_random, "table_caption") <- "Random Effects"
-  expect_snapshot(gt_table_lines(
-    export_table(list(d_fixed, d_random), format = "html")
-  ))
+  expect_snapshot(
+    gt_table_lines(
+      export_table(list(d_fixed, d_random), format = "html")
+    ),
+    variant = snapshot_variant()
+  )
   # the first caption is a row group label, not also the title
   out <- export_table(list(d_fixed, d_random), format = "html")
   expect_null(out[["_heading"]]$title)
@@ -1659,7 +1716,10 @@ test_that("export_table, tinytable output for lists", {
   attr(d_one, "table_footer") <- "Footer One"
   d_two <- data.frame(x = 3:4)
   attr(d_two, "table_caption") <- "Table Two"
-  expect_snapshot(export_table(list(d_one, d_two), format = "tt", table_width = Inf))
+  expect_snapshot(
+    export_table(list(d_one, d_two), format = "tt", table_width = Inf),
+    variant = snapshot_variant()
+  )
 })
 
 
@@ -1670,11 +1730,14 @@ test_that("export_table, tinytable output that lists of tables do not change", {
   attr(tt_one_a, "table_caption") <- "One A"
   tt_one_b <- data.frame(x = 3:4)
   attr(tt_one_b, "table_caption") <- "One B"
-  expect_snapshot(export_table(
-    list(tt_one_a, tt_one_b),
-    format = "tt",
-    table_width = Inf
-  ))
+  expect_snapshot(
+    export_table(
+      list(tt_one_a, tt_one_b),
+      format = "tt",
+      table_width = Inf
+    ),
+    variant = snapshot_variant()
+  )
 
   # tables with an Effects column
   tt_eff_a <- data.frame(
@@ -1691,23 +1754,29 @@ test_that("export_table, tinytable output that lists of tables do not change", {
     stringsAsFactors = FALSE
   )
   attr(tt_eff_b, "table_caption") <- "Random"
-  expect_snapshot(export_table(
-    list(tt_eff_a, tt_eff_b),
-    format = "tt",
-    table_width = Inf
-  ))
+  expect_snapshot(
+    export_table(
+      list(tt_eff_a, tt_eff_b),
+      format = "tt",
+      table_width = Inf
+    ),
+    variant = snapshot_variant()
+  )
 
   # `by = "group"` with caption attributes
   tt_by_a <- data.frame(x = 1:2, y = 5:6)
   attr(tt_by_a, "table_caption") <- "By A"
   tt_by_b <- data.frame(x = 3:4, y = 7:8)
   attr(tt_by_b, "table_caption") <- "By B"
-  expect_snapshot(export_table(
-    list(tt_by_a, tt_by_b),
-    format = "tt",
-    by = "group",
-    table_width = Inf
-  ))
+  expect_snapshot(
+    export_table(
+      list(tt_by_a, tt_by_b),
+      format = "tt",
+      by = "group",
+      table_width = Inf
+    ),
+    variant = snapshot_variant()
+  )
 })
 
 

@@ -87,6 +87,74 @@ test_that("find_transformation - unknown", {
   expect_null(find_transformation(model))
 })
 
+test_that("unsupported response transformations do not give an identity inverse", {
+  center_response <- function(x) x - mean(x)
+  models <- list(
+    custom = lm(center_response(mpg) ~ hp, data = mtcars),
+    composed = lm(center_response(log(mpg)) ~ hp, data = mtcars),
+    scaled = lm(scale(mpg) ~ hp, data = mtcars),
+    qualified = lm(base::scale(mpg) ~ hp, data = mtcars),
+    shifted = lm(mpg + 3 ~ hp, data = mtcars),
+    repeated = lm(mpg + mpg ~ hp, data = mtcars),
+    negated = lm(-mpg ~ hp, data = mtcars)
+  )
+
+  for (case in names(models)) {
+    model <- models[[case]]
+    expect_null(find_transformation(model), label = paste("find for", case))
+    expect_null(get_transformation(model), label = paste("get for", case))
+    expect_identical(
+      unname(find_transformation(model, include_all = TRUE)$response),
+      NA_character_,
+      label = paste("find all for", case)
+    )
+    expect_identical(
+      unname(get_transformation(model, include_all = TRUE)$response),
+      list(NULL),
+      label = paste("get all for", case)
+    )
+  }
+
+  model <- glm(cbind(am, 1 - am) ~ hp, data = mtcars, family = binomial())
+  expect_identical(find_transformation(model), "identity")
+  expect_identical(find_transformation("cbind(x - y)"), "identity")
+  expect_identical(find_transformation("survival::Surv(time, status)"), "identity")
+})
+
+test_that("a computed response function reports an unknown transformation", {
+  term <- "(function(x) x)(mpg)"
+  expect_null(find_transformation(term))
+  expect_null(get_transformation(term))
+})
+
+test_that("nested model formulas preserve arithmetic in each response", {
+  local_mocked_bindings(find_formula = function(x, ...) x$formula)
+  nested_formula <- structure(
+    list(shifted = list(conditional = mpg + 3 ~ hp), logged = list(conditional = log(disp) ~ hp)),
+    class = c("insight_formula", "list"),
+    is_mv = "1"
+  )
+  model <- structure(list(formula = nested_formula), class = "stanmvreg")
+
+  terms <- .find_transformation_terms(model)
+  expect_identical(terms$shifted$response, "mpg + 3")
+  expect_identical(terms$logged$response, "log(disp)")
+  expect_identical(find_transformation(model), c(logged = "log"))
+})
+
+test_that("finding all transformations preserves unknown terms", {
+  center_term <- function(x) x - mean(x)
+  model <- lm(I(2 * mpg + 3) ~ log(hp) + center_term(wt), data = mtcars)
+
+  expect_identical(
+    find_transformation(model, include_all = TRUE),
+    list(
+      response = c(mpg = NA_character_),
+      conditional = c(hp = "log", `center_term(wt)` = NA_character_)
+    )
+  )
+})
+
 test_that("find_transformation - strange bayestestR example", {
   mod <- lm(log(mpg) ~ gear + hp, data = mtcars)
   expect_identical(find_transformation(mod), "log")

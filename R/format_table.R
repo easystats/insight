@@ -93,6 +93,9 @@
 #'
 #' **Note:** glue-like syntax is still experimental in the case of more complex models
 #' (like mixed models) and may not return expected results.
+#' @param group_in_parameter Logical. If `TRUE`, include the grouping factor in
+#'   the labels for random-effect standard deviations and correlations. The
+#'   separate `Group` column is retained when present.
 #' @param ... Arguments passed to or from other methods.
 #' @inheritParams format_p
 #' @inheritParams format_value
@@ -146,6 +149,7 @@ format_table <- function(
   exact = TRUE,
   use_symbols = getOption("insight_use_symbols", FALSE),
   select = NULL,
+  group_in_parameter = FALSE,
   verbose = TRUE,
   ...
 ) {
@@ -323,6 +327,10 @@ format_table <- function(
 
   x[] <- lapply(x, as.character)
 
+  if (isTRUE(group_in_parameter) && all(c("Parameter", "Group") %in% names(x))) {
+    x <- .format_parameter_groups(x)
+  }
+
   # apply glue-styled formatting
   if (!is.null(select)) {
     x <- .format_glue_table(
@@ -345,6 +353,29 @@ format_table <- function(
 
 
 # sub-routines ---------------
+
+.format_parameter_groups <- function(x) {
+  group_names <- x$Group
+  parameter_names <- x$Parameter
+  suffix <- paste0(": ", group_names, ")")
+  residual <- group_names == "Residual" &
+    parameter_names %in% c("SD (Observations)", "SD (Residual)")
+  grouped <- !is.na(group_names) &
+    nzchar(group_names) &
+    !residual &
+    grepl("^(SD|Cor) \\(.*\\)$", parameter_names) &
+    !endsWith(parameter_names, suffix)
+  if ("Effects" %in% names(x)) {
+    grouped <- grouped & !is.na(x$Effects) & x$Effects == "random"
+  }
+
+  x$Parameter[grouped] <- paste0(
+    sub("\\)$", "", parameter_names[grouped]),
+    suffix[grouped]
+  )
+  x
+}
+
 
 # Format various p-values, coming from different easystats-packages
 # like bayestestR (p_ROPE, p_MAP) or performance (p_Chi2)
@@ -522,7 +553,7 @@ format_table <- function(
   for (stats in c("t", "Chi2")) {
     if (stats %in% names(x) && "df" %in% names(x)) {
       if (is.character(x$df)) {
-        x$df[x$df == ""] <- NA_character_
+        x$df[!is.na(x$df) & !nzchar(x$df, keepNA = TRUE)] <- NA_character_
       }
       dof <- unique(x$df)
       dof <- dof[!is.na(dof)]
@@ -532,7 +563,7 @@ format_table <- function(
       }
     } else if (stats %in% names(x) && "df_error" %in% names(x)) {
       if (is.character(x$df_error)) {
-        x$df_error[x$df_error == ""] <- NA_character_
+        x$df_error[!is.na(x$df_error) & !nzchar(x$df_error, keepNA = TRUE)] <- NA_character_
       }
       dof <- unique(x$df_error)
       dof <- dof[!is.na(dof)]

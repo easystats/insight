@@ -542,6 +542,36 @@ get_statistic.zerocount <- get_statistic.zeroinfl
 
 
 #' @export
+get_statistic.fastglm_hurdle <- function(x, component = "all", ...) {
+  component <- validate_argument(
+    component,
+    c("all", "conditional", "zi", "zero_inflated")
+  )
+
+  cs <- stats::coef(summary(x))
+  cs <- cs[rownames(cs) %in% names(stats::coef(x)), , drop = FALSE]
+
+  stat <- data.frame(
+    Parameter = rownames(cs),
+    Statistic = as.vector(cs[, 3]),
+    Component = .fastglm_zi_component(rownames(cs)),
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+
+  stat <- .filter_component(stat, component)
+  rownames(stat) <- NULL
+  stat <- text_remove_backticks(stat)
+  attr(stat, "statistic") <- find_statistic(x)
+
+  stat
+}
+
+#' @export
+get_statistic.fastglm_zi <- get_statistic.fastglm_hurdle
+
+
+#' @export
 get_statistic.MixMod <- function(x, component = "all", ...) {
   component <- match.arg(
     component,
@@ -954,6 +984,25 @@ get_statistic.svyolr <- get_statistic.polr
 
 
 #' @export
+get_statistic.fastglm_ordinal <- function(x, ...) {
+  # the summary of fastglm ordinal models has no test statistic for thresholds
+  cf <- stats::coef(x)
+  se <- sqrt(diag(stats::vcov(x)))[names(cf)]
+
+  out <- data.frame(
+    Parameter = names(cf),
+    Statistic = unname(cf / se),
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+
+  out <- text_remove_backticks(out)
+  attr(out, "statistic") <- find_statistic(x)
+  out
+}
+
+
+#' @export
 get_statistic.clm2 <- function(x, component = "all", ...) {
   component <- match.arg(component, choices = c("all", "conditional", "scale"))
 
@@ -1141,6 +1190,24 @@ get_statistic.multinom_weightit <- function(x, ...) {
   if ("Response" %in% colnames(parms)) {
     out$Response <- parms$Response
   }
+
+  attr(out, "statistic") <- find_statistic(x)
+  out
+}
+
+#' @export
+get_statistic.fastglm_multinom <- function(x, ...) {
+  parms <- get_parameters(x)
+  cs <- stats::coef(summary(x))
+  cs <- cs[names(stats::coef(x)), , drop = FALSE]
+
+  out <- data.frame(
+    Parameter = parms$Parameter,
+    Statistic = as.vector(cs[, 3]),
+    Response = parms$Response,
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
 
   attr(out, "statistic") <- find_statistic(x)
   out

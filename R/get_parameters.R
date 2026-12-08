@@ -75,7 +75,7 @@ get_parameters.default <- function(x, verbose = TRUE, ...) {
 
       text_remove_backticks(params)
     },
-    error = function(x) {
+    error = function(e) {
       if (isTRUE(verbose)) {
         format_warning(
           sprintf("Parameters can't be retrieved for objects of class `%s`.", class(x)[1])
@@ -84,6 +84,32 @@ get_parameters.default <- function(x, verbose = TRUE, ...) {
       NULL
     }
   )
+}
+
+
+#' @export
+get_parameters.mdl_ts <- function(x, verbose = TRUE, ...) {
+  coefficients <- stats::coef(x)
+  if (NROW(coefficients) == 0L) {
+    return(data.frame(Parameter = character(), Estimate = numeric(), stringsAsFactors = FALSE))
+  }
+  if (!is.data.frame(coefficients) || !all(c("term", "estimate") %in% names(coefficients))) {
+    if (isTRUE(verbose)) {
+      format_warning("Model coefficients must contain 'term' and 'estimate' columns.")
+    }
+    return(NULL)
+  }
+
+  params <- data.frame(
+    Parameter = coefficients[["term"]],
+    Estimate = coefficients[["estimate"]],
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+  if (".response" %in% names(coefficients)) {
+    params$Response <- coefficients[[".response"]]
+  }
+  text_remove_backticks(params)
 }
 
 
@@ -484,6 +510,44 @@ get_parameters.multinom_weightit <- function(x, ...) {
   )
 
   text_remove_backticks(out)
+}
+
+
+#' @export
+get_parameters.fastglm_multinom <- function(x, ...) {
+  params <- stats::coef(x)
+  param_labels <- .fastglm_multinom_labels(x, names(params))
+
+  out <- data.frame(
+    Parameter = param_labels$Parameter,
+    Estimate = unname(params),
+    Response = param_labels$Response,
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+
+  text_remove_backticks(out)
+}
+
+
+# Coefficients of fastglm multinomial models are named "<response>:<parameter>",
+# and parameter names can contain ":" themselves (interactions). Response
+# levels are matched as prefixes, longest first.
+.fastglm_multinom_labels <- function(x, coef_names) {
+  responses <- setdiff(x$levels, x$reference)
+  responses <- responses[order(nchar(responses), decreasing = TRUE)]
+
+  parameter <- coef_names
+  response <- character(length(coef_names))
+
+  for (r in responses) {
+    prefix <- paste0(r, ":")
+    matched <- !nzchar(response) & startsWith(coef_names, prefix)
+    response[matched] <- r
+    parameter[matched] <- substring(coef_names[matched], nchar(prefix) + 1L)
+  }
+
+  list(Parameter = parameter, Response = response)
 }
 
 
