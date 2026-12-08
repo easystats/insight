@@ -137,7 +137,7 @@ get_predicted_ci.default <- function(
 
   # If draws are present (bootstrapped or Bayesian)
   if ("iterations" %in% names(attributes(predictions))) {
-    iter <- attributes(predictions)$iteration
+    iter <- attributes(predictions)$iterations
     se <- .get_predicted_se_from_iter(iter = iter, dispersion_method)
     out <- .get_predicted_ci_from_iter(iter = iter, ci = ci, ci_method = ci_method)
     out <- cbind(se, out)

@@ -57,6 +57,40 @@ find_parameters.zerotrunc <- find_parameters.zeroinfl
 
 
 #' @export
+find_parameters.fastglm_hurdle <- function(x, component = "all", flatten = FALSE, ...) {
+  cf <- names(stats::coef(x))
+  component <- validate_argument(
+    component,
+    c("all", "conditional", "zi", "zero_inflated")
+  )
+  cf_component <- .fastglm_zi_component(cf)
+
+  l <- compact_list(list(
+    conditional = cf[cf_component == "conditional"],
+    zero_inflated = cf[cf_component == "zero_inflated"]
+  ))
+
+  .filter_parameters(
+    l,
+    effects = "all",
+    component = component,
+    flatten = flatten,
+    recursive = FALSE
+  )
+}
+
+#' @export
+find_parameters.fastglm_zi <- find_parameters.fastglm_hurdle
+
+
+# Coefficients of fastglm hurdle, zero-inflated and two-part models are named
+# "count_" (or "positive_" for two-part models from fastglm 0.1.5 on) and "zero_"
+.fastglm_zi_component <- function(parameters) {
+  ifelse(startsWith(parameters, "zero_"), "zero_inflated", "conditional")
+}
+
+
+#' @export
 find_parameters.zcpglm <- function(x, component = "all", flatten = FALSE, ...) {
   cf <- stats::coef(x)
   component <- validate_argument(

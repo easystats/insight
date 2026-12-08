@@ -328,6 +328,20 @@ find_algorithm.stanfit <- function(x, ...) {
 
 
 #' @export
+find_algorithm.bartisan_fit <- function(x, ...) {
+  control <- x$control
+
+  # iterations per chain, warmup included, as for models from rstanarm
+  list(
+    algorithm = "sampling",
+    chains = x$chains,
+    iterations = control$num_burn + control$num_draws * control$num_thin,
+    warmup = control$num_burn
+  )
+}
+
+
+#' @export
 find_algorithm.bayesQR <- function(x, ...) {
   list(
     algorithm = x[[1]]$method,
