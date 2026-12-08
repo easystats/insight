@@ -346,6 +346,11 @@ link_inverse.multinom_weightit <- function(x, ...) {
 #' @export
 link_inverse.ordinal_weightit <- link_inverse.multinom_weightit
 
+#' @export
+link_inverse.fastglm_multinom <- function(x, ...) {
+  stats::make.link(link = "logit")$linkinv
+}
+
 
 # Probit link ------------------------
 
@@ -376,6 +381,15 @@ link_inverse.hurdle <- link_inverse.zeroinfl
 #' @export
 link_inverse.zerotrunc <- link_inverse.zeroinfl
 
+#' @export
+link_inverse.fastglm_truncated <- link_inverse.zeroinfl
+
+#' @export
+link_inverse.fastglm_hurdle <- link_inverse.zeroinfl
+
+#' @export
+link_inverse.fastglm_zi <- link_inverse.zeroinfl
+
 
 # Ordinal models -----------------------------------
 
@@ -395,6 +409,11 @@ link_inverse.serp <- link_inverse.clm
 
 #' @export
 link_inverse.mixor <- link_inverse.clm
+
+#' @export
+link_inverse.fastglm_ordinal <- function(x, ...) {
+  stats::make.link(link = x$link)$linkinv
+}
 
 
 # mfx models ------------------------------------------------------

@@ -149,6 +149,20 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
 }
 
 
+.get_sigma.fastglm <- function(x, ...) {
+  # fits from the matrix interface, streaming fits and negative binomial fits
+  # don't inherit from glm, so stats::sigma() would return the square root of
+  # the deviance per residual degree of freedom rather than of the dispersion,
+  # which is what sigma() returns for glm()
+  if (is.null(x$dispersion)) {
+    return(NULL)
+  }
+  s <- sqrt(x$dispersion)
+  class(s) <- c("insight_aux", class(s))
+  s
+}
+
+
 .get_sigma.vglm <- function(x, verbose = TRUE, ...) {
   # VGAM families with a standard deviation parameter name it "sd", or "sd1",
   # "sd2", ... for multivariate families and multiple responses
