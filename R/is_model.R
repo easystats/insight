@@ -66,7 +66,7 @@ is_regression_model <- function(x) {
     "bfsl", "BFBayesFactor", "BGGM", "bglmerMod", "bife", "bifeAPEs",
     "biglm", "bigglm", "blrm", "blavaan", "blmerMod",
     "boot_test_mediation", "bracl", "brglm", "brglmFit", "brmsfit",
-    "brmultinom", "bsem", "btergm", "buildmer",
+    "brmultinom", "bsem", "btergm", "buildmer", "bartisan_fit",
 
     # c --------------------
     "cch", "censReg", "cgam", "cgamm", "cglm", "clm", "clm2",

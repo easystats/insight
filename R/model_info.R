@@ -806,6 +806,53 @@ model_info.mhurdle <- function(x, ...) {
 # Bayesian Models ---------------------------
 
 #' @export
+model_info.bartisan_fit <- function(x, verbose = TRUE, ...) {
+  faminfo <- stats::family(x)
+  family_name <- faminfo$family
+
+  # the predictor of every accelerated failure time family is on the scale of
+  # the log survival time, whatever its `link` field says; for "aft", that
+  # field holds the distribution of the survival time
+  aft_families <- c("aft", "lognormal_aft_ls", "dpm_aft", "dpm_aft_ls")
+
+  # the Dirichlet process mixture families model a continuous response, and
+  # the location-scale families are their location family with a second forest
+  # for the scale
+  fitfam <- switch(
+    family_name,
+    dpm = ,
+    dpm_ls = ,
+    gaussian_ls = "gaussian",
+    Gamma_ls = "Gamma",
+    lognormal_aft_ls = "lognormal",
+    zip = "zero_inflated_poisson",
+    zinb = "zero_inflated_negbinomial",
+    aft = faminfo$link,
+    family_name
+  )
+  link_fun <- if (family_name %in% aft_families) "log" else faminfo$link
+
+  out <- .retrieve_model_info(
+    x = x,
+    fitfam = fitfam,
+    logit.link = link_fun == "logit",
+    link.fun = link_fun,
+    verbose = verbose,
+    ...
+  )
+
+  # survival models are recognized by class elsewhere, and are then linear only
+  # for a gaussian family, which no bartisan survival family is; here the
+  # family decides
+  if (family_name %in% c(aft_families, "ph") && !is.null(out$is_survival)) {
+    out$is_survival <- TRUE
+    out$is_censored <- TRUE
+    out$is_linear <- FALSE
+  }
+  out
+}
+
+#' @export
 model_info.stanreg <- function(x, ...) {
   if (inherits(x, "polr")) {
     model_info.polr(x)

@@ -227,7 +227,7 @@ find_statistic.default <- function(x, ...) {
   # no statistic -------------------------------------------------------------
 
   unsupported.mods <- c(
-    "bcplm", "BFBayesFactor", "brmsfit",
+    "bartisan_fit", "bcplm", "BFBayesFactor", "brmsfit",
     "gbm", "glmmEP",
     "joint",
     "list",

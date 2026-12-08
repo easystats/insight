@@ -75,7 +75,7 @@ get_parameters.default <- function(x, verbose = TRUE, ...) {
 
       text_remove_backticks(params)
     },
-    error = function(x) {
+    error = function(e) {
       if (isTRUE(verbose)) {
         format_warning(
           sprintf("Parameters can't be retrieved for objects of class `%s`.", class(x)[1])
