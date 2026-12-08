@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("nnet")
 
 test_that("multinomial links transform each observation's class probabilities", {
@@ -52,7 +53,10 @@ test_that("multinomial links retain zero probabilities and missing rows", {
   expect_identical(logits["first", 1], -Inf)
   expect_equal(sum(logits["first", -1]), 0, tolerance = 1e-12)
   expect_equal(inverse(logits), probabilities, tolerance = 1e-12)
-  expect_identical(inverse(matrix(c(0, NaN, 1), nrow = 1)), matrix(NaN, nrow = 1, ncol = 3))
+  expect_identical(
+    inverse(matrix(c(0, NaN, 1), nrow = 1)),
+    matrix(NaN, nrow = 1, ncol = 3)
+  )
   expect_error(link(matrix(0, 1, 3)), "positive")
   expect_error(inverse(matrix(-Inf, 1, 3)), "finite")
 })

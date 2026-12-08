@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("fastglm")
 skip_if_not_installed("MASS")
 

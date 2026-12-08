@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("bartisan")
 skip_if_not_installed("rstantools")
 
