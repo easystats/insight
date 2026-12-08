@@ -31,6 +31,9 @@
 
 ## Bug fixes
 
+* `link_function()` and `link_inverse()` now use centered logits and
+  row-wise softmax for multinomial `nnet::multinom()` fits (#603).
+
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).
 

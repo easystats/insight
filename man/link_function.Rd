@@ -35,6 +35,15 @@ For multivariate-response models, a list of functions is returned.
 \description{
 Returns the link-function from a model object.
 }
+\section{Multinomial models}{
+
+For multinomial fits from \code{nnet::multinom()}, the returned function accepts a
+numeric probability matrix with one row per observation and one column per
+outcome class. It centers the log probabilities across the positive entries
+in each row and maps zero probabilities to \code{-Inf}. Binary factor fits use
+the usual logit link.
+}
+
 \examples{
 # example from ?stats::glm
 counts <- c(18, 17, 15, 20, 10, 20, 25, 13, 12)
