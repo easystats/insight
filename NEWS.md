@@ -31,6 +31,10 @@
 
 ## Bug fixes
 
+* `get_modelmatrix()` with `data` no longer generates `NA` factor levels and
+  warnings when a factor in `data` has fewer levels than in the model data
+  (strengejacke/ggeffects#649).
+
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).
 
