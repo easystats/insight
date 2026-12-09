@@ -136,3 +136,18 @@ test_that("model_info for ordinal outcome", {
   expect_false(model_info(fit)$is_bernoulli)
   expect_true(model_info(fit)$is_ordinal)
 })
+
+test_that("get_predicted, lrm", {
+  fitted_values <- as.vector(stats::fitted(m1))
+  expect_equal(as.vector(get_predicted(m1)), fitted_values, tolerance = 1e-4)
+  expect_equal(
+    as.vector(get_predicted(m1, predict = "link")),
+    stats::qlogis(fitted_values),
+    tolerance = 1e-4
+  )
+  expect_equal(
+    as.vector(get_predicted(m1, data = mtcars[1:3, ])),
+    fitted_values[1:3],
+    tolerance = 1e-4
+  )
+})

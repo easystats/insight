@@ -267,7 +267,11 @@ get_predicted.default <- function(
   dot_args[["type"]] <- NULL
 
   # 1. step: predictions
-  short_args <- compact_list(list(x, newdata = my_args$data, type = my_args$type))
+  short_args <- compact_list(list(
+    x,
+    newdata = my_args$data,
+    type = .get_predict_type(x, my_args$type)
+  ))
   dot_args <- compact_list(dot_args)
   predictions <- .safe(do.call("predict", c(short_args, dot_args)))
 
@@ -449,6 +453,16 @@ get_predicted.lm <- function(
 
 #' @export
 get_predicted.glm <- get_predicted.lm
+
+
+# `predict.lrm()` and related *rms* methods know the types "lp" and "fitted",
+# but not "link" and "response".
+.get_predict_type <- function(x, type) {
+  if (inherits(x, "lrm") && !is.null(type)) {
+    type <- switch(type, link = "lp", response = "fitted", type)
+  }
+  type
+}
 
 
 # rms -------------------------------------------------------------------
