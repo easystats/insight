@@ -156,6 +156,29 @@ model_info.default <- function(x, verbose = TRUE, ...) {
 
 
 #' @export
+model_info.glmnet <- function(x, verbose = TRUE, ...) {
+  # `family()` returns a named character vector for glmnet models
+  fitfam <- as.vector(.safe(stats::family(x)))
+  link <- switch(
+    fitfam,
+    binomial = ,
+    multinomial = "logit",
+    poisson = ,
+    cox = "log",
+    "identity"
+  )
+  .retrieve_model_info(
+    x = x,
+    fitfam = fitfam,
+    logit.link = link == "logit",
+    link.fun = link,
+    verbose = verbose,
+    ...
+  )
+}
+
+
+#' @export
 model_info.model_fit <- function(x, verbose = TRUE, ...) {
   model_info(x$fit, verbose = verbose, ...)
 }

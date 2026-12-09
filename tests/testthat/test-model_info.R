@@ -116,3 +116,18 @@ test_that("model_info - multivariate", {
   out <- model_info(m, response = "gear")
   expect_identical(length(out), 52L)
 })
+
+test_that("glmnet", {
+  skip_if_not_installed("glmnet")
+  set.seed(123)
+  x <- matrix(rnorm(200), ncol = 2)
+  y <- factor(rbinom(100, 1, 0.5))
+  mi <- model_info(glmnet::glmnet(x, y, family = "binomial"))
+  expect_true(mi$is_binomial)
+  expect_true(mi$is_logit)
+  expect_false(mi$is_linear)
+  mi <- model_info(glmnet::glmnet(x, x[, 1] + rnorm(100)))
+  expect_true(mi$is_linear)
+  mi <- model_info(glmnet::glmnet(x, rpois(100, 3), family = "poisson"))
+  expect_true(mi$is_poisson)
+})

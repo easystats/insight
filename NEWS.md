@@ -31,6 +31,8 @@
 
 ## Bug fixes
 
+* `model_info()` now works for **glmnet** models (easystats/performance#301).
+
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).
 
