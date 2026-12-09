@@ -31,9 +31,9 @@
 
 ## Bug fixes
 
-* `get_predicted()` now returns predictions for `rms::lrm()` models. Before,
-  it returned `NULL` with a warning, because `predict.lrm()` does not accept
-  `type = "link"` or `type = "response"` (easystats/performance#471).
+* `get_predicted()` now returns predictions for binary `rms::lrm()` models.
+  Before, it returned `NULL` with a warning, because `predict.lrm()` does not
+  accept `type = "link"` or `type = "response"` (easystats/performance#471).
 
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).

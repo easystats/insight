@@ -270,7 +270,7 @@ get_predicted.default <- function(
   short_args <- compact_list(list(
     x,
     newdata = my_args$data,
-    type = .get_predict_type(x, my_args$type)
+    type = .get_predict_type(x, my_args$type, my_args$info)
   ))
   dot_args <- compact_list(dot_args)
   predictions <- .safe(do.call("predict", c(short_args, dot_args)))
@@ -455,16 +455,6 @@ get_predicted.lm <- function(
 get_predicted.glm <- get_predicted.lm
 
 
-# `predict.lrm()` and related *rms* methods know the types "lp" and "fitted",
-# but not "link" and "response".
-.get_predict_type <- function(x, type) {
-  if (inherits(x, "lrm") && !is.null(type)) {
-    type <- switch(type, link = "lp", response = "fitted", type)
-  }
-  type
-}
-
-
 # rms -------------------------------------------------------------------
 # =======================================================================
 
@@ -474,6 +464,16 @@ get_predicted.glm <- get_predicted.lm
 
 #' @export
 get_predicted.lrm <- get_predicted.default
+
+# `predict.lrm()` knows the types "lp" and "fitted", but not "link" and
+# "response". Ordinal lrm models are not mapped, because "lp" then uses only
+# the first intercept and "fitted" returns one column per intercept.
+.get_predict_type <- function(x, type, info = NULL) {
+  if (inherits(x, "lrm") && !is.null(type) && !isTRUE(info$is_ordinal)) {
+    type <- switch(type, link = "lp", response = "fitted", type)
+  }
+  type
+}
 
 
 # MASS: rlm -----------------------------------------------------

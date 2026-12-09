@@ -150,4 +150,7 @@ test_that("get_predicted, lrm", {
     fitted_values[1:3],
     tolerance = 1e-4
   )
+  # ordinal lrm models are not supported
+  m_ordinal <- rms::lrm(cyl ~ mpg, data = mtcars)
+  expect_null(suppressWarnings(get_predicted(m_ordinal)))
 })
