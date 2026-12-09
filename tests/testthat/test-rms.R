@@ -138,7 +138,7 @@ test_that("model_info for ordinal outcome", {
 })
 
 test_that("get_predicted, lrm", {
-  fitted_values <- as.vector(stats::fitted(m1))
+  fitted_values <- as.vector(stats::predict(m1, type = "fitted"))
   expect_equal(as.vector(get_predicted(m1)), fitted_values, tolerance = 1e-4)
   expect_equal(
     as.vector(get_predicted(m1, predict = "link")),
