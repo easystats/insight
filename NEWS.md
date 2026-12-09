@@ -31,6 +31,11 @@
 
 ## Bug fixes
 
+* `get_predicted()` for *mmrm* models returned more rows than the data when the
+  number of coefficients exceeded the number of rows in `data`, because the
+  per-coefficient degrees of freedom were recycled. It now uses one df per
+  prediction (strengejacke/sjPlot#965).
+
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).
 
