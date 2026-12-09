@@ -10,6 +10,13 @@
 #' @return A function, describing the link-function from a model-object.
 #'    For multivariate-response models, a list of functions is returned.
 #'
+#' @section Multinomial models:
+#' For multinomial fits from `nnet::multinom()`, the returned function accepts a
+#' numeric probability matrix with one row per observation and one column per
+#' outcome class. It centers the log probabilities across the positive entries
+#' in each row and maps zero probabilities to `-Inf`. Binary factor fits use
+#' the usual logit link.
+#'
 #' @examples
 #' # example from ?stats::glm
 #' counts <- c(18, 17, 15, 20, 10, 20, 25, 13, 12)
@@ -212,74 +219,96 @@ link_function.nestedLogit <- function(x, ...) {
 
 #' @export
 link_function.multinom <- function(x, ...) {
+  if (!isTRUE(x$softmax)) {
+    return(.link_function_logit(x, ...))
+  }
+
+  n_classes <- x$n[3L]
+  function(mu) {
+    .check_multinom_link_input(mu, n_classes)
+    if (any(mu < 0 | mu > 1, na.rm = TRUE) || any(rowSums(mu) == 0, na.rm = TRUE)) {
+      format_error(
+        "Use probabilities between 0 and 1, with at least one positive value per complete row."
+      )
+    }
+
+    log_mu <- log(mu)
+    zeros <- mu == 0
+    centers <- rowSums(replace(log_mu, which(zeros), 0)) / rowSums(!zeros)
+    log_mu - centers
+  }
+}
+
+
+.link_function_logit <- function(x, ...) {
   .extract_generic_linkfun(x, "logit")
 }
 
 #' @export
-link_function.logitr <- link_function.multinom
+link_function.logitr <- .link_function_logit
 
 #' @export
-link_function.externVar <- link_function.multinom
+link_function.externVar <- .link_function_logit
 
 #' @export
-link_function.externX <- link_function.multinom
+link_function.externX <- .link_function_logit
 
 #' @export
-link_function.BBreg <- link_function.multinom
+link_function.BBreg <- .link_function_logit
 
 #' @export
-link_function.BBmm <- link_function.multinom
+link_function.BBmm <- .link_function_logit
 
 #' @export
-link_function.gmnl <- link_function.multinom
+link_function.gmnl <- .link_function_logit
 
 #' @export
-link_function.logistf <- link_function.multinom
+link_function.logistf <- .link_function_logit
 
 #' @export
-link_function.flac <- link_function.multinom
+link_function.flac <- .link_function_logit
 
 #' @export
-link_function.flic <- link_function.multinom
+link_function.flic <- .link_function_logit
 
 #' @export
-link_function.lrm <- link_function.multinom
+link_function.lrm <- .link_function_logit
 
 #' @export
-link_function.orm <- link_function.multinom
+link_function.orm <- .link_function_logit
 
 #' @export
-link_function.cph <- link_function.multinom
+link_function.cph <- .link_function_logit
 
 #' @export
-link_function.mlogit <- link_function.multinom
+link_function.mlogit <- .link_function_logit
 
 #' @export
-link_function.mclogit <- link_function.multinom
+link_function.mclogit <- .link_function_logit
 
 #' @export
-link_function.mblogit <- link_function.multinom
+link_function.mblogit <- .link_function_logit
 
 #' @export
-link_function.mmclogit <- link_function.multinom
+link_function.mmclogit <- .link_function_logit
 
 #' @export
-link_function.coxph <- link_function.multinom
+link_function.coxph <- .link_function_logit
 
 #' @export
-link_function.coxr <- link_function.multinom
+link_function.coxr <- .link_function_logit
 
 #' @export
-link_function.survfit <- link_function.multinom
+link_function.survfit <- .link_function_logit
 
 #' @export
-link_function.coxme <- link_function.multinom
+link_function.coxme <- .link_function_logit
 
 #' @export
-link_function.riskRegression <- link_function.multinom
+link_function.riskRegression <- .link_function_logit
 
 #' @export
-link_function.comprisk <- link_function.multinom
+link_function.comprisk <- .link_function_logit
 
 #' @export
 link_function.multinom_weightit <- function(x, ...) {
@@ -288,6 +317,11 @@ link_function.multinom_weightit <- function(x, ...) {
 
 #' @export
 link_function.ordinal_weightit <- link_function.multinom_weightit
+
+#' @export
+link_function.fastglm_multinom <- function(x, ...) {
+  stats::make.link(link = "logit")$linkfun
+}
 
 
 # Phylo glm ------------------------
@@ -325,6 +359,15 @@ link_function.hurdle <- link_function.zeroinfl
 
 #' @export
 link_function.zerotrunc <- link_function.zeroinfl
+
+#' @export
+link_function.fastglm_truncated <- link_function.zeroinfl
+
+#' @export
+link_function.fastglm_hurdle <- link_function.zeroinfl
+
+#' @export
+link_function.fastglm_zi <- link_function.zeroinfl
 
 
 # Tobit links ---------------------------------
@@ -376,6 +419,11 @@ link_function.serp <- link_function.clm
 
 #' @export
 link_function.mixor <- link_function.clm
+
+#' @export
+link_function.fastglm_ordinal <- function(x, ...) {
+  stats::make.link(link = x$link)$linkfun
+}
 
 
 # mfx models ------------------------------------------------------

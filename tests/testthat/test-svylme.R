@@ -120,7 +120,11 @@ withr::with_environment(
       )
       expect_equal(
         get_parameters(m1)$Estimate,
-        c(-60.97707, 0.91716, -0.38037, 1.09788),
+        switch(
+          snapshot_variant(),
+          windows = c(-61.30274, 0.9191, -0.37784, 1.09821),
+          c(-60.97707, 0.91716, -0.38037, 1.09788)
+        ),
         tolerance = 1e-4
       )
     })

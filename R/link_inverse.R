@@ -13,6 +13,13 @@
 #' @return A function, describing the inverse-link function from a model-object.
 #'    For multivariate-response models, a list of functions is returned.
 #'
+#' @section Multinomial models:
+#' For multinomial fits from `nnet::multinom()`, the returned function applies
+#' softmax to each row of a numeric logit matrix with one column per outcome
+#' class. Use a one-row matrix for a single observation. Values of `-Inf`
+#' map to zero probabilities when the row also contains a finite logit. Binary
+#' factor fits use the usual inverse logit.
+#'
 #' @examples
 #' # example from ?stats::glm
 #' counts <- c(18, 17, 15, 20, 10, 20, 25, 13, 12)
@@ -336,7 +343,29 @@ link_inverse.flac <- link_inverse.gmnl
 link_inverse.flic <- link_inverse.gmnl
 
 #' @export
-link_inverse.multinom <- link_inverse.gmnl
+link_inverse.multinom <- function(x, ...) {
+  if (!isTRUE(x$softmax)) {
+    return(link_inverse.gmnl(x, ...))
+  }
+
+  n_classes <- x$n[3L]
+  function(eta) {
+    .check_multinom_link_input(eta, n_classes)
+    max_column <- max.col(eta, ties.method = "first")
+    row_max <- eta[cbind(seq_len(nrow(eta)), max_column)]
+    if (anyNA(row_max)) {
+      # Preserve the distinction between NA and NaN in incomplete rows.
+      missing_rows <- is.na(row_max)
+      row_max[missing_rows] <- apply(eta[missing_rows, , drop = FALSE], 1L, max)
+    }
+    if (any(eta == Inf, na.rm = TRUE) || any(row_max == -Inf, na.rm = TRUE)) {
+      format_error("Use logits with a finite maximum in each complete row.")
+    }
+
+    exp_eta <- exp(eta - as.double(row_max))
+    exp_eta / rowSums(exp_eta)
+  }
+}
 
 #' @export
 link_inverse.multinom_weightit <- function(x, ...) {
@@ -345,6 +374,11 @@ link_inverse.multinom_weightit <- function(x, ...) {
 
 #' @export
 link_inverse.ordinal_weightit <- link_inverse.multinom_weightit
+
+#' @export
+link_inverse.fastglm_multinom <- function(x, ...) {
+  stats::make.link(link = "logit")$linkinv
+}
 
 
 # Probit link ------------------------
@@ -376,6 +410,15 @@ link_inverse.hurdle <- link_inverse.zeroinfl
 #' @export
 link_inverse.zerotrunc <- link_inverse.zeroinfl
 
+#' @export
+link_inverse.fastglm_truncated <- link_inverse.zeroinfl
+
+#' @export
+link_inverse.fastglm_hurdle <- link_inverse.zeroinfl
+
+#' @export
+link_inverse.fastglm_zi <- link_inverse.zeroinfl
+
 
 # Ordinal models -----------------------------------
 
@@ -395,6 +438,11 @@ link_inverse.serp <- link_inverse.clm
 
 #' @export
 link_inverse.mixor <- link_inverse.clm
+
+#' @export
+link_inverse.fastglm_ordinal <- function(x, ...) {
+  stats::make.link(link = x$link)$linkinv
+}
 
 
 # mfx models ------------------------------------------------------

@@ -1226,6 +1226,12 @@ find_formula.zeroinfl <- find_formula.hurdle
 #' @export
 find_formula.zerotrunc <- find_formula.hurdle
 
+#' @export
+find_formula.fastglm_hurdle <- find_formula.hurdle
+
+#' @export
+find_formula.fastglm_zi <- find_formula.hurdle
+
 
 #' @export
 find_formula.zcpglm <- function(x, verbose = TRUE, ...) {
@@ -1557,6 +1563,9 @@ find_formula.merMod <- function(x, verbose = TRUE, ...) {
 
 #' @export
 find_formula.rlmerMod <- find_formula.merMod
+
+#' @export
+find_formula.bartisan_fit <- find_formula.merMod
 
 #' @export
 find_formula.mmrm <- find_formula.merMod
