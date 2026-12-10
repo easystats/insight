@@ -31,11 +31,17 @@
 
 ## Bug fixes
 
+* `get_predicted()` now returns predictions for binary `rms::lrm()` models.
+  Before, it returned `NULL` with a warning, because `predict.lrm()` does not
+  accept `type = "link"` or `type = "response"` (easystats/performance#471).
+
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).
 
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).
+
+* `model_info()` now works for *glmnet* models (easystats/performance#301).
 
 * Fixed issue in `get_parameters()`, where the warning for a model whose
   parameters can't be retrieved named the class of the error instead of the

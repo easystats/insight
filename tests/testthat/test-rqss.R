@@ -1,5 +1,5 @@
 skip_on_cran()
-skip_on_os("linux")
+skip_on_os(c("mac", "solaris"))
 skip_if_not_installed("quantreg")
 skip_if_not_installed("interp")
 

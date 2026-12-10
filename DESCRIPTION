@@ -1,7 +1,7 @@
 Type: Package
 Package: insight
 Title: Easy Access to Model Information for Various Model Objects
-Version: 1.7.0.16
+Version: 1.7.0.18
 Authors@R:
     c(person(given = "Daniel",
              family = "Lüdecke",
@@ -139,6 +139,7 @@ Suggests:
     geoR,
     GLMMadaptive,
     glmmTMB (>= 1.1.12),
+    glmnet,
     glmtoolbox,
     gmnl,
     grDevices,
