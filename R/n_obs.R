@@ -163,7 +163,9 @@ n_obs.censReg <- n_obs.default
 
 #' @export
 n_obs.MCMCglmm <- function(x, ...) {
-  .safe(as.integer(nrow(x$X) / x$Residual$nrt))
+  # number of levels of the residual "units" term. The design matrix has one
+  # row per observation and response (multivariate or categorical models)
+  .safe(as.integer(x$Residual$nrl[1]))
 }
 
 
