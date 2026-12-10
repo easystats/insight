@@ -963,3 +963,18 @@ test_that("get_predicted works with chisq.test", {
     )
   )
 })
+
+test_that("get_predicted() with ci and missing values in data", {
+  d <- mtcars
+  d$cyl <- factor(d$cyl)
+  m <- lm(mpg ~ wt + cyl, data = d)
+  nd <- data.frame(wt = c(NA, 2, 3), cyl = factor(c(4, 6, 8), levels = c(4, 6, 8)))
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  ref <- stats::predict(m, nd, interval = "confidence", level = 0.9)
+  expect_equal(out$Predicted, unname(ref[, "fit"]), tolerance = 1e-8)
+  expect_equal(out$CI_low, unname(ref[, "lwr"]), tolerance = 1e-8)
+  expect_equal(out$CI_high, unname(ref[, "upr"]), tolerance = 1e-8)
+  nd$wt <- c(2, NA, 3)
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  expect_identical(is.na(out$SE), c(FALSE, TRUE, FALSE))
+})

@@ -604,6 +604,9 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
       data[[n]] <- 1
     }
   }
+  # keep rows with missing values (as NA), so the rows of the model matrix still
+  # match the rows of `data` (and the padding rows can be removed)
+  attr(data, "na.action") <- stats::na.pass
   mm <- stats::model.matrix(object = x, data = data, ...)
   .unpad_modelmatrix(mm = mm, data = data)
 }
