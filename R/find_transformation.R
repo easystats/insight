@@ -229,11 +229,13 @@ find_transformation.character <- function(x, ...) {
 
 .restore_transformation_response <- function(model_terms, model_formula) {
   # find_terms() can split arithmetic responses and discard their operators.
+  # `Formula` objects (e.g., from mlogit) return one length per part, so we
+  # check the length of the plain call
   conditional <- model_formula$conditional
   if (
     !is.null(model_terms[["response"]]) &&
       inherits(conditional, "formula") &&
-      length(conditional) == 3L &&
+      length(unclass(conditional)) == 3L &&
       .transformation_call(conditional[[2L]]) %in% c("+", "-", "*", "/", "^", "**", ":")
   ) {
     model_terms[["response"]] <- safe_deparse(conditional[[2L]])
