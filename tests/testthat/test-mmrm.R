@@ -91,6 +91,33 @@ test_that("get_df, per observation", {
   expect_equal(out_kr[1], summary(emm_kr)$df, ignore_attr = TRUE, tolerance = 1e-4)
 })
 
+test_that("get_predicted, confidence intervals use one df per prediction", {
+  skip_on_cran()
+  # https://github.com/strengejacke/sjPlot/issues/965
+  d <- get_data(mod_mmrm)[1:3, ]
+  out <- as.data.frame(get_predicted(mod_mmrm, data = d))
+  expect_identical(nrow(out), 3L)
+  dof <- get_df(mod_mmrm, df_per_obs = TRUE, data = d)
+  expect_equal(
+    out$CI_low,
+    out$Predicted - stats::qt(0.975, df = dof) * out$SE,
+    tolerance = 1e-6,
+    ignore_attr = TRUE
+  )
+  # data grids usually have no response column
+  out2 <- as.data.frame(get_predicted(mod_mmrm, data = d[setdiff(colnames(d), "FEV1")]))
+  expect_equal(out2$CI_low, out$CI_low, tolerance = 1e-6, ignore_attr = TRUE)
+  # same confidence interval as `emmeans`
+  skip_if_not_installed("emmeans")
+  emm <- emmeans::emmeans(
+    mod_mmrm,
+    ~ RACE + SEX + ARMCD + AVISIT,
+    at = lapply(d[1, c("RACE", "SEX", "ARMCD", "AVISIT")], as.character)
+  )
+  expect_equal(out$CI_low[1], summary(emm)$lower.CL, tolerance = 1e-6, ignore_attr = TRUE)
+  expect_equal(out$CI_high[1], summary(emm)$upper.CL, tolerance = 1e-6, ignore_attr = TRUE)
+})
+
 test_that("n_parameters", {
   expect_identical(n_parameters(mod_mmrm), 11L)
 })

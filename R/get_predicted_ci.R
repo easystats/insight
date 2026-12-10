@@ -513,6 +513,10 @@ get_predicted_ci.nlme <- function(
   # data is required for satterthwaite
   if (isTRUE(ci_method %in% c("satterthwaite", "kr", "kenward", "kenward-roger"))) {
     dof <- .satterthwaite_kr_df_per_obs(x, type = ci_method, data = data)
+  } else if (inherits(x, "mmrm")) {
+    # `mmrm` models have one df per coefficient, so we need one df per
+    # prediction. Else, the df vector is recycled against the predictions.
+    dof <- .mmrm_df_per_obs(x, data = data)
   } else {
     dof <- get_df(x, type = .check_df_type(ci_method))
     # lme models have one df per coefficient, not one per prediction, so we
@@ -627,6 +631,12 @@ get_predicted_ci.nlme <- function(
   }
   if (!inherits(data, "data.frame")) {
     format_error("The `data` argument should be a data frame.")
+  }
+  # the model matrix of mmrm models requires the response, which data grids
+  # usually do not have. we use a fake response, as for standard errors
+  resp <- find_response(x, combine = FALSE)
+  if (!all(resp %in% colnames(data))) {
+    data[resp] <- 0
   }
   mm <- get_modelmatrix(x, data = data)
   # `df_1d()` uses the method that was chosen when fitting the model, e.g.
