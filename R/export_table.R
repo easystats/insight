@@ -1355,7 +1355,10 @@ print.insight_table <- function(x, ...) {
   remove_duplicated_lines = FALSE
 ) {
   # "final" is a matrix here. we now paste each row into a character string,
-  # add separator chars etc.
+  # add separator chars etc. The lines are collected in a vector and pasted
+  # once, because appending to one string is quadratic in the number of rows.
+  lines <- character(nrow(final) + 1L)
+  n_lines <- 0L
   for (row in seq_len(nrow(final))) {
     # create a string for each row, where cells from original matrix are
     # separated by the separator char
@@ -1376,9 +1379,11 @@ print.insight_table <- function(x, ...) {
         final_row,
         is_last_row = row == nrow(final)
       )
-      rows <- paste0(rows, empty_line_with_cross, "\n")
+      n_lines <- n_lines + 1L
+      lines[n_lines] <- empty_line_with_cross
     } else {
-      rows <- paste0(rows, final_row, "\n")
+      n_lines <- n_lines + 1L
+      lines[n_lines] <- final_row
     }
 
     # After first row, we might have a separator row
@@ -1394,8 +1399,12 @@ print.insight_table <- function(x, ...) {
         is_last_row = row == nrow(final)
       )
       # add separator row after header line
-      rows <- paste0(rows, header_line, "\n")
+      n_lines <- n_lines + 1L
+      lines[n_lines] <- header_line
     }
+  }
+  if (n_lines > 0L) {
+    rows <- paste0(rows, paste0(lines[seq_len(n_lines)], "\n", collapse = ""))
   }
 
   # we table is split into multiple parts, we remove duplicated separator lines
