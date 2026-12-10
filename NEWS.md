@@ -15,6 +15,9 @@
 
 ## Changes
 
+* `get_residuals()` returns response residuals for binary models from
+  `rms::lrm()`, also when the model was fit without `y = TRUE`.
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 
