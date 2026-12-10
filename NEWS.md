@@ -15,6 +15,14 @@
 
 ## Changes
 
+* `get_sigma()` for `svyglm` models returns the square root of the dispersion.
+  It previously returned the dispersion, which is a variance.
+
+* `n_obs()` now returns the number of observations for *MCMCglmm* models,
+  including models with multivariate or categorical responses. Before, the
+  result depended on whether package *MuMIn* was loaded, which registers its
+  own `nobs()` method for these models.
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 
@@ -30,6 +38,8 @@
   not known, the name still shows `"CI"`.
 
 ## Bug fixes
+
+* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_predicted()` for extended beta regression models (`betareg::betareg()`
   with `dist = "xbeta"` or `"xbetax"`) failed on R < 4.4 with "could not find
