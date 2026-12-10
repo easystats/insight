@@ -1750,8 +1750,9 @@ get_datagrid.comparisons <- get_datagrid.slopes
   # If Range is an interval
   if (range == "iqr") {
     # nolint
-    mini <- stats::quantile(x, (1 - ci) / 2, ...)
-    maxi <- stats::quantile(x, (1 + ci) / 2, ...)
+    x_nonmiss <- x[!is.na(x)]
+    mini <- stats::quantile(x_nonmiss, (1 - ci) / 2, ...)
+    maxi <- stats::quantile(x_nonmiss, (1 + ci) / 2, ...)
   } else if (range == "ci") {
     out <- bayestestR::ci(x, ci = ci, verbose = FALSE, ...)
     mini <- out$CI_low

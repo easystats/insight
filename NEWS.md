@@ -39,6 +39,9 @@
 
 ## Bug fixes
 
+* `get_datagrid()` with `range = "iqr"` no longer errors for numeric
+  variables that contain missing values.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without

@@ -1455,3 +1455,12 @@ test_that("get_datagrid - weighted data grids, models with weights", {
   expect_identical(dim(out1), c(18L, 4L))
   expect_identical(dim(out2), c(18L, 5L))
 })
+
+test_that("get_datagrid, range = 'iqr' with missing values", {
+  x <- iris$Sepal.Length
+  x[c(1, 50, 100)] <- NA
+  expect_identical(
+    get_datagrid(x, range = "iqr", digits = 15),
+    get_datagrid(x[!is.na(x)], range = "iqr", digits = 15)
+  )
+})
