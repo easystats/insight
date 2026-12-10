@@ -446,20 +446,27 @@ test_that("distribution variance for betabinomial uses the model's link", {
   )
 })
 
-test_that("distribution variance for beta with cloglog link, #381", {
+test_that("distribution variance for beta uses the link scale, #381", {
   skip_if_not_installed("glmmTMB")
+  f <- insight:::.variance_family_beta_link
 
-  # delta method vs. empirical variance of cloglog(Y), Y ~ Beta(mu, phi)
+  # compare each formula with the empirical variance of g(Y), Y ~ Beta(mu, phi)
   set.seed(381)
   for (mu in c(0.2, 0.5, 0.8)) {
-    phi <- 100
-    y <- stats::rbeta(2e5, mu * phi, (1 - mu) * phi)
-    expect_equal(
-      insight:::.variance_family_beta_cloglog(mu, phi),
-      stats::var(log(-log1p(-y))),
-      tolerance = 0.1
-    )
+    for (phi in c(5, 50)) {
+      y <- stats::rbeta(2e5, mu * phi, (1 - mu) * phi)
+      # exact variances
+      expect_equal(f(mu, phi, "logit", "trigamma"), stats::var(stats::qlogis(y)), tolerance = 0.03)
+      expect_equal(f(mu, phi, "cloglog", "trigamma"), stats::var(log(-log1p(-y))), tolerance = 0.03)
+    }
   }
+  # delta method, large precision
+  y <- stats::rbeta(2e5, 0.5 * 200, 0.5 * 200)
+  expect_equal(f(0.5, 200, "logit", "delta"), stats::var(stats::qlogis(y)), tolerance = 0.05)
+  expect_equal(f(0.5, 200, "cloglog", "lognormal"), stats::var(log(-log1p(-y))), tolerance = 0.05)
+  # singular densities at 0 or 1
+  y <- stats::rbeta(2e5, 0.8 * 2, 0.2 * 2)
+  expect_equal(f(0.8, 2, "cloglog", "trigamma"), stats::var(log(-log1p(-y))), tolerance = 0.05)
 
   d <- data.frame(
     g = factor(rep(1:40, each = 10)),
@@ -476,12 +483,34 @@ test_that("distribution variance for beta with cloglog link, #381", {
   b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
   mu <- 1 - exp(-exp(b0))
   phi <- stats::sigma(m)
-  expected <- mu / ((1 + phi) * (1 - mu) * log(1 - mu)^2)
   expect_no_warning(out <- get_variance(m))
+  expected <- mu / ((1 + phi) * (1 - mu) * log(1 - mu)^2)
   expect_equal(out$var.distribution, expected, tolerance = 1e-4, ignore_attr = TRUE)
   expect_equal(
+    get_variance_distribution(m, approximation = "trigamma", verbose = FALSE),
+    f(mu, phi, "cloglog", "trigamma"),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+
+  # logit link
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    data = d,
+    family = glmmTMB::beta_family()
+  )
+  b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
+  mu <- stats::plogis(b0)
+  phi <- stats::sigma(m)
+  expect_equal(
     get_variance_distribution(m, verbose = FALSE),
-    expected,
+    1 / (mu * (1 - mu) * (1 + phi)),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    get_variance_distribution(m, approximation = "trigamma", verbose = FALSE),
+    trigamma(mu * phi) + trigamma((1 - mu) * phi),
     tolerance = 1e-4,
     ignore_attr = TRUE
   )

@@ -31,11 +31,23 @@
 
 ## Bug fixes
 
-* `get_variance()` now supports the cloglog link for beta models. Before, the
-  distribution-specific variance was `NA` with a warning (#381). The variance on
-  the link scale is computed with the delta method, because the variance of
-  `cloglog(Y)` for beta distributed `Y` has no closed form. It does not depend
-  on `approx_method`.
+* `get_variance()`, and with it `performance::r2_nakagawa()` and
+  `performance::icc()`, now compute the distribution-specific variance of beta
+  models with logit or cloglog link on the link scale (#381). Before, all beta
+  models used the log-link approximation of Nakagawa et al. (2017),
+  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
+  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
+  Conditional and marginal R2 and the ICC of beta mixed models were too high,
+  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
+  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
+  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
+  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
+  "trigamma"` uses the exact variance of the linked response,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
+  numerical integration for the cloglog link. Before, `"trigamma"` returned
+  implausibly large values for beta models. The cloglog link, which returned
+  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
+  are unchanged.
 
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not

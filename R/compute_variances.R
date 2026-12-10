@@ -553,9 +553,9 @@
     # (Ordered) Beta  ----
     # --------------------
 
-    # beta models with cloglog link use the delta method, see
-    # `.variance_family_beta_cloglog()`. Ordered beta models only have a
-    # logit link.
+    # beta models with logit or cloglog link, see `.variance_family_beta_link()`.
+    # Ordered beta models only have a logit link. They keep the log-link
+    # approximation, see `.variance_family_orderedbeta()`.
     resid.variance <- switch(
       faminfo$link_function,
       logit = ,
@@ -723,12 +723,14 @@
   # families below again.
   # ------------------------------------------------------------------
 
-  # beta models with cloglog link: delta method on the link scale, which is
-  # independent of `approx_method`
+  # beta models with logit or cloglog link: variance of the linked response,
+  # see `.variance_family_beta_link()`. The log-link approximations
+  # of Nakagawa et al. (2017) below are not valid for these links.
   if (
-    identical(faminfo$family, "beta") && faminfo$link_function %in% c("cloglog", "clogloglink")
+    identical(faminfo$family, "beta") &&
+      faminfo$link_function %in% c("logit", "cloglog", "clogloglink")
   ) {
-    return(.variance_family_beta_cloglog(mu, sig))
+    return(.variance_family_beta_link(mu, sig, faminfo$link_function, approx_method))
   }
 
   cvsquared <- tryCatch(
@@ -915,16 +917,92 @@
 }
 
 
-# Distribution-specific variance of a beta model with cloglog link, on the
-# link scale. Let Y ~ Beta(mu, phi) with Var(Y) = mu * (1 - mu) / (1 + phi), as
-# in `.variance_family_beta()`, and g(mu) = log(-log(1 - mu)). Then
-# g'(mu) = -1 / ((1 - mu) * log(1 - mu)). Unlike for the logit link, where
-# Var(logit(Y)) = trigamma(mu * phi) + trigamma((1 - mu) * phi) is exact, the
-# distribution of cloglog(Y) has no closed-form variance. We use the first-order
-# delta method (Var(g(Y)) = g'(mu)^2 * Var(Y), e.g. Casella & Berger, 2002,
-# Statistical Inference, Sec. 5.5.4), which is accurate for large phi.
-.variance_family_beta_cloglog <- function(mu, phi) {
-  (mu * (1 - mu) / (1 + phi)) / ((1 - mu) * log1p(-mu))^2
+# Distribution-specific variance of a beta model on the link scale, for the
+# logit and cloglog link. Let Y ~ Beta(mu * phi, (1 - mu) * phi), so that
+# Var(Y) = mu * (1 - mu) / (1 + phi), as in `.variance_family_beta()`, and
+# let g be the link function. The approximations of Nakagawa et al. (2017),
+# cv^2 = Var(Y) / mu^2 with log1p(), delta, or trigamma(), are derived for the
+# log link. They do not hold for other links.
+#
+# - "delta" and "lognormal": first-order delta method,
+#   Var(g(Y)) = g'(mu)^2 * Var(Y) (Casella & Berger, 2002, Statistical
+#   Inference, Sec. 5.5.4). For the logit link, g'(mu) = 1 / (mu * (1 - mu)),
+#   so Var(g(Y)) = 1 / (mu * (1 - mu) * (1 + phi)). For the cloglog link,
+#   g(mu) = log(-log(1 - mu)) and g'(mu) = -1 / ((1 - mu) * log(1 - mu)).
+# - "trigamma": exact variance of g(Y). For the logit link,
+#   Var(logit(Y)) = trigamma(mu * phi) + trigamma((1 - mu) * phi), because
+#   logit(Y) is the difference of two log-gamma variables. For the cloglog
+#   link, the variance has no closed form, so we integrate over the beta
+#   density with `stats::integrate()`, and use the delta method if the
+#   integration fails.
+.variance_family_beta_link <- function(mu, phi, link, approx_method = "lognormal") {
+  is_logit <- identical(link, "logit")
+  if (identical(approx_method, "trigamma")) {
+    if (is_logit) {
+      return(trigamma(mu * phi) + trigamma((1 - mu) * phi))
+    }
+    return(.variance_beta_cloglog_exact(mu, phi))
+  }
+  if (is_logit) {
+    1 / (mu * (1 - mu) * (1 + phi))
+  } else {
+    (mu * (1 - mu) / (1 + phi)) / ((1 - mu) * log1p(-mu))^2
+  }
+}
+
+
+# exact variance of cloglog(Y), Y ~ Beta(mu * phi, (1 - mu) * phi), by numerical
+# integration. We integrate over t = cloglog(y), where y = 1 - exp(-exp(t)) and
+# dy / dt = exp(t - exp(t)), because the beta density can be singular at 0 and 1
+# but the density of t is smooth. The integration range is split around the
+# delta-method mean and standard deviation, to not miss the peak.
+.variance_beta_cloglog_exact <- function(mu, phi) {
+  phi <- rep_len(phi, length(mu))
+  vapply(
+    seq_along(mu),
+    function(i) {
+      m <- mu[i]
+      p <- phi[i]
+      a <- m * p
+      b <- (1 - m) * p
+      delta_var <- .variance_family_beta_link(m, p, "cloglog", "delta")
+      tryCatch(
+        {
+          t0 <- log(-log1p(-m))
+          s <- sqrt(delta_var)
+          lower <- t0 - 60 / min(a, 1)
+          upper <- t0 + 8 * s + 10
+          breaks <- sort(unique(pmin(pmax(
+            c(lower, t0 - 8 * s, t0 - 2 * s, t0, t0 + 2 * s, t0 + 8 * s, upper),
+            lower
+          ), upper)))
+          moment <- function(k) {
+            sum(vapply(
+              seq_len(length(breaks) - 1),
+              function(j) {
+                stats::integrate(
+                  function(t) {
+                    # log(y) and log(1 - y), computed without cancellation
+                    log_dens <- (a - 1) * log(-expm1(-exp(t))) - (b - 1) * exp(t) - lbeta(a, b)
+                    t^k * exp(log_dens + t - exp(t))
+                  },
+                  breaks[j],
+                  breaks[j + 1],
+                  rel.tol = 1e-10,
+                  subdivisions = 500L
+                )$value
+              },
+              numeric(1)
+            ))
+          }
+          out <- moment(2) - moment(1)^2
+          if (is.finite(out) && out > 0) out else delta_var
+        },
+        error = function(e) delta_var
+      )
+    },
+    numeric(1)
+  )
 }
 
 

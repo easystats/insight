@@ -84,6 +84,17 @@
 #'   number of trials and successes.
 #' - **Gamma:** Models from Gamma-families use \ifelse{html}{\out{&mu;<sup>2</sup>}}{\eqn{\mu^2}}
 #'   (as obtained from `family$variance()`).
+#' - **Beta:** Beta models with logit or cloglog link use the variance of the
+#'   linked response, and not the log-link approximation below. With
+#'   \eqn{\mu} the mean, \eqn{\phi} the precision, and
+#'   \eqn{V = \mu (1 - \mu) / (1 + \phi)}, `"lognormal"` and `"delta"` use the
+#'   delta method, \eqn{V g'(\mu)^2}. For the logit link this is
+#'   \eqn{1 / (\mu (1 - \mu) (1 + \phi))}. `"trigamma"` uses the exact
+#'   variance of the linked response. For the logit link this is
+#'   \eqn{\psi_1(\mu \phi) + \psi_1((1 - \mu) \phi)}, with \eqn{\psi_1}
+#'   the trigamma function. For the cloglog link, the exact variance is
+#'   computed by numerical integration. Ordered beta models use the log-link
+#'   approximation below.
 #' - For all other models, the distribution-specific variance is by default
 #'   based on lognormal approximation,
 #'   \ifelse{html}{\out{log(1 + var(x) / &mu;<sup>2</sup>)}}{\eqn{log(1 + var(x) / \mu^2)}}
