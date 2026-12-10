@@ -50,6 +50,14 @@
 
 ## Changes
 
+* `get_predicted()` supports `predict = "prediction"` for `glmmTMB` and `mgcv`
+  GAM models (`gam`, `gamm`). Models with Gaussian family and identity link get
+  intervals from the squared standard error of the prediction plus the squared
+  residual standard deviation, as for `lm` and `merMod` models. Models with
+  binomial or Poisson family get quantiles of the response distribution, as for
+  `glm` and `merMod` models. Other families, and zero-inflated `glmmTMB`
+  models, still warn and return confidence intervals (#315).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence

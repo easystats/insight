@@ -314,13 +314,15 @@ get_predicted.glmmTMB <- function(
 
   # validation checks. Prediction intervals are available for the gaussian
   # family with identity link, where the variance of a new observation is the
-  # variance of the prediction plus the residual variance. For other families,
+  # variance of the prediction plus the residual variance, and for the binomial
+  # and Poisson family, as for `glm` and `merMod` models. For other families,
   # we fall back to confidence intervals.
-  gaussian_pi <- .is_glmmtmb_gaussian_identity(x)
+  pi_family <- .get_predicted_pi_family(x)
+  gaussian_pi <- identical(pi_family, "gaussian")
   if (
     !is.null(predict) &&
       predict %in% c("prediction", "predicted", "classification") &&
-      !(gaussian_pi && predict %in% c("prediction", "predicted"))
+      !(!is.null(pi_family) && predict %in% c("prediction", "predicted"))
   ) {
     predict <- "expectation"
     if (verbose) {
@@ -330,9 +332,6 @@ get_predicted.glmmTMB <- function(
       )
     }
   }
-
-  # TODO: prediction intervals for other families
-  # https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions
 
   # Sanitize input
   my_args <- .get_predicted_args(
@@ -436,14 +435,26 @@ get_predicted.glmmTMB <- function(
       # add the residual variance to the variance of the prediction
       se <- sqrt(se^2 + .glmmtmb_sigma(x, data = my_args$data, re.form = my_args$re.form)^2)
     }
-    ci_data <- .get_predicted_se_to_ci(
-      x,
-      predictions = predictions,
-      se = se,
-      ci = ci,
-      verbose = verbose,
-      ...
-    )
+    if (!is.null(pi_family) && !gaussian_pi && identical(my_args$ci_type, "prediction")) {
+      # binomial and Poisson: quantiles of the response distribution, as for `glm`
+      ci_data <- get_predicted_ci(
+        x,
+        predictions,
+        data = my_args$data,
+        ci = ci,
+        ci_type = "prediction",
+        verbose = verbose
+      )
+    } else {
+      ci_data <- .get_predicted_se_to_ci(
+        x,
+        predictions = predictions,
+        se = se,
+        ci = ci,
+        verbose = verbose,
+        ...
+      )
+    }
 
     # 3. step: back-transform
     out <- .get_predicted_transform(
@@ -458,15 +469,6 @@ get_predicted.glmmTMB <- function(
 
   # 4. step: final preparation
   .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
-}
-
-
-# gaussian family with identity link
-.is_glmmtmb_gaussian_identity <- function(x) {
-  model_family <- x$modelInfo$family
-  identical(model_family$family, "gaussian") &&
-    identical(model_family$link, "identity") &&
-    !isTRUE(model_info(x, verbose = FALSE)$is_zero_inflated)
 }
 
 

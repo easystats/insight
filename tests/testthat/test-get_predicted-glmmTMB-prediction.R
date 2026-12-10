@@ -70,10 +70,10 @@ test_that("get_predicted() uses the dispersion formula for prediction intervals"
   )
 })
 
-test_that("get_predicted() keeps the warning for non-gaussian glmmTMB", {
+test_that("get_predicted() keeps the warning for unsupported glmmTMB families", {
   m <- glmmTMB::glmmTMB(
     count ~ mined + (1 | site),
-    family = poisson(),
+    family = glmmTMB::nbinom2(),
     data = glmmTMB::Salamanders
   )
   expect_warning(

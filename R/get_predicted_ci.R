@@ -734,6 +734,29 @@ get_predicted_ci.nlme <- function(
 }
 
 
+# Family for which `get_predicted()` computes prediction intervals of models
+# that provide only standard errors of the linear predictor (GAMs, glmmTMB).
+# Gaussian with identity link: normal intervals with the residual variance
+# added. Binomial and Poisson: quantiles of the response distribution, as
+# for `glm` and `merMod` models. Other families: `NULL`.
+.get_predicted_pi_family <- function(x) {
+  if (inherits(x, c("gamm", "list")) && !is.null(x$gam)) {
+    x <- x$gam
+  }
+  model_family <- .safe(stats::family(x))
+  if (is.null(model_family) || isTRUE(.safe(model_info(x, verbose = FALSE)$is_zero_inflated))) {
+    return(NULL)
+  }
+  if (identical(model_family$family, "gaussian") && identical(model_family$link, "identity")) {
+    return("gaussian")
+  }
+  if (model_family$family %in% c("binomial", "poisson")) {
+    return(model_family$family)
+  }
+  NULL
+}
+
+
 # Interval helpers --------------------------------------------------------
 
 .get_predicted_se_from_iter <- function(iter, dispersion_method = "SD") {

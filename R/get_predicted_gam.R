@@ -27,20 +27,19 @@ get_predicted.gam <- function(
       )
     )
 
-    # validation checks
-    if (predict %in% c("prediction", "predicted")) {
+    # validation checks. Prediction intervals are available for the gaussian
+    # family with identity link, and for the binomial and Poisson family, as
+    # for `glm` models. For other families, we fall back to confidence
+    # intervals.
+    if (predict %in% c("prediction", "predicted") && is.null(.get_predicted_pi_family(x))) {
       if (verbose) {
         format_warning(
-          "`predict=\"prediction\"` is currently not available for GAM models.",
+          "`predict=\"prediction\"` is currently not available for GAM models with this family.",
           "Changing to `predict=\"expectation\"`."
         )
       }
       predict <- "expectation"
     }
-    # TODO: check this for prediction intervals:
-    # https://fromthebottomoftheheap.net/2016/12/15/simultaneous-interval-revisited/
-    # https://github.com/gavinsimpson/gratia/blob/master/R/confint-methods.R
-    # https://github.com/gavinsimpson/gratia/blob/master/R/posterior-samples.R
   }
 
   # Sanitize input
@@ -58,6 +57,7 @@ get_predicted.gam <- function(
   if (inherits(x, c("gamm", "list"))) {
     x <- x$gam
   }
+  pi_family <- .get_predicted_pi_family(x)
 
   # Prediction function
   predict_function <- function(x, data, se.fit = TRUE, ...) {
@@ -102,13 +102,40 @@ get_predicted.gam <- function(
 
   # Get CI
   if (!is.null(ci)) {
-    ci_data <- .get_predicted_se_to_ci(
-      x,
-      predictions = predictions,
-      se = rez$se.fit,
-      ci = ci,
-      verbose = verbose
-    )
+    se <- rez$se.fit
+    if (identical(my_args$ci_type, "prediction") && !is.null(pi_family)) {
+      if (pi_family == "gaussian") {
+        # add the residual variance to the variance of the prediction
+        sigma <- .safe(sqrt(x$sig2))
+        if (is.null(sigma)) {
+          sigma <- get_sigma(x, verbose = FALSE)
+        }
+        se <- sqrt(se^2 + sigma^2)
+      } else {
+        # binomial and Poisson: quantiles of the response distribution
+        se <- NULL
+      }
+    }
+    if (identical(my_args$ci_type, "prediction") && !is.null(pi_family)) {
+      # also used for several `ci` levels
+      ci_data <- get_predicted_ci(
+        x,
+        predictions,
+        data = my_args$data,
+        se = se,
+        ci = ci,
+        ci_type = "prediction",
+        verbose = verbose
+      )
+    } else {
+      ci_data <- .get_predicted_se_to_ci(
+        x,
+        predictions = predictions,
+        se = se,
+        ci = ci,
+        verbose = verbose
+      )
+    }
   } else {
     ci_data <- NULL
   }
