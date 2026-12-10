@@ -119,13 +119,11 @@ withr::with_environment(
         c("(Intercept)", "ell", "mobility", "api99")
       )
 
-      if (snapshot_variant() == "windows") {
-        expect_equal(
-          get_parameters(m1)$Estimate,
-          c(-61.30274, 0.9191, -0.37784, 1.09821),
-          tolerance = 1e-4
-        )
-      }
+      expect_equal(
+        get_parameters(m1)$Estimate,
+        unname(stats::coef(m1)),
+        tolerance = 1e-4
+      )
     })
 
     test_that("find_statistic", {
