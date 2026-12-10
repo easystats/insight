@@ -632,6 +632,12 @@ get_predicted_ci.nlme <- function(
   if (!inherits(data, "data.frame")) {
     format_error("The `data` argument should be a data frame.")
   }
+  # the model matrix of mmrm models requires the response, which data grids
+  # usually do not have. we use a fake response, as for standard errors
+  resp <- find_response(x, combine = FALSE)
+  if (!all(resp %in% colnames(data))) {
+    data[resp] <- 0
+  }
   mm <- get_modelmatrix(x, data = data)
   # `df_1d()` uses the method that was chosen when fitting the model, e.g.
   # Satterthwaite or Kenward-Roger

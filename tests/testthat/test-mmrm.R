@@ -104,6 +104,9 @@ test_that("get_predicted, confidence intervals use one df per prediction", {
     tolerance = 1e-6,
     ignore_attr = TRUE
   )
+  # data grids usually have no response column
+  out2 <- as.data.frame(get_predicted(mod_mmrm, data = d[setdiff(colnames(d), "FEV1")]))
+  expect_equal(out2$CI_low, out$CI_low, tolerance = 1e-6, ignore_attr = TRUE)
   # same confidence interval as `emmeans`
   skip_if_not_installed("emmeans")
   emm <- emmeans::emmeans(
