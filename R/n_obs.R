@@ -163,25 +163,17 @@ n_obs.censReg <- n_obs.default
 
 #' @export
 n_obs.MCMCglmm <- function(x, ...) {
-  # The design matrix has one row per observation and trait (multivariate,
-  # categorical and zero-inflated models). The residual structure can split
-  # the observations into several terms (e.g. `idh(group):units`), so the
-  # number of levels of a residual term is not the number of observations.
-  .safe(as.integer(nrow(x$X) / .mcmcglmm_n_traits(x)))
-}
-
-
-# Number of traits. The levels of the reserved variable "trait" are part of the
-# column names of the fixed-effects design matrix. The reference level is
-# dropped when the model has an intercept.
-.mcmcglmm_n_traits <- function(x) {
-  column_names <- colnames(x$X)
-  trait_levels <- unlist(strsplit(column_names, ":", fixed = TRUE), use.names = FALSE)
-  trait_levels <- unique(trait_levels[startsWith(trait_levels, "trait")])
-  if (!length(trait_levels)) {
-    return(1L)
+  # The residual design matrix has one column per observation and residual
+  # level, named like "traita.units.1". The number of distinct observation
+  # indices is the number of observations. This holds for multivariate,
+  # categorical and zero-inflated models, and for residual structures that
+  # split the observations into several terms (e.g. `idh(group):units`).
+  zr_names <- colnames(x$ZR)
+  if (length(zr_names) && all(grepl("units\\.[0-9]+$", zr_names))) {
+    return(length(unique(sub("^.*units\\.", "", zr_names))))
   }
-  length(trait_levels) + as.integer("(Intercept)" %in% column_names)
+  # `ZR` is not stored for `saveZ = FALSE`
+  .safe(as.integer(x$Residual$nrl[1]))
 }
 
 

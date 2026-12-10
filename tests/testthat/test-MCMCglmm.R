@@ -142,6 +142,27 @@ test_that("n_obs", {
     burnin = 300
   )
   expect_identical(n_obs(m), 200L)
+  # multivariate model without "trait" in the fixed effects
+  m <- MCMCglmm::MCMCglmm(
+    cbind(tarsus, back) ~ 1,
+    rcov = ~ us(trait):units,
+    family = c("gaussian", "gaussian"),
+    data = d,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300
+  )
+  expect_identical(n_obs(m), 200L)
+  # predictor name that starts with "trait"
+  d$traitscore <- d$back
+  m <- MCMCglmm::MCMCglmm(
+    tarsus ~ traitscore,
+    data = d,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300
+  )
+  expect_identical(n_obs(m), 200L)
 })
 
 test_that("linkfun", {
