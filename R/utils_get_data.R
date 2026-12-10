@@ -942,8 +942,12 @@
         }
       } else {
         # split by "and" and "by". E.g., for t.test(1:3, c(1,1:3)), we have
-        # x$data.name = "1:3 and c(1, 1:3)"
-        data_name <- trim_ws(unlist(strsplit(x$data.name, "(and|by)"), use.names = FALSE))
+        # x$data.name = "1:3 and c(1, 1:3)". Split at whole words only, so
+        # that names like "brand" or "standby" remain intact.
+        data_name <- trim_ws(unlist(
+          strsplit(x$data.name, "[[:space:]]+(and|by)[[:space:]]+"),
+          use.names = FALSE
+        ))
 
         # now we may have exceptions, e.g. for friedman.test(wb$x, wb$w, wb$t)
         # x$data.name is "wb$x, wb$w and wb$t" and we now have "wb$x, wb$w" and
@@ -1070,7 +1074,7 @@
     for (parent_level in 1:5) {
       out <- .safe({
         data_name <- trim_ws(unlist(
-          strsplit(x$data.name, "(and|,|by)"),
+          strsplit(x$data.name, ",[[:space:]]*|[[:space:]]+(and|by)[[:space:]]+"),
           use.names = FALSE
         ))
         as.table(get(data_name, envir = parent.frame(n = parent_level)))
