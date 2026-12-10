@@ -208,7 +208,7 @@
   is.survival <- inherits(
     x,
     c(
-      "aareg", "aft", "comprisk", "coxme", "coxph", "coxr", "flexsurvreg",
+      "aareg", "aft", "comprisk", "coxme", "coxnet", "coxph", "coxr", "flexsurvreg",
       "pstpm2", "riskRegression", "stpm2", "survfit", "survPresmooth", "survreg",
       "svycoxph"
     )

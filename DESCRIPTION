@@ -139,6 +139,7 @@ Suggests:
     geoR,
     GLMMadaptive,
     glmmTMB (>= 1.1.12),
+    glmnet,
     glmtoolbox,
     gmnl,
     grDevices,
