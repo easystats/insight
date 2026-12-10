@@ -416,14 +416,24 @@ get_predicted.glmmTMB <- function(
   } else {
     # 2. step: confidence or prediction intervals
     se <- rez$se.fit
-    if (gaussian_pi && identical(my_args$ci_type, "prediction")) {
-      # `predict(se.fit = TRUE)` of glmmTMB differs from the standard errors
-      # that come from the fixed-effects vcov (as for lme4 models), so we use
-      # the latter, and add the residual variance
+    prediction_interval <- gaussian_pi && identical(my_args$ci_type, "prediction")
+    # For REML fits, `predict(se.fit = TRUE, re.form = NA)` of glmmTMB returns
+    # standard errors that differ from the ones of the fixed-effects vcov (for
+    # ML fits, they are identical; glmmTMB issues #983 and #1143). We use the
+    # vcov for population-level predictions on the link scale. Standard errors
+    # of conditional predictions (`re.form = NULL`) are close to the ones of ML
+    # fits, so we keep them.
+    reml_population <- isTRUE(x$modelInfo$REML) &&
+      identical(my_args$re.form, NA) &&
+      (identical(my_args$type, "link") || gaussian_pi)
+    if (prediction_interval || reml_population) {
       se_fixed <- .safe(.glmmtmb_fixed_se(x, data = my_args$data))
       if (!is.null(se_fixed) && length(se_fixed) == length(se)) {
         se <- se_fixed
       }
+    }
+    if (prediction_interval) {
+      # add the residual variance to the variance of the prediction
       se <- sqrt(se^2 + .glmmtmb_sigma(x, data = my_args$data, re.form = my_args$re.form)^2)
     }
     ci_data <- .get_predicted_se_to_ci(
