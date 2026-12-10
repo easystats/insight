@@ -690,3 +690,18 @@ test_that("get_data, arima series named like a function", {
   m <- fit_arima()
   expect_null(get_data(m))
 })
+
+
+test_that("get_data, redundant parentheses around variables", {
+  # sjPlot#951
+  m1 <- lm(mpg ~ wt, data = mtcars)
+  m2 <- lm((mpg) ~ wt, data = mtcars)
+  m3 <- lm(((mpg)) ~ ((wt)), data = mtcars)
+  expect_identical(colnames(get_data(m2, source = "mf")), c("mpg", "wt"))
+  expect_identical(colnames(get_data(m3, source = "mf")), c("mpg", "wt"))
+  expect_equal(get_data(m3, source = "mf"), get_data(m1, source = "mf"), ignore_attr = TRUE)
+  expect_true(all(find_response(m3, combine = FALSE) %in% colnames(get_data(m3, source = "mf"))))
+  # special model frame columns are kept
+  m4 <- lm(mpg ~ wt, data = mtcars, weights = cyl)
+  expect_true("(weights)" %in% colnames(get_data(m4, source = "mf")))
+})

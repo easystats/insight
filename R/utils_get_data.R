@@ -44,6 +44,14 @@
     colnames(mf)[offcol] <- clean_names(safe_deparse(model_call$offset))
   }
 
+  # redundant parentheses around variables -----------------------------------
+
+  # "(mpg) ~ wt" or "((mpg)) ~ wt" yield columns named "(mpg)" or "((mpg))" in
+  # the model frame, while `find_response()` and `find_variables()` return
+  # "mpg". We restore the variable name. Special columns like "(weights)" are
+  # kept, because their unwrapped names are no model variables.
+  mf <- .remove_redundant_parentheses(mf, x)
+
   # backtransform variables, such as log, sqrt etc ----------------------------
 
   mf <- .backtransform(mf, x)
@@ -795,6 +803,34 @@
     }
     names(sv)
   })
+}
+
+
+# remove redundant parentheses from column names -------------------------
+
+.remove_redundant_parentheses <- function(mf, x) {
+  cn <- colnames(mf)
+  # special columns of model frames, like "(weights)", are kept
+  wrapped <- grepl("^\\(+[^()]+\\)+$", cn) &
+    !cn %in% c("(weights)", "(offset)", "(subset)", "(Intercept)")
+  if (!any(wrapped)) {
+    return(mf)
+  }
+  vars <- .safe(find_variables(
+    x,
+    effects = "all",
+    component = "all",
+    flatten = TRUE,
+    verbose = FALSE
+  ))
+  for (i in which(wrapped)) {
+    inner <- trim_ws(gsub("^\\(+|\\)+$", "", cn[i]))
+    # only rename if no column with this name exists yet
+    if (inner %in% vars && !inner %in% cn) {
+      colnames(mf)[i] <- inner
+    }
+  }
+  mf
 }
 
 
