@@ -444,6 +444,12 @@ get_predicted.lm <- function(
   if (inherits(x, "mlm") && is.data.frame(predictions) && !is.null(out$ci_data)) {
     attr(predictions, "ci_data") <- out$ci_data
   }
+
+  # 5. step: models fit with `na.action = na.exclude` keep one value per row
+  # of the original data, like `predict()`. Excluded rows are `NA`.
+  if (is.null(data) && is.null(list(...)$newdata)) {
+    predictions <- .pad_na_exclude(predictions, x$na.action)
+  }
   predictions
 }
 
@@ -1197,6 +1203,55 @@ get_predicted.phylolm <- function(
 
   class(predictions) <- c("get_predicted", class(predictions))
   predictions
+}
+
+
+# Inserts `NA` for the rows that a model with `na.action = na.exclude`
+# dropped, in the predictions and in their attributes with one row per
+# prediction (`ci_data`, `data`, `iterations`).
+.pad_na_exclude <- function(predictions, na_action) {
+  excluded <- as.integer(na_action)
+  if (!inherits(na_action, "exclude") || !length(excluded)) {
+    return(predictions)
+  }
+  n_rows <- NROW(predictions)
+  n_total <- n_rows + length(excluded)
+  if (max(excluded) > n_total || is.data.frame(predictions)) {
+    return(predictions)
+  }
+  # index of the original row in the padded output, `NA` for excluded rows
+  index <- rep(NA_integer_, n_total)
+  index[-excluded] <- seq_len(n_rows)
+
+  pad <- function(i) {
+    if (is.null(dim(i))) {
+      i[index]
+    } else {
+      out <- i[index, , drop = FALSE]
+      if (is.data.frame(out)) {
+        row.names(out) <- NULL
+      }
+      out
+    }
+  }
+
+  attrs <- attributes(predictions)
+  out <- pad(unclass(predictions))
+  if (!is.null(attrs$names)) {
+    row_names <- character(n_total)
+    row_names[-excluded] <- attrs$names
+    row_names[excluded] <- names(na_action)
+    names(out) <- row_names
+  }
+  for (i in setdiff(names(attrs), c("names", "dim", "dimnames", "class"))) {
+    value <- attrs[[i]]
+    if (i %in% c("ci_data", "data", "iterations") && NROW(value) == n_rows) {
+      value <- pad(value)
+    }
+    attr(out, i) <- value
+  }
+  class(out) <- attrs$class
+  out
 }
 
 
