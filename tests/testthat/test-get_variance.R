@@ -446,6 +446,47 @@ test_that("distribution variance for betabinomial uses the model's link", {
   )
 })
 
+test_that("distribution variance for beta with cloglog link, #381", {
+  skip_if_not_installed("glmmTMB")
+
+  # delta method vs. empirical variance of cloglog(Y), Y ~ Beta(mu, phi)
+  set.seed(381)
+  for (mu in c(0.2, 0.5, 0.8)) {
+    phi <- 100
+    y <- stats::rbeta(2e5, mu * phi, (1 - mu) * phi)
+    expect_equal(
+      insight:::.variance_family_beta_cloglog(mu, phi),
+      stats::var(log(-log1p(-y))),
+      tolerance = 0.1
+    )
+  }
+
+  d <- data.frame(
+    g = factor(rep(1:40, each = 10)),
+    x = rnorm(400)
+  )
+  eta <- -1 + 0.5 * d$x + rnorm(40, 0, 0.5)[d$g]
+  p <- 1 - exp(-exp(eta))
+  d$y <- stats::rbeta(400, p * 20, (1 - p) * 20)
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    data = d,
+    family = glmmTMB::beta_family(link = "cloglog")
+  )
+  b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
+  mu <- 1 - exp(-exp(b0))
+  phi <- stats::sigma(m)
+  expected <- mu / ((1 + phi) * (1 - mu) * log(1 - mu)^2)
+  expect_no_warning(out <- get_variance(m))
+  expect_equal(out$var.distribution, expected, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(
+    get_variance_distribution(m, verbose = FALSE),
+    expected,
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+})
+
 test_that("get_variance errors when performance is not installed, #928", {
   real_check <- check_if_installed
   # pretend that "performance" is not installed

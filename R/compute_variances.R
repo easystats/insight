@@ -553,19 +553,28 @@
     # (Ordered) Beta  ----
     # --------------------
 
+    # beta models with cloglog link use the delta method, see
+    # `.variance_family_beta_cloglog()`. Ordered beta models only have a
+    # logit link.
     resid.variance <- switch(
       faminfo$link_function,
-      logit = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        name = name,
-        approx_method = approx_method,
-        model_component = model_component,
-        verbose = verbose
-      ),
+      logit = ,
+      cloglog = ,
+      clogloglink = if (faminfo$link_function != "logit" && faminfo$is_orderedbeta) {
+        .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+      } else {
+        .variance_distributional(
+          model,
+          faminfo = faminfo,
+          sig = sig,
+          model_null = model_null,
+          revar_null = revar_null,
+          name = name,
+          approx_method = approx_method,
+          model_component = model_component,
+          verbose = verbose
+        )
+      },
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
   } else {
@@ -682,7 +691,11 @@
       faminfo$family,
       # beta-alike (betabinomial also allows probit and cloglog links,
       # so it uses the model's inverse link below)
-      beta = ,
+      beta = if (faminfo$link_function %in% c("cloglog", "clogloglink")) {
+        link_inverse(model)(mu)
+      } else {
+        stats::plogis(mu)
+      },
       ordbeta = stats::plogis(mu),
       # for count models, Nakagawa et al. suggest this transformation
       poisson = ,
@@ -709,6 +722,14 @@
   # If variances for conditional model only are requested, we check the same
   # families below again.
   # ------------------------------------------------------------------
+
+  # beta models with cloglog link: delta method on the link scale, which is
+  # independent of `approx_method`
+  if (
+    identical(faminfo$family, "beta") && faminfo$link_function %in% c("cloglog", "clogloglink")
+  ) {
+    return(.variance_family_beta_cloglog(mu, sig))
+  }
 
   cvsquared <- tryCatch(
     {
@@ -891,6 +912,19 @@
   # stats::family(model)$variance(mu)
   # But the conditional variance should definitely be divided by (1+phi)
   # see also https://github.com/easystats/performance/issues/742
+}
+
+
+# Distribution-specific variance of a beta model with cloglog link, on the
+# link scale. Let Y ~ Beta(mu, phi) with Var(Y) = mu * (1 - mu) / (1 + phi), as
+# in `.variance_family_beta()`, and g(mu) = log(-log(1 - mu)). Then
+# g'(mu) = -1 / ((1 - mu) * log(1 - mu)). Unlike for the logit link, where
+# Var(logit(Y)) = trigamma(mu * phi) + trigamma((1 - mu) * phi) is exact, the
+# distribution of cloglog(Y) has no closed-form variance. We use the first-order
+# delta method (Var(g(Y)) = g'(mu)^2 * Var(Y), e.g. Casella & Berger, 2002,
+# Statistical Inference, Sec. 5.5.4), which is accurate for large phi.
+.variance_family_beta_cloglog <- function(mu, phi) {
+  (mu * (1 - mu) / (1 + phi)) / ((1 - mu) * log1p(-mu))^2
 }
 
 

@@ -31,6 +31,12 @@
 
 ## Bug fixes
 
+* `get_variance()` now supports the cloglog link for beta models. Before, the
+  distribution-specific variance was `NA` with a warning (#381). The variance on
+  the link scale is computed with the delta method, because the variance of
+  `cloglog(Y)` for beta distributed `Y` has no closed form. It does not depend
+  on `approx_method`.
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).
