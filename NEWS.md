@@ -31,6 +31,11 @@
 
 ## Bug fixes
 
+* `get_data()` with `source = "mf"` now returns the variable name without
+  redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
+  named `((mpg))` while `find_response()` returned `mpg`. This made raw data
+  unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).
