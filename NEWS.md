@@ -15,6 +15,9 @@
 
 ## Changes
 
+* `get_sigma()` for `svyglm` models returns the square root of the dispersion.
+  It previously returned the dispersion, which is a variance.
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 
