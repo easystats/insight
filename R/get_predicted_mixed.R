@@ -453,8 +453,8 @@ get_predicted.glmmTMB <- function(
 
 # gaussian family with identity link
 .is_glmmtmb_gaussian_identity <- function(x) {
-  model_family <- x$modelInfo$model_family
-  identical(model_family$model_family, "gaussian") &&
+  model_family <- x$modelInfo$family
+  identical(model_family$family, "gaussian") &&
     identical(model_family$link, "identity") &&
     !isTRUE(model_info(x, verbose = FALSE)$is_zero_inflated)
 }
