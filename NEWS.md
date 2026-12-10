@@ -15,6 +15,10 @@
 
 ## Changes
 
+* The documentation of `get_predicted()` now describes which sources of
+  uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
+  include more of them with `iterations` (#677).
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 

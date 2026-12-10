@@ -324,6 +324,45 @@ prediction interval is... \verb{[0, 1]}).
 }
 }
 
+\section{Uncertainty in mixed models}{
+
+For mixed models, the intervals returned by \code{get_predicted(ci = ...)} do not
+include all sources of uncertainty.
+\itemize{
+\item \strong{\code{merMod} models} (\strong{lme4}): The standard errors are
+\verb{sqrt(diag(X V X'))}, where \code{V} is the variance-covariance matrix of the
+fixed effects. The uncertainty of the random-effect estimates and of the
+variance components is not included. For given values of the predictors,
+the intervals have the same width in all groups, whatever the value of
+\code{include_random}. With \code{include_random = TRUE}, only the predictions (and
+hence the center of the interval) are conditional on the estimated random
+effects. Prediction intervals (\code{predict = "prediction"}) add the residual
+variance, but not the variances of the random effects. They are therefore
+also of the same width in all groups.
+\item \strong{\code{glmmTMB} models}: The standard errors come from
+\code{predict(se.fit = TRUE)} of \strong{glmmTMB}. With \code{include_random = FALSE}, they
+are the same in all groups, but they can differ from the standard errors
+based on the fixed-effects variance-covariance matrix. With
+\code{include_random = TRUE}, the width of the intervals varies between groups.
+Currently, the \code{iterations} argument changes the predictions of \code{glmmTMB}
+models, but not the standard errors or the intervals, which remain
+Wald intervals.
+}
+
+To include more sources of uncertainty, use the \code{iterations} argument with
+\code{merMod} models. The intervals are then based on parametric bootstrapping
+with \code{\link[lme4:bootMer]{lme4::bootMer()}} (\code{use.u = TRUE}). The model is refitted to responses
+that are simulated conditional on the estimated random effects. The refits
+vary the fixed effects, the variance components, and the random-effect
+estimates, and these variations enter the intervals. New groups are not
+simulated. With \code{include_random = FALSE}, the bootstrapped intervals are
+again of the same width in all groups. For models that are not of class
+\code{merMod}, \code{iterations} resamples the rows of the data without regard to the
+grouping structure.
+Bayesian mixed models provide posterior intervals that include the
+uncertainty of the random effects.
+}
+
 \section{Link scale vs. Response scale}{
 
 When users set the \code{predict} argument to \code{"expectation"}, the predictions are
