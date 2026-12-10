@@ -625,6 +625,12 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
   maxlev <- max(lengths(fac, use.names = FALSE))
   pad <- data[rep(1, maxlev), , drop = FALSE]
   for (n in names(fac)) {
+    # factors in `data` may have fewer levels than in the model data. The
+    # levels of the model data come first: some model.matrix() methods, e.g.
+    # for glm(), take the reference level from the data
+    if (is.factor(pad[[n]])) {
+      pad[[n]] <- factor(pad[[n]], levels = union(levels(fac[[n]]), levels(pad[[n]])))
+    }
     pad[[n]][seq_along(fac[[n]])] <- fac[[n]]
   }
   out <- rbind(pad, data)

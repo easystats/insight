@@ -47,6 +47,10 @@
   parameters can't be retrieved named the class of the error instead of the
   class of the model.
 
+* `get_modelmatrix()` with `data` no longer fails, or warns about invalid
+  factor levels, when a factor in `data` has fewer levels than in the model
+  data (strengejacke/ggeffects#649).
+
 * `get_predicted()` now returns response means and confidence intervals for
   extended-support beta regression models from *betareg* (#1121).
 

@@ -687,3 +687,23 @@ test_that("get_modelmatrix - Arima with stored xreg set by hand, as in forecast:
     fixed = TRUE
   )
 })
+
+test_that("get_modelmatrix pads factors with fewer levels in new data", {
+  set.seed(123)
+  d <- data.frame(
+    y = rnorm(30),
+    g = factor(rep(letters[1:3], 10)),
+    id = factor(1:30)
+  )
+  m <- lm(y ~ g + id, data = d)
+  nd <- data.frame(y = 1, g = factor("a", levels = letters[1:3]), id = factor("1"))
+  expect_silent(get_modelmatrix(m, data = nd))
+  mm <- get_modelmatrix(m, data = nd)
+  expect_identical(dim(mm), c(1L, length(coef(m))))
+  expect_equal(unname(mm[1, ]), c(1, 0, 0, rep(0, 29)), ignore_attr = TRUE)
+  # glm() takes the reference level from the factor levels in the data
+  m <- glm(y ~ g, data = d)
+  mm <- get_modelmatrix(m, data = data.frame(y = 1, g = factor("c")))
+  expect_identical(colnames(mm), names(coef(m)))
+  expect_equal(unname(mm[1, ]), c(1, 0, 1), ignore_attr = TRUE)
+})
