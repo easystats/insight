@@ -156,6 +156,38 @@ model_info.default <- function(x, verbose = TRUE, ...) {
 
 
 #' @export
+model_info.glmnet <- function(x, verbose = TRUE, ...) {
+  faminfo <- .safe(stats::family(x))
+  # fits with a family object, e.g. `family = binomial(link = "probit")`,
+  # return this object, which the default method handles
+  if (!is.character(faminfo)) {
+    return(model_info.default(x, verbose = verbose, ...))
+  }
+  # for the built-in families, `family()` returns a named character string
+  fitfam <- as.vector(faminfo)
+  link <- switch(
+    fitfam,
+    binomial = ,
+    multinomial = "logit",
+    poisson = ,
+    cox = "log",
+    "identity"
+  )
+  # "mgaussian" is a multivariate gaussian model, like `mlm`
+  multi_var <- fitfam == "mgaussian"
+  .retrieve_model_info(
+    x = x,
+    fitfam = if (multi_var) "gaussian" else fitfam,
+    logit.link = link == "logit",
+    multi.var = multi_var,
+    link.fun = link,
+    verbose = verbose,
+    ...
+  )
+}
+
+
+#' @export
 model_info.model_fit <- function(x, verbose = TRUE, ...) {
   model_info(x$fit, verbose = verbose, ...)
 }

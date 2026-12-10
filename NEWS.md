@@ -37,6 +37,8 @@
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).
 
+* `model_info()` now works for *glmnet* models (easystats/performance#301).
+
 * Fixed issue in `get_parameters()`, where the warning for a model whose
   parameters can't be retrieved named the class of the error instead of the
   class of the model.
