@@ -194,6 +194,9 @@
       } else if (inherits(x, "coxph")) {
         # survival: coxph
         type_arg <- "lp"
+      } else if (inherits(x, "lrm") && !isTRUE(info$is_ordinal)) {
+        # rms: binary lrm, predict.lrm() has "lp" instead of "link"
+        type_arg <- "lp"
       } else {
         # default behaviour for "response"
         type_arg <- "link"
@@ -206,6 +209,9 @@
   } else if (predict == "link") {
     if (inherits(x, "coxph")) {
       # survival: coxph
+      type_arg <- "lp"
+    } else if (inherits(x, "lrm") && !isTRUE(info$is_ordinal)) {
+      # rms: binary lrm, predict.lrm() has "lp" instead of "link"
       type_arg <- "lp"
     } else {
       type_arg <- "link"
