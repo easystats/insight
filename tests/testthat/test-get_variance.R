@@ -471,35 +471,28 @@ test_that("get_variance errors when performance is not installed, #928", {
   )
 })
 
-test_that("get_variance() returns NA for the compois family", {
+test_that("get_variance() returns NA for the compois family, #1127", {
+  skip_on_cran()
   skip_if_not_installed("glmmTMB")
   skip_if_not_installed("lme4")
-  # fitting compois() models is slow, so we test the helper directly
-  m <- glmmTMB::glmmTMB(
-    count ~ mined + (1 | site),
-    family = poisson(),
-    data = glmmTMB::Salamanders
-  )
-  for (fam in c("compois", "truncated_compois")) {
-    expect_warning(
-      v <- insight:::.variance_distributional(
-        m,
-        faminfo = list(family = fam, link_function = "log"),
-        sig = 0.5,
-        name = "x"
-      ),
-      paste0("`", fam, "`"),
-      fixed = TRUE
-    )
-    expect_true(is.na(v))
-  }
-  expect_silent(
-    insight:::.variance_distributional(
-      m,
-      faminfo = list(family = "compois", link_function = "log"),
-      sig = 0.5,
-      name = "x",
-      verbose = FALSE
-    )
-  )
+  set.seed(1)
+  d <- data.frame(g = gl(12, 10), x = rnorm(120))
+  d$y <- rpois(120, exp(0.5 + 0.3 * d$x + rnorm(12, 0, 0.3)[d$g]))
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = glmmTMB::compois(),
+    data = d
+  ))
+  expect_warning(v <- get_variance(m), "`compois`", fixed = TRUE)
+  expect_true(is.na(v$var.distribution))
+  expect_silent(v <- get_variance(m, verbose = FALSE))
+  expect_true(is.na(v$var.distribution))
+
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = glmmTMB::truncated_compois(),
+    data = d[d$y > 0, ]
+  ))
+  expect_warning(v <- get_variance(m), "`truncated_compois`", fixed = TRUE)
+  expect_true(is.na(v$var.distribution))
 })

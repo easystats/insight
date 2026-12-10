@@ -422,6 +422,26 @@
     sig <- 1
   }
 
+  # ------------------------------------------------------------------
+  # The variance of the Conway-Maxwell-Poisson distribution has no closed
+  # form. For glmmTMB, sigma() returns 1/nu, which is not the variance. We
+  # return NA, so that R2 and ICC are NA instead of wrong. See
+  # https://github.com/easystats/insight/issues/1127
+  # ------------------------------------------------------------------
+  if (isTRUE(faminfo$family %in% c("compois", "truncated_compois"))) {
+    if (verbose) {
+      format_warning(
+        paste0(
+          "The distribution-specific variance is not available for the `",
+          faminfo$family,
+          "` family. Returning `NA`."
+        ),
+        "Variance-based indices such as R2 and ICC cannot be computed for this model."
+      )
+    }
+    return(NA_real_)
+  }
+
   # Distribution-specific variance depends on the model-family
   # and the related link-function
 
@@ -637,26 +657,6 @@
   verbose = TRUE
 ) {
   check_if_installed("lme4", "to compute variances for mixed models")
-
-  # ------------------------------------------------------------------
-  # The variance of the Conway-Maxwell-Poisson distribution has no closed
-  # form. For glmmTMB, sigma() returns 1/nu, which is not the variance. We
-  # return NA, so that R2 and ICC are NA instead of wrong. See
-  # https://github.com/easystats/insight/issues/1127
-  # ------------------------------------------------------------------
-  if (isTRUE(faminfo$family %in% c("compois", "truncated_compois"))) {
-    if (verbose) {
-      format_warning(
-        paste0(
-          "The distribution-specific variance is not available for the `",
-          faminfo$family,
-          "` family. Returning `NA`."
-        ),
-        "Variance-based indices such as R2 and ICC cannot be computed for this model."
-      )
-    }
-    return(NA_real_)
-  }
 
   # ------------------------------------------------------------------
   # approximation of distributional variance, see Nakagawa et al. 2017
