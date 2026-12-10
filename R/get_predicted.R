@@ -159,14 +159,20 @@
 #'   variance, but not the variances of the random effects. They are therefore
 #'   also of the same width in all groups.
 #' - **`glmmTMB` models**: The standard errors come from
-#'   `predict(se.fit = TRUE)` of **glmmTMB**. With `include_random = FALSE`, they
-#'   are the same in all groups. For models fitted with `REML = TRUE`, they are
-#'   smaller than the standard errors based on the variance-covariance matrix
-#'   of the fixed effects (see glmmTMB issue #983). With
-#'   `include_random = TRUE`, the width of the intervals varies between groups.
-#'   Currently, the `iterations` argument changes the predictions of `glmmTMB`
-#'   models, but not the standard errors or the intervals, which remain
-#'   Wald intervals.
+#'   `predict(se.fit = TRUE)` of **glmmTMB**, with one exception. For
+#'   population-level predictions on the link scale (`include_random = FALSE`)
+#'   of models fitted with `REML = TRUE`, they are `sqrt(diag(X V X'))`, as for
+#'   `merMod` models. The reason is that `predict(se.fit = TRUE)` returns
+#'   smaller values than the variance-covariance matrix of the fixed effects
+#'   for REML fits (glmmTMB issues #983 and #1143). With
+#'   `include_random = FALSE`, the standard errors are the same in all groups.
+#'   With `include_random = TRUE`, the width of the intervals varies between
+#'   groups. Prediction intervals (`predict = "prediction"`) are available for
+#'   models with gaussian family, identity link, and no zero-inflation. They
+#'   add the residual variance, which varies by row if the model has a
+#'   `dispformula`. Other models return confidence intervals. Currently, the
+#'   `iterations` argument changes the predictions of `glmmTMB` models, but not
+#'   the standard errors or the intervals, which remain Wald intervals.
 #'
 #' To include more sources of uncertainty, use the `iterations` argument with
 #' `merMod` models. The intervals are then based on parametric bootstrapping

@@ -340,14 +340,20 @@ effects. Prediction intervals (\code{predict = "prediction"}) add the residual
 variance, but not the variances of the random effects. They are therefore
 also of the same width in all groups.
 \item \strong{\code{glmmTMB} models}: The standard errors come from
-\code{predict(se.fit = TRUE)} of \strong{glmmTMB}. With \code{include_random = FALSE}, they
-are the same in all groups. For models fitted with \code{REML = TRUE}, they are
-smaller than the standard errors based on the variance-covariance matrix
-of the fixed effects (see glmmTMB issue #983). With
-\code{include_random = TRUE}, the width of the intervals varies between groups.
-Currently, the \code{iterations} argument changes the predictions of \code{glmmTMB}
-models, but not the standard errors or the intervals, which remain
-Wald intervals.
+\code{predict(se.fit = TRUE)} of \strong{glmmTMB}, with one exception. For
+population-level predictions on the link scale (\code{include_random = FALSE})
+of models fitted with \code{REML = TRUE}, they are \verb{sqrt(diag(X V X'))}, as for
+\code{merMod} models. The reason is that \code{predict(se.fit = TRUE)} returns
+smaller values than the variance-covariance matrix of the fixed effects
+for REML fits (glmmTMB issues #983 and #1143). With
+\code{include_random = FALSE}, the standard errors are the same in all groups.
+With \code{include_random = TRUE}, the width of the intervals varies between
+groups. Prediction intervals (\code{predict = "prediction"}) are available for
+models with gaussian family, identity link, and no zero-inflation. They
+add the residual variance, which varies by row if the model has a
+\code{dispformula}. Other models return confidence intervals. Currently, the
+\code{iterations} argument changes the predictions of \code{glmmTMB} models, but not
+the standard errors or the intervals, which remain Wald intervals.
 }
 
 To include more sources of uncertainty, use the \code{iterations} argument with
