@@ -15,6 +15,12 @@
 
 ## Changes
 
+* `null_model()` for `DirichletRegModel` models from package *DirichletReg*
+  returns a model with intercept-only means for all components. The default
+  method replaced only the first formula part, so the null model of the common
+  parametrization still contained predictors. The precision model of the
+  alternative parametrization is kept.
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 
