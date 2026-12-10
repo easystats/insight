@@ -102,3 +102,40 @@ test_that("get_predicted() glmmTMB population-level SE are vcov-based for REML a
     expect_equal(out$SE, expected, tolerance = 1e-4, info = paste("REML =", reml))
   }
 })
+
+test_that("REML standard errors are used for transformed predictors", {
+  data(sleepstudy, package = "lme4")
+  nd <- data.frame(Days = c(0, 3, 9))
+  for (f in c("Reaction ~ poly(Days, 2)", "Reaction ~ log(Days + 1)")) {
+    form <- stats::as.formula(paste(f, "+ (1 | Subject)"))
+    m_tmb <- glmmTMB::glmmTMB(form, data = sleepstudy, REML = TRUE)
+    m_lme4 <- lme4::lmer(form, data = sleepstudy)
+
+    se_fixed <- unname(insight:::.glmmtmb_fixed_se(m_tmb, nd))
+    expect_length(se_fixed, 3)
+    expect_false(anyNA(se_fixed))
+
+    out_tmb <- as.data.frame(get_predicted(
+      m_tmb,
+      data = nd,
+      include_random = FALSE,
+      ci = 0.95
+    ))
+    out_lme4 <- as.data.frame(get_predicted(
+      m_lme4,
+      data = nd,
+      include_random = FALSE,
+      ci = 0.95
+    ))
+    expect_equal(out_tmb$SE, se_fixed, tolerance = 1e-4)
+    expect_equal(out_tmb$SE, out_lme4$SE, tolerance = 1e-3)
+    # predict(se.fit = TRUE) of glmmTMB is smaller for REML fits
+    se_predict <- unname(stats::predict(
+      m_tmb,
+      newdata = nd,
+      se.fit = TRUE,
+      re.form = NA
+    )$se.fit)
+    expect_true(all(out_tmb$SE > se_predict))
+  }
+})
