@@ -23,6 +23,7 @@ ESS
 EUROFAMCARE
 Elff
 FPC
+GAMM
 GJRM
 GLMM
 GLMMadaptive
@@ -49,6 +50,7 @@ Nakagawa
 Newburgh
 ORCID
 PIs
+PQL
 PROreg
 ROPEs
 RStudio
@@ -96,6 +98,7 @@ cmdstanr
 cmprsk
 codebook
 codecov
+cogmod
 colour
 coloured
 comparator
@@ -103,6 +106,7 @@ coxrobust
 datagrid
 datawizard
 dbarts
+df
 dirichlet
 doi
 dpar
@@ -122,13 +126,16 @@ feisr
 fixest
 funcionts
 gam
+gamlss
 ggeffects
 github
 glm
 glmm
 glmmTMB
+glmnet
 glmtoolbox
 glmx
+heteroskedasticity
 hglm
 htest
 https
@@ -152,6 +159,7 @@ logloss
 lqmm
 marginaleffects
 mclogit
+mcmc
 md
 merMod
 merTools
@@ -179,6 +187,7 @@ optimizers
 optimizer's
 patilindrajeets
 panelr
+paren
 phylolm
 plm
 poisson
@@ -190,6 +199,7 @@ recoded
 rempsyc
 riskRegression
 rms
+robustlmm
 rstan
 rstanarm
 sampleSelection
