@@ -160,8 +160,9 @@
 #'   also of the same width in all groups.
 #' - **`glmmTMB` models**: The standard errors come from
 #'   `predict(se.fit = TRUE)` of **glmmTMB**. With `include_random = FALSE`, they
-#'   are the same in all groups, but they can differ from the standard errors
-#'   based on the fixed-effects variance-covariance matrix. With
+#'   are the same in all groups. For models fitted with `REML = TRUE`, they are
+#'   smaller than the standard errors based on the variance-covariance matrix
+#'   of the fixed effects (see glmmTMB issue #983). With
 #'   `include_random = TRUE`, the width of the intervals varies between groups.
 #'   Currently, the `iterations` argument changes the predictions of `glmmTMB`
 #'   models, but not the standard errors or the intervals, which remain

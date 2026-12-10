@@ -341,8 +341,9 @@ variance, but not the variances of the random effects. They are therefore
 also of the same width in all groups.
 \item \strong{\code{glmmTMB} models}: The standard errors come from
 \code{predict(se.fit = TRUE)} of \strong{glmmTMB}. With \code{include_random = FALSE}, they
-are the same in all groups, but they can differ from the standard errors
-based on the fixed-effects variance-covariance matrix. With
+are the same in all groups. For models fitted with \code{REML = TRUE}, they are
+smaller than the standard errors based on the variance-covariance matrix
+of the fixed effects (see glmmTMB issue #983). With
 \code{include_random = TRUE}, the width of the intervals varies between groups.
 Currently, the \code{iterations} argument changes the predictions of \code{glmmTMB}
 models, but not the standard errors or the intervals, which remain
