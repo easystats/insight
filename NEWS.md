@@ -15,6 +15,9 @@
 
 ## Changes
 
+* `get_sigma()` for `svyglm` models returns the square root of the dispersion.
+  It previously returned the dispersion, which is a variance.
+
 * `n_obs()` now returns the number of observations for *MCMCglmm* models,
   including models with multivariate or categorical responses. Before, the
   result depended on whether package *MuMIn* was loaded, which registers its

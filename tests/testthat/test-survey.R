@@ -221,3 +221,12 @@ test_that("data and weights from different sources", {
   expect_null(get_weights(mod, source = "mf"))
   expect_named(get_data(mod, source = "mf"), c("x", "nh"))
 })
+
+test_that("get_sigma for svyglm is the square root of the dispersion", {
+  expect_equal(
+    as.numeric(get_sigma(m1)),
+    sqrt(summary(m1)$dispersion),
+    tolerance = 1e-6
+  )
+  expect_lt(as.numeric(get_sigma(m1)), 100)
+})
