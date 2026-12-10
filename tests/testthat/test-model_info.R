@@ -118,6 +118,7 @@ test_that("model_info - multivariate", {
 })
 
 test_that("model_info, glmnet", {
+  skip_on_cran()
   skip_if_not_installed("glmnet")
   skip_if_not_installed("survival")
   set.seed(123)
