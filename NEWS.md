@@ -15,6 +15,10 @@
 
 ## Changes
 
+* `export_table()` is faster for text output of long tables. Before, the run
+  time grew quadratically with the number of rows (9 seconds for 10,000 rows,
+  now 0.1 seconds).
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -40,6 +44,8 @@
 ## Bug fixes
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+* `is_empty_object()` no longer errors for data frames where all columns contain
+  only missing values. This also fixed `export_table()` for such data frames.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
