@@ -404,3 +404,22 @@ test_that("get_loglikelihood - weighted gaussian glm and gam", {
     tolerance = 1e-8
   )
 })
+
+test_that("get_loglikelihood - binomial with cbind() expression", {
+  d <- mtcars
+  d$succ <- 1:32 %% 7
+  d$tot <- 10
+  d$fail <- d$tot - d$succ
+  m1 <- glm(cbind(succ, tot - succ) ~ wt, data = d, family = binomial)
+  m2 <- glm(cbind(succ, fail) ~ wt, data = d, family = binomial)
+  expect_equal(
+    as.numeric(get_loglikelihood(m1)),
+    as.numeric(stats::logLik(m1)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m2)),
+    as.numeric(stats::logLik(m2)),
+    tolerance = 1e-8
+  )
+})

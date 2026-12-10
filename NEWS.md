@@ -44,6 +44,10 @@
   no longer applies the weights twice to the residuals. Before, the result
   differed from `logLik()` and from the equivalent weighted `lm()`.
 
+* `get_loglikelihood()` for binomial models with a response like
+  `cbind(successes, total - successes)` used the variables `successes` and
+  `total` as the two response columns. The result differed from `logLik()`.
+
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
