@@ -31,6 +31,12 @@
 
 ## Bug fixes
 
+* `get_variance()` returns `NA` with a warning for the distribution-specific
+  variance of `glmmTMB` models with `compois()` family. The variance of this
+  distribution has no closed form. Before, the returned value was not an
+  estimate of this variance, which gave wrong values for R2 and ICC in the
+  *performance* package (#1127).
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).
