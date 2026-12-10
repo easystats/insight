@@ -1132,12 +1132,16 @@ print.insight_table <- function(x, ...) {
   # re-align the columns again.
 
   if (!is.null(align) && length(align) == 1) {
+    # the cells are padded to the minimum width in `width` before. Trimming
+    # white space for the alignment would remove this padding, so we keep it.
+    keep_width <- is.numeric(col_width) && length(col_width) == 1
     for (i in seq_len(ncol(final))) {
       # if we have indented groups, we skip the first alignment, else all
       # indentions are lost
       if (skip_first_align && i == 1) {
         next
       }
+      cell_width <- if (keep_width) max(nchar(final[, i], type = "width")) else 0L
       align_char <- ""
       if (!align %in% c("left", "right", "center", "firstleft")) {
         align_char <- substr(align, i, i)
@@ -1145,17 +1149,17 @@ print.insight_table <- function(x, ...) {
 
       # left alignment, or at least first line only left?
       if (align == "left" || (align == "firstleft" && i == 1) || align_char == "l") {
-        final[, i] <- format(trim_ws(final[, i]), justify = "left")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "left")
         col_align[i] <- "left"
 
         # right-alignment
       } else if (align == "right" || align_char == "r") {
-        final[, i] <- format(trim_ws(final[, i]), justify = "right")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "right")
         col_align[i] <- "right"
 
         # else, center
       } else {
-        final[, i] <- format(trim_ws(final[, i]), justify = "centre")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "centre")
         col_align[i] <- "centre"
       }
     }
