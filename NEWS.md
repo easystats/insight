@@ -31,6 +31,11 @@
 
 ## Bug fixes
 
+* `clean_parameters()` returns a `Response` column for **brms** models with
+  `categorical()` or `multinomial()` family. The column holds the response
+  level. The `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).
