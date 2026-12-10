@@ -31,13 +31,14 @@
 
 ## Bug fixes
 
-* `get_predicted()` for *mmrm* models returned more rows than the data when the
-  number of coefficients exceeded the number of rows in `data`, because the
-  per-coefficient degrees of freedom were recycled. It now uses one df per
-  prediction (strengejacke/sjPlot#965).
-
 * `link_function()` and `link_inverse()` now use centered logits and
   row-wise softmax for multinomial `nnet::multinom()` fits (#603).
+
+* `get_predicted()` for *mmrm* models now computes confidence intervals with
+  one degree of freedom per prediction, as *emmeans* does. Before, it recycled
+  the degrees of freedom of the coefficients over the predictions. This gave
+  wrong intervals, and more rows than in `data` when `data` had fewer rows than
+  the model has coefficients (strengejacke/sjPlot#965).
 
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).

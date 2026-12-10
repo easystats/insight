@@ -104,6 +104,15 @@ test_that("get_predicted, confidence intervals use one df per prediction", {
     tolerance = 1e-6,
     ignore_attr = TRUE
   )
+  # same confidence interval as `emmeans`
+  skip_if_not_installed("emmeans")
+  emm <- emmeans::emmeans(
+    mod_mmrm,
+    ~ RACE + SEX + ARMCD + AVISIT,
+    at = lapply(d[1, c("RACE", "SEX", "ARMCD", "AVISIT")], as.character)
+  )
+  expect_equal(out$CI_low[1], summary(emm)$lower.CL, tolerance = 1e-6, ignore_attr = TRUE)
+  expect_equal(out$CI_high[1], summary(emm)$upper.CL, tolerance = 1e-6, ignore_attr = TRUE)
 })
 
 test_that("n_parameters", {
