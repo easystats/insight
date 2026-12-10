@@ -471,21 +471,22 @@ get_predicted.glmmTMB <- function(
 
 
 # Standard errors of the fixed-effects predictions, sqrt(diag(X V X')), with
-# the conditional-model vcov, as for lme4 models
+# the conditional-model vcov, as for lme4 models. The terms carry the "predvars"
+# attribute, so transformed predictors like `poly(x, 2)` or `log(x)` are
+# evaluated on `data` with the coefficients of the fitted model.
 .glmmtmb_fixed_se <- function(x, data) {
   tt <- stats::delete.response(
     stats::terms(x, component = "cond", fixed.only = TRUE)
   )
-  model_frame <- stats::model.frame(tt, stats::model.frame(x))
   mf <- stats::model.frame(
     tt,
     data,
-    xlev = stats::.getXlevels(tt, model_frame)
+    xlev = stats::.getXlevels(tt, stats::model.frame(x))
   )
   mm <- stats::model.matrix(
     tt,
     mf,
-    contrasts.arg = attr(stats::model.matrix(tt, model_frame), "contrasts")
+    contrasts.arg = attr(stats::model.matrix(x), "contrasts")
   )
   vcovmat <- stats::vcov(x)$cond
   sqrt(rowSums((mm %*% vcovmat) * mm))
