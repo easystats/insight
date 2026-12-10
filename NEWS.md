@@ -41,11 +41,6 @@
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
-* `get_predicted()` for extended beta regression models (`betareg::betareg()`
-  with `dist = "xbeta"` or `"xbetax"`) failed on R < 4.4 with "could not find
-  function `%||%`". Base R provides `%||%` only since version 4.4.0, while
-  *insight* supports R >= 3.6. The code now uses `is.null()` instead.
-
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
