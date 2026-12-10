@@ -15,6 +15,14 @@
 
 ## Changes
 
+* `get_sigma()` for `svyglm` models returns the square root of the dispersion.
+  It previously returned the dispersion, which is a variance.
+
+* `n_obs()` now returns the number of observations for *MCMCglmm* models,
+  including models with multivariate or categorical responses. Before, the
+  result depended on whether package *MuMIn* was loaded, which registers its
+  own `nobs()` method for these models.
+
 * `get_residuals()` returns response residuals for binary models from
   `rms::lrm()`, also when the model was fit without `y = TRUE`.
 
@@ -33,6 +41,13 @@
   not known, the name still shows `"CI"`.
 
 ## Bug fixes
+
+* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `get_data()` with `source = "mf"` now returns the variable name without
+  redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
+  named `((mpg))` while `find_response()` returned `mpg`. This made raw data
+  unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
