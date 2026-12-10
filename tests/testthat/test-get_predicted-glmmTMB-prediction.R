@@ -1,0 +1,83 @@
+skip_on_cran()
+skip_if_not_installed("glmmTMB")
+skip_if_not_installed("lme4")
+
+test_that("get_predicted() gives prediction intervals for gaussian glmmTMB", {
+  data(sleepstudy, package = "lme4")
+  m_tmb <- glmmTMB::glmmTMB(
+    Reaction ~ Days + (1 + Days | Subject),
+    data = sleepstudy,
+    REML = TRUE
+  )
+  m_lme4 <- lme4::lmer(Reaction ~ Days + (1 + Days | Subject), data = sleepstudy)
+  nd <- data.frame(Days = 0:9)
+
+  expect_silent(
+    pi_tmb <- as.data.frame(get_predicted(
+      m_tmb,
+      data = nd,
+      predict = "prediction",
+      include_random = FALSE,
+      ci = 0.95
+    ))
+  )
+  ci_tmb <- as.data.frame(get_predicted(
+    m_tmb,
+    data = nd,
+    predict = "expectation",
+    include_random = FALSE,
+    ci = 0.95
+  ))
+  pi_lme4 <- as.data.frame(get_predicted(
+    m_lme4,
+    data = nd,
+    predict = "prediction",
+    include_random = FALSE,
+    ci = 0.95
+  ))
+
+  # manual: sqrt(diag(X V X') + sigma^2), with a normal critical value
+  X <- cbind(1, nd$Days)
+  se <- sqrt(rowSums((X %*% stats::vcov(m_tmb)$cond) * X) + sigma(m_tmb)^2)
+  fit <- as.vector(X %*% glmmTMB::fixef(m_tmb)$cond)
+  expect_equal(pi_tmb$SE, se, tolerance = 1e-4)
+  expect_equal(pi_tmb$CI_low, fit - stats::qnorm(0.975) * se, tolerance = 1e-4)
+  expect_equal(pi_tmb$CI_high, fit + stats::qnorm(0.975) * se, tolerance = 1e-4)
+
+  # wider than the confidence interval, and close to lme4 (which uses a t
+  # critical value)
+  expect_true(all(pi_tmb$CI_high - pi_tmb$CI_low > ci_tmb$CI_high - ci_tmb$CI_low))
+  expect_equal(pi_tmb$SE, pi_lme4$SE, tolerance = 1e-3)
+  expect_equal(pi_tmb$CI_low, pi_lme4$CI_low, tolerance = 5e-3)
+  expect_equal(pi_tmb$CI_high, pi_lme4$CI_high, tolerance = 5e-3)
+})
+
+test_that("get_predicted() uses the dispersion formula for prediction intervals", {
+  m <- glmmTMB::glmmTMB(
+    mpg ~ hp * factor(cyl),
+    dispformula = ~ factor(cyl),
+    data = mtcars
+  )
+  out <- as.data.frame(get_predicted(m, predict = "prediction", ci = 0.95))
+  fit <- stats::predict(m, type = "response", se.fit = TRUE)
+  sigma_obs <- stats::predict(m, type = "disp")
+  se <- sqrt(fit$se.fit^2 + sigma_obs^2)
+  expect_equal(out$SE, unname(se), tolerance = 1e-4)
+  expect_equal(
+    out$CI_high - out$CI_low,
+    unname(2 * stats::qnorm(0.975) * se),
+    tolerance = 1e-4
+  )
+})
+
+test_that("get_predicted() keeps the warning for non-gaussian glmmTMB", {
+  m <- glmmTMB::glmmTMB(
+    count ~ mined + (1 | site),
+    family = poisson(),
+    data = glmmTMB::Salamanders
+  )
+  expect_warning(
+    get_predicted(m, predict = "prediction", ci = 0.95),
+    "not supported"
+  )
+})
