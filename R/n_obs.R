@@ -163,9 +163,25 @@ n_obs.censReg <- n_obs.default
 
 #' @export
 n_obs.MCMCglmm <- function(x, ...) {
-  # number of levels of the residual "units" term. The design matrix has one
-  # row per observation and response (multivariate or categorical models)
-  .safe(as.integer(x$Residual$nrl[1]))
+  # The design matrix has one row per observation and trait (multivariate,
+  # categorical and zero-inflated models). The residual structure can split
+  # the observations into several terms (e.g. `idh(group):units`), so the
+  # number of levels of a residual term is not the number of observations.
+  .safe(as.integer(nrow(x$X) / .mcmcglmm_n_traits(x)))
+}
+
+
+# Number of traits. The levels of the reserved variable "trait" are part of the
+# column names of the fixed-effects design matrix. The reference level is
+# dropped when the model has an intercept.
+.mcmcglmm_n_traits <- function(x) {
+  column_names <- colnames(x$X)
+  trait_levels <- unlist(strsplit(column_names, ":", fixed = TRUE), use.names = FALSE)
+  trait_levels <- unique(trait_levels[startsWith(trait_levels, "trait")])
+  if (!length(trait_levels)) {
+    return(1L)
+  }
+  length(trait_levels) + as.integer("(Intercept)" %in% column_names)
 }
 
 

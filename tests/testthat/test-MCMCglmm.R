@@ -106,6 +106,42 @@ test_that("n_obs", {
     burnin = 300
   )
   expect_identical(n_obs(m), nrow(BTdata))
+
+  # heterogeneous residual structure: one residual term per group
+  d <- BTdata[1:200, ]
+  d$grp <- factor(rep(c("a", "b"), 100))
+  m <- MCMCglmm::MCMCglmm(
+    tarsus ~ sex,
+    rcov = ~ idh(grp):units,
+    data = d,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300
+  )
+  expect_identical(n_obs(m), 200L)
+  m <- MCMCglmm::MCMCglmm(
+    cbind(tarsus, back) ~ trait - 1,
+    rcov = ~ idh(trait:grp):units,
+    family = c("gaussian", "gaussian"),
+    data = d,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300
+  )
+  expect_identical(n_obs(m), 200L)
+  # categorical response with J - 1 traits
+  d$cat <- factor(rep(c("x", "y", "z"), length.out = 200))
+  m <- MCMCglmm::MCMCglmm(
+    cat ~ trait - 1,
+    rcov = ~ us(trait):units,
+    family = "categorical",
+    data = d,
+    prior = list(R = list(V = diag(2), fix = 1)),
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300
+  )
+  expect_identical(n_obs(m), 200L)
 })
 
 test_that("linkfun", {
