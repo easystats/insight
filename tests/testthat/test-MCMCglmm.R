@@ -93,7 +93,19 @@ test_that("find_terms", {
 })
 
 test_that("n_obs", {
-  expect_null(n_obs(mod_mcmcglmm))
+  expect_identical(n_obs(mod_mcmcglmm), nrow(PlodiaPO))
+  data(BTdata, package = "MCMCglmm", envir = environment())
+  set.seed(123)
+  m <- MCMCglmm::MCMCglmm(
+    cbind(tarsus, back) ~ trait - 1,
+    rcov = ~ us(trait):units,
+    family = c("gaussian", "gaussian"),
+    data = BTdata,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300
+  )
+  expect_identical(n_obs(m), nrow(BTdata))
 })
 
 test_that("linkfun", {
