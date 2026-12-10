@@ -540,37 +540,36 @@ get_datagrid.data.frame <- function(
 
     # Preserve range ---------------------------------------------------------
     if (preserve_range && length(facs) > 0 && length(nums) > 0L) {
-      # Loop through the combinations of factors
+      # Combinations of factors, and the range of the numerics for each of them
+      # as it appears in the data. All combinations are matched at once.
       facs_combinations <- expand.grid(facs)
-      for (i in seq_len(nrow(facs_combinations))) {
-        # Query subset of original dataset
-        data_subset <- x[
-          .data_match(x, to = facs_combinations[i, , drop = FALSE]),
-          ,
-          drop = FALSE
-        ]
-        idx <- .data_match(targets, to = facs_combinations[i, , drop = FALSE])
+      key_comb <- .datagrid_key(facs_combinations)
+      key_data <- .datagrid_key(x[names(facs_combinations)])
+      key_targets <- .datagrid_key(targets[names(facs_combinations)])
 
-        # Skip if no instance of factor combination, drop the chunk
-        if (nrow(data_subset) == 0) {
-          targets <- targets[-idx, ]
-          break
-        }
+      # no instance of factor combination in the data: drop the chunk and
+      # stop. Combinations before it are filtered by the range of the numerics.
+      first_empty <- which(!key_comb %in% key_data)[1]
+      n_comb <- if (is.na(first_empty)) length(key_comb) else first_empty - 1L
 
-        # Else, filter given the range of numerics as they appear in the data
-        rows_to_remove <- NULL
+      rows_to_remove <- rep.int(FALSE, nrow(targets))
+      if (n_comb > 0L) {
+        by_comb <- factor(key_data, levels = key_comb[seq_len(n_comb)])
         for (num in names(nums)) {
-          mini <- min(data_subset[[num]], na.rm = TRUE)
-          maxi <- max(data_subset[[num]], na.rm = TRUE)
-          rows_to_remove <- c(
-            rows_to_remove,
-            which(targets[[num]] < mini | targets[[num]] > maxi)
-          )
+          values <- split(x[[num]], by_comb)
+          mini <- vapply(values, function(i) as.numeric(min(i, na.rm = TRUE)), numeric(1))
+          maxi <- vapply(values, function(i) as.numeric(max(i, na.rm = TRUE)), numeric(1))
+          row_comb <- match(key_targets, key_comb[seq_len(n_comb)])
+          rows_to_remove <- rows_to_remove |
+            ((targets[[num]] < mini[row_comb] | targets[[num]] > maxi[row_comb]) %in% TRUE)
         }
-        if (length(rows_to_remove) > 0) {
-          targets <- targets[-idx[idx %in% rows_to_remove], ] # Drop incompatible rows
-          row.names(targets) <- NULL # Reset row.names
-        }
+      }
+      if (!is.na(first_empty)) {
+        rows_to_remove <- rows_to_remove | key_targets == key_comb[first_empty]
+      }
+      if (any(rows_to_remove)) {
+        targets <- targets[!rows_to_remove, ] # Drop incompatible rows
+        row.names(targets) <- NULL # Reset row.names
       }
 
       if (nrow(targets) == 0) {
@@ -1770,6 +1769,19 @@ get_datagrid.comparisons <- get_datagrid.slopes
     maxi <- max(x, na.rm = TRUE)
   }
   round(seq(mini, maxi, length.out = length), digits)
+}
+
+
+# one key per row, to match combinations of factors. Missing values are
+# matched with each other, like in `%in%`.
+.datagrid_key <- function(x) {
+  do.call(
+    paste,
+    c(
+      lapply(x, function(i) ifelse(is.na(i), "\001NA", as.character(i))),
+      sep = "\r"
+    )
+  )
 }
 
 
