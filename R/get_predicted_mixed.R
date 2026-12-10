@@ -453,9 +453,9 @@ get_predicted.glmmTMB <- function(
 
 # gaussian family with identity link
 .is_glmmtmb_gaussian_identity <- function(x) {
-  family <- x$modelInfo$family
-  identical(family$family, "gaussian") &&
-    identical(family$link, "identity") &&
+  model_family <- x$modelInfo$model_family
+  identical(model_family$model_family, "gaussian") &&
+    identical(model_family$link, "identity") &&
     !isTRUE(model_info(x, verbose = FALSE)$is_zero_inflated)
 }
 
@@ -486,17 +486,17 @@ get_predicted.glmmTMB <- function(
 # the model has a dispersion formula, where `predict(type = "disp")` returns
 # the standard deviation for each row of `data`.
 .glmmtmb_sigma <- function(x, data = NULL, re.form = NULL) {
-  sigma <- .safe(as.numeric(stats::predict(
+  resid_sd <- .safe(as.numeric(stats::predict(
     x,
     newdata = data,
     type = "disp",
     re.form = re.form,
     allow.new.levels = TRUE
   )))
-  if (is.null(sigma) || anyNA(sigma)) {
-    sigma <- get_sigma(x, verbose = FALSE)
+  if (is.null(resid_sd) || anyNA(resid_sd)) {
+    resid_sd <- get_sigma(x, verbose = FALSE)
   }
-  sigma
+  resid_sd
 }
 
 
