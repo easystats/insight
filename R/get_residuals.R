@@ -246,7 +246,9 @@ get_residuals.lrm <- function(x, weighted = FALSE, verbose = TRUE, ...) {
   }
 
   pred <- get_predicted(x, verbose = FALSE)
-  res <- .safe(.factor_to_numeric(get_response(x, verbose = FALSE)) - as.numeric(pred))
+  res <- .safe(
+    .factor_to_numeric(get_response(x, verbose = FALSE), lowest = 0) - as.numeric(pred)
+  )
   if (is.null(res) || all(is.na(res))) {
     if (verbose) {
       format_warning("Can't extract residuals from model.")

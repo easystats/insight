@@ -167,6 +167,11 @@ test_that("get_residuals, lrm", {
   m_y <- rms::lrm(am ~ mpg + gear, data = mtcars, x = TRUE, y = TRUE)
   expect_equal(as.vector(get_residuals(m1)), as.vector(stats::residuals(m_y)), tolerance = 1e-4)
   expect_equal(get_residuals(m1, type = "ordinary"), get_residuals(m1))
+  # factor response: residuals are on the 0/1 scale
+  d <- mtcars
+  d$am_f <- factor(d$am, labels = c("auto", "manual"))
+  m_fac <- rms::lrm(am_f ~ mpg + gear, data = d)
+  expect_equal(get_residuals(m_fac), get_residuals(m1), tolerance = 1e-4)
   # ordinal lrm models are not supported
   m_ordinal <- rms::lrm(cyl ~ mpg, data = mtcars)
   expect_null(suppressWarnings(get_residuals(m_ordinal)))
