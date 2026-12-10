@@ -39,6 +39,13 @@
 
 ## Bug fixes
 
+* `get_predicted()` for `glmmTMB` models fitted with `REML = TRUE` returned too
+  small standard errors and confidence intervals for population-level
+  predictions (`include_random = FALSE`), because `predict(se.fit = TRUE)` of
+  *glmmTMB* does not match the fixed-effects covariance matrix for REML fits.
+  The standard errors are now computed from the covariance matrix, as for
+  `lme4` models and for ML fits (easystats/modelbased#137).
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).

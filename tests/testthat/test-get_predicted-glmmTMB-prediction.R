@@ -81,3 +81,24 @@ test_that("get_predicted() keeps the warning for non-gaussian glmmTMB", {
     "not supported"
   )
 })
+
+test_that("get_predicted() glmmTMB population-level SE are vcov-based for REML and ML", {
+  data(sleepstudy, package = "lme4")
+  nd <- data.frame(Days = c(0, 5))
+  X <- cbind(1, nd$Days)
+  for (reml in c(TRUE, FALSE)) {
+    m <- glmmTMB::glmmTMB(
+      Reaction ~ Days + (Days | Subject),
+      data = sleepstudy,
+      REML = reml
+    )
+    out <- as.data.frame(get_predicted(
+      m,
+      data = nd,
+      include_random = FALSE,
+      ci = 0.95
+    ))
+    expected <- sqrt(rowSums((X %*% stats::vcov(m)$cond) * X))
+    expect_equal(out$SE, expected, tolerance = 1e-4, info = paste("REML =", reml))
+  }
+})
