@@ -407,3 +407,11 @@ test_that("format_table, preserve attributes", {
   )
   expect_identical(attributes(d2)$table_caption, "And the caption")
 })
+
+test_that("format_value, negative zero", {
+  expect_identical(format_value(-1e-7, digits = 5, zap_small = TRUE), "0.00000")
+  expect_identical(format_value(-1e-5, as_percent = TRUE, zap_small = TRUE), "0.00%")
+  expect_identical(format_value(-0.001, zap_small = TRUE, width = 8), "    0.00")
+  expect_identical(format_value(-0.001, zap_small = TRUE), "0.00")
+  expect_identical(format_value(-0.5, zap_small = TRUE), "-0.50")
+})

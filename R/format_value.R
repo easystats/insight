@@ -162,11 +162,7 @@ format_value.numeric <- function(
   if (!is.factor(x)) {
     # Deal with negative zeros
     whitespace <- ifelse(is.null(width), "", " ")
-    out[out == "-0"] <- paste0(whitespace, "0")
-    out[out == "-0.0"] <- paste0(whitespace, "0.0")
-    out[out == "-0.00"] <- paste0(whitespace, "0.00")
-    out[out == "-0.000"] <- paste0(whitespace, "0.000")
-    out[out == "-0.0000"] <- paste0(whitespace, "0.0000")
+    out <- sub("^(\\s*)-(0(\\.0+)?%?)$", paste0("\\1", whitespace, "\\2"), out)
 
     # drop leading zero?
     if (!lead_zero) {

@@ -39,6 +39,10 @@
 
 ## Bug fixes
 
+* `format_value()` no longer returns `-0.00000` for small negative values with
+  `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
+  `width`.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 * `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
   part of the integer digits. Before, `10.5` was formatted as `1.50` and
