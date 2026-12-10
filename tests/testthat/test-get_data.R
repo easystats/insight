@@ -705,3 +705,20 @@ test_that("get_data, redundant parentheses around variables", {
   m4 <- lm(mpg ~ wt, data = mtcars, weights = cyl)
   expect_true("(weights)" %in% colnames(get_data(m4, source = "mf")))
 })
+
+test_that("get_data() drops rows with missing values in weights outside the data", {
+  d <- data.frame(y = c(1, 3, 2, 5, 4, 7, 6, 9, 8, 10), x = c(1, 2, 3, 4, 5, 6, 7, 8, 9, 11))
+  w <- c(1, 2, 1, 2, NA, 1, 2, 1, 2, 1)
+  m <- lm(y ~ x, data = d, weights = w)
+  expect_identical(nrow(get_data(m)), as.integer(nobs(m)))
+  expect_identical(nrow(get_data(m)), nrow(get_data(m, source = "mf")))
+  expect_identical(get_data(m)$y, d$y[-5])
+
+  # weights in the data, and weights as expression
+  d$w <- w
+  m2 <- lm(y ~ x, data = d, weights = w)
+  expect_identical(nrow(get_data(m2)), 9L)
+  w2 <- w
+  m3 <- lm(y ~ x, data = d[, 1:2], weights = sqrt(w2))
+  expect_identical(nrow(get_data(m3)), 9L)
+})
