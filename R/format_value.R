@@ -170,7 +170,7 @@ format_value.numeric <- function(
 
     # drop leading zero?
     if (!lead_zero) {
-      out <- gsub("(.*)(0\\.)(.*)", "\\1\\.\\3", out)
+      out <- gsub("(^|[^0-9])0\\.", "\\1.", out)
     }
 
     # find negative values, to deal with sign

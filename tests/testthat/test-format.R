@@ -22,6 +22,10 @@ test_that("format_value", {
     c("1.01", ".45", "-.03")
   )
   expect_identical(
+    format_value(c(10.5, 100.25, 20.05, 0.5, -0.5), lead_zero = FALSE),
+    c("10.50", "100.25", "20.05", ".50", "-.50")
+  )
+  expect_identical(
     format_value(c(1.012, 0.45, -0.03), lead_zero = FALSE, decimal_point = ","),
     c("1,01", ",45", "-,03")
   )
