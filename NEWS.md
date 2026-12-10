@@ -15,6 +15,9 @@
 
 ## Changes
 
+* `format_value()` is about twice as fast for large numeric vectors, because the
+  scientific format is only evaluated for the values that need it.
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -44,6 +47,7 @@
   `width`.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
 * `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
   part of the integer digits. Before, `10.5` was formatted as `1.50` and
   `100.25` as `10.25`.
