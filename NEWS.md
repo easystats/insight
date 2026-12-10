@@ -40,6 +40,9 @@
 ## Bug fixes
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+* `get_loglikelihood()` for Gaussian `glm()` and `gam()` models with weights
+  no longer applies the weights twice to the residuals. Before, the result
+  differed from `logLik()` and from the equivalent weighted `lm()`.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was

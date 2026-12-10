@@ -476,7 +476,13 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
   # Get weights
   w <- get_weights(x, null_as_ones = TRUE)
-  res <- get_residuals(x, verbose = verbose)
+  # default residuals of glm and gam are deviance residuals, which already
+  # contain the square root of the weights
+  if (inherits(x, c("glm", "gam"))) {
+    res <- get_residuals(x, type = "response", verbose = verbose)
+  } else {
+    res <- get_residuals(x, verbose = verbose)
+  }
 
   excl <- w == 0
   if (any(excl)) {

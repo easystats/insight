@@ -381,3 +381,26 @@ test_that("get_loglikelihood - tweedie", {
   ll <- loglikelihood(m)
   expect_equal(as.numeric(ll), -42.6214, tolerance = 1e-2, ignore_attr = TRUE)
 })
+
+test_that("get_loglikelihood - weighted gaussian glm and gam", {
+  set.seed(123)
+  d <- data.frame(y = rnorm(40), x = rnorm(40), w = runif(40, 0.2, 2))
+  m <- glm(y ~ x, data = d, weights = w)
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(stats::logLik(m)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(get_loglikelihood(lm(y ~ x, data = d, weights = w))),
+    tolerance = 1e-8
+  )
+  skip_if_not_installed("mgcv")
+  m <- mgcv::gam(y ~ x, data = d, weights = w)
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(stats::logLik(m)),
+    tolerance = 1e-8
+  )
+})
