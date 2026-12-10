@@ -122,6 +122,17 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
 }
 
 
+.get_sigma.svyglm <- function(x, ...) {
+  # `survey::sigma.svyglm()` returns the dispersion, which is a variance
+  s <- .safe(sqrt(as.numeric(summary(x)$dispersion)))
+  if (is_empty_object(s)) {
+    return(NULL)
+  }
+  class(s) <- c("insight_aux", class(s))
+  s
+}
+
+
 .get_sigma.afex_aov <- function(x, verbose = TRUE, ...) {
   s <- .safe({
     model_deviance <- get_deviance(x, verbose = verbose)

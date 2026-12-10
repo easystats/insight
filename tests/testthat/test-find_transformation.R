@@ -236,3 +236,20 @@ test_that("find_transformation - works with log-edge cases", {
     list(response = c(y = "log"), conditional = c(x = "log"))
   )
 })
+
+test_that("find_transformation() works for Formula objects", {
+  skip_if_not_installed("Formula")
+  f <- Formula::Formula(y ~ x)
+  expect_identical(length(f), c(1L, 1L))
+  out <- insight:::.restore_transformation_response(
+    list(response = "y", conditional = "x"),
+    list(conditional = f)
+  )
+  expect_identical(out$response, "y")
+  f2 <- Formula::Formula(log(y) + z ~ x)
+  out <- insight:::.restore_transformation_response(
+    list(response = c("y", "z"), conditional = "x"),
+    list(conditional = f2)
+  )
+  expect_identical(out$response, "log(y) + z")
+})
