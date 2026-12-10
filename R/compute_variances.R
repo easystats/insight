@@ -602,10 +602,52 @@
 # of the response
 .obs_level_variance <- function(model_null, revar_null) {
   fe_null <- .safe(as.numeric(.collapse_cond(lme4::fixef(model_null))))
-  .safe(as.numeric(stats::plogis(
-    fe_null -
-      0.5 * sum(revar_null) * tanh(fe_null * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
-  )))
+  .pmean <- function(eta) {
+    stats::plogis(
+      eta - 0.5 * sum(revar_null) * tanh(eta * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
+    )
+  }
+  # for models with offset, we average the expected means of all observations,
+  # see ".variance_distributional()"
+  offset_null <- .null_model_offset(model_null, verbose = FALSE)
+  if (is.null(offset_null) || length(fe_null) != 1L) {
+    .safe(as.numeric(.pmean(fe_null)))
+  } else {
+    .safe(mean(.pmean(fe_null + offset_null)))
+  }
+}
+
+
+# helper for .compute_variance_distribution()
+#
+# returns the offset of the null model (one value per observation), or `NULL`
+# if the model has no offset. For glmmTMB, we take the offset that is passed to
+# TMB, because `stats::model.offset()` counts an offset given in the `offset`
+# argument twice.
+.null_model_offset <- function(model_null, verbose = TRUE) {
+  if (is.null(model_null)) {
+    return(NULL)
+  }
+  out <- .safe(
+    if (inherits(model_null, "glmmTMB")) {
+      model_null$obj$env$data$offset
+    } else if (inherits(model_null, "merMod")) {
+      lme4::getME(model_null, "offset")
+    } else {
+      stats::model.offset(stats::model.frame(model_null))
+    }
+  )
+  if (!is.numeric(out) || !length(out) || !all(is.finite(out))) {
+    if (verbose && !is.null(.safe(find_offset(model_null)))) {
+      format_warning(
+        "Could not extract the offset of the null model.",
+        "The distribution-specific variance, and hence r-squared and ICC, depend on the scale of the offset."
+      )
+    }
+    return(NULL)
+  }
+  # models without offset have an offset of zero
+  if (all(out == 0)) NULL else as.vector(out)
 }
 
 
@@ -673,6 +715,16 @@
     return(0)
   }
 
+  # the intercept of the null model refers to an offset of zero, so the
+  # expected mean would depend on the scale of the offset. For models with
+  # offset, we add the offset to the intercept and average the expected means
+  # of all observations. Nakagawa et al. 2017 (eq. 5.8, 5.9) define lambda as
+  # this mean, E[lambda_ij] = E[y_ij] (#1332)
+  offset_null <- .null_model_offset(model_null, verbose = verbose)
+  if (!is.null(offset_null)) {
+    mu <- mu + offset_null
+  }
+
   # transform expected mean of the null model
   if (is.null(faminfo$family)) {
     mu <- link_inverse(model)(mu)
@@ -698,6 +750,11 @@
       # all other models
       link_inverse(model)(mu)
     )
+  }
+
+  # average over observations for models with offset
+  if (length(mu) > 1L) {
+    mu <- mean(mu)
   }
 
   # ------------------------------------------------------------------
