@@ -93,7 +93,7 @@ test_that("find_terms", {
 })
 
 test_that("n_obs", {
-  expect_null(n_obs(mod_mcmcglmm))
+  expect_identical(n_obs(mod_mcmcglmm), nrow(PlodiaPO))
 })
 
 test_that("linkfun", {

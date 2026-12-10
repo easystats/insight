@@ -162,6 +162,12 @@ n_obs.censReg <- n_obs.default
 
 
 #' @export
+n_obs.MCMCglmm <- function(x, ...) {
+  .safe(as.integer(nrow(x$X) / x$Residual$nrt))
+}
+
+
+#' @export
 n_obs.nestedLogit <- function(x, disaggregate = FALSE, ...) {
   lapply(x$models, n_obs)
 }

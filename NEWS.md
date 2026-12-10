@@ -15,6 +15,10 @@
 
 ## Changes
 
+* `n_obs()` now returns the number of observations for *MCMCglmm* models.
+  Before, the result depended on whether package *MuMIn* was loaded, which
+  registers its own `nobs()` method for these models.
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 
