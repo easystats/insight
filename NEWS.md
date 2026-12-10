@@ -34,8 +34,8 @@
 * `get_predicted()` for *glmmTMB* models with truncated families (for example
   `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
   intervals from the standard errors of `predict(type = "response")`. Before,
-  the intervals came from simulations that used the untruncated mean, so they
-  were too wide for models with a zero-inflation component. Models without a
+  the intervals came from simulations that used the mean without truncation,
+  so they were too wide for models with a zero-inflation component. Models without a
   zero-inflation component returned no interval (#681).
 
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
