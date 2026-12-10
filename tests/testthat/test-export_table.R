@@ -1919,3 +1919,13 @@ test_that("export_table, tinytable notes for data frames", {
   d <- tt_table(c("a1", "a2"), footer = list(c("Line 1", "yellow"), c("\nLine 2", "red")))
   expect_identical(tt_parts(export_table(d, format = "tt"))$notes, "Line 1\nLine 2")
 })
+
+test_that("export_table, width is used together with align", {
+  d <- data.frame(x = c(1, 2), y = c(100, 200), z = c(10.5, 3.2))
+  out1 <- capture.output(print(export_table(d, width = 8)))
+  out2 <- capture.output(print(export_table(d, width = 8, align = "lcr")))
+  expect_identical(nchar(out1), nchar(out2))
+  expect_identical(nchar(out2[1]), 30L)
+  out3 <- capture.output(print(export_table(d, align = "lcr")))
+  expect_lt(nchar(out3[1]), 30L)
+})

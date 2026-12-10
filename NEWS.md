@@ -15,6 +15,9 @@
 
 ## Changes
 
+* `get_datagrid()` supports variables of class `Date` in `by`. Before, it failed
+  with "`x` must be a statistical model".
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -38,6 +41,16 @@
   not known, the name still shows `"CI"`.
 
 ## Bug fixes
+
+* `get_datagrid()` gives an error that names the variable for numeric variables
+  in `by` that contain only missing values. Before, the error was "missing
+  value where TRUE/FALSE needed".
+
+* `get_datagrid()` no longer fails for numeric variables that contain whole
+  numbers and missing values.
+
+* `export_table()` uses the minimum column width in `width` also when `align`
+  is specified. Before, `width` was ignored in this case.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
