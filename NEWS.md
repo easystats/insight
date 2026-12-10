@@ -15,6 +15,14 @@
 
 ## Changes
 
+* `get_predicted()` for `glmmTMB` models with gaussian family and identity link
+  now supports `predict = "prediction"` and returns prediction intervals. The
+  standard error is sqrt(se_fit^2 + sigma^2), where se_fit comes from the
+  fixed-effects covariance matrix, as for `lme4` models, and sigma is the
+  residual standard deviation of each row (it varies with `dispformula`). Other
+  families still warn and return confidence intervals
+  (easystats/modelbased#137).
+
 * `get_parameters()` now extracts coefficients from individual **fable** model
   fits (`mdl_ts`).
 
