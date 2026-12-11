@@ -113,6 +113,12 @@ test_that("get_predicted, rma", {
   expect_equal(out$Predicted, as.vector(ref$pred), tolerance = 1e-6)
   expect_equal(out$CI_low, as.vector(ref$ci.lb), tolerance = 1e-6)
 
+  mp <- metafor::rma(yi, vi, mods = ~poly(ablat, 2), data = dat)
+  newmods <- stats::predict(stats::poly(dat$ablat, 2), newdata = nd$ablat)
+  ref <- stats::predict(mp, newmods = unname(newmods))
+  out <- as.data.frame(get_predicted(mp, data = nd))
+  expect_equal(out$Predicted, as.vector(ref$pred), tolerance = 1e-6)
+
   out <- as.data.frame(get_predicted(ms, data = nd, predict = "prediction"))
   ref <- stats::predict(ms, newmods = nd$ablat, newscale = nd$year)
   expect_equal(out$Predicted, as.vector(ref$pred), tolerance = 1e-6)

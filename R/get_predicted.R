@@ -1394,8 +1394,9 @@ get_predicted.phylolm <- function(
   if (is.null(orig)) {
     orig <- get_data(x, verbose = FALSE)
   }
-  tt <- stats::terms(f)
-  mf_orig <- stats::model.frame(tt, data = orig, na.action = stats::na.pass)
+  mf_orig <- stats::model.frame(f, data = orig, na.action = stats::na.pass)
+  # Keep fitted terms for transformations such as poly() and splines.
+  tt <- stats::terms(mf_orig)
   xlev <- stats::.getXlevels(tt, mf_orig)
   mf_new <- stats::model.frame(
     tt,
