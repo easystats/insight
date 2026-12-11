@@ -92,6 +92,16 @@
 #' - **Zero-inflation models:** The expected variance of a zero-inflated model
 #'   is computed according to _Zuur et al. 2012, p277_.
 #'
+#' @section Models with offset:
+#' The fixed effects variance does not include the offset. For some families,
+#' the distribution-specific variance depends on the expected mean of the null
+#' model, e.g. for Poisson, negative binomial or beta models, or for binomial
+#' models with `approximation = "observation_level"`. For models with offset,
+#' this mean is the average of the expected means of all observations, which
+#' include their offsets (see _Nakagawa et al. 2017_, eq. 5.8 and 5.9). Thus,
+#' the variance components do not change when the offset is rescaled, e.g.
+#' from `log(exposure)` to `log(exposure * 1000)`.
+#'
 #' @section Variance for the additive overdispersion term:
 #' The variance for the additive overdispersion term,
 #' \ifelse{html}{\out{&sigma;<sup>2</sup><sub><em>e</em></sub>}}{\eqn{\sigma^2_e}},

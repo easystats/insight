@@ -446,6 +446,73 @@ test_that("distribution variance for betabinomial uses the model's link", {
   )
 })
 
+test_that("distribution variance does not depend on the scale of the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1332)
+  d <- data.frame(g = factor(rep(1:30, each = 10)), x = rnorm(300))
+  d$expo <- exp(rnorm(300, 0, 0.7))
+  re <- rnorm(30, 0, 0.5)[d$g]
+  d$y <- rpois(300, d$expo * exp(0.5 + 0.4 * d$x + re))
+  d$y_bin <- rbinom(300, 1, 1 - exp(-d$expo * exp(-1.5 + 0.4 * d$x + re)))
+
+  # lambda is the mean of the expected counts of all observations, which
+  # include the offset (Nakagawa et al. 2017, eq. 5.8 and 5.9)
+  m0 <- glmmTMB::glmmTMB(
+    y ~ 1 + (1 | g) + offset(log(expo)),
+    family = poisson,
+    data = d
+  )
+  lambda <- mean(d$expo) *
+    exp(unname(glmmTMB::fixef(m0)$cond) + 0.5 * glmmTMB::VarCorr(m0)$cond$g[1])
+
+  m1 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g) + offset(log(expo)),
+    family = poisson,
+    data = d
+  )
+  m2 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = poisson,
+    data = d
+  )
+  m3 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    offset = log(expo / 1000),
+    family = poisson,
+    data = d
+  )
+  m4 <- lme4::glmer(
+    y ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = poisson,
+    data = d
+  )
+  for (m in list(m1, m2, m3, m4)) {
+    expect_equal(
+      get_variance_distribution(m),
+      log1p(1 / lambda),
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
+
+  # binomial models, observation level approximation
+  b1 <- glmmTMB::glmmTMB(
+    y_bin ~ x + (1 | g) + offset(log(expo)),
+    family = binomial(link = "cloglog"),
+    data = d
+  )
+  b2 <- glmmTMB::glmmTMB(
+    y_bin ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = binomial(link = "cloglog"),
+    data = d
+  )
+  expect_equal(
+    get_variance_distribution(b1, approximation = "observation_level"),
+    get_variance_distribution(b2, approximation = "observation_level"),
+    tolerance = 1e-4
+  )
+})
+
 test_that("get_variance errors when performance is not installed, #928", {
   real_check <- check_if_installed
   # pretend that "performance" is not installed
