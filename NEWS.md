@@ -50,6 +50,13 @@
 
 ## Changes
 
+* `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
+  use the `predict()` methods of the packages, because `get_modelmatrix()`
+  cannot rebuild the transformed model matrix from new data. Confidence
+  intervals are not available. `get_predicted()` no longer fails for `wbm`
+  models without `data` and no longer warns about standard errors for `plm`
+  models (#614).
+
 * The package license changed from GPL-3 to MIT (#368).
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
