@@ -609,6 +609,12 @@ n_obs.averaging <- function(x, ...) {
 
 
 #' @export
+n_obs.earth <- function(x, ...) {
+  NROW(x$fitted.values)
+}
+
+
+#' @export
 n_obs.fixest <- function(x, ...) {
   x$nobs
 }
