@@ -232,6 +232,7 @@ Suggests:
     tsibble,
     tune,
     tweedie,
+    unmarked,
     VGAM,
     WeightIt,
     withr,
