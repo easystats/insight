@@ -50,6 +50,10 @@
 
 ## Changes
 
+* `standardize_column_order()` has a method for `compare_performance` objects
+  from package *performance*. It places information criteria weights and Bayes
+  factors next to their criterion (easystats/performance#502).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence

@@ -132,3 +132,26 @@ test_that("easystats_columns", {
     )
   )
 })
+
+test_that("standardize_column_order() for compare_performance objects", {
+  out <- data.frame(
+    Name = c("m1", "m2"), Model = "lm", R2 = c(0.5, 0.6), AIC = c(10, 12),
+    AICc = c(10.5, 12.5), BIC = c(11, 13), BF = c(1, 2), AIC_wt = c(0.7, 0.3),
+    AICc_wt = c(0.7, 0.3), BIC_wt = c(0.6, 0.4), RMSE = c(1, 2)
+  )
+  class(out) <- c("compare_performance", "data.frame")
+  expect_named(
+    standardize_column_order(out),
+    c(
+      "Name", "Model", "R2", "AIC", "AIC_wt", "AICc", "AICc_wt", "BIC",
+      "BIC_wt", "BF", "RMSE"
+    )
+  )
+  # class is kept, columns without a counterpart are untouched
+  expect_s3_class(standardize_column_order(out), "compare_performance")
+  out$AIC_wt <- NULL
+  expect_named(
+    standardize_column_order(out),
+    c("Name", "Model", "R2", "AIC", "AICc", "AICc_wt", "BIC", "BIC_wt", "BF", "RMSE")
+  )
+})
