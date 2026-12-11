@@ -78,7 +78,7 @@ Description: A tool to provide an easy, intuitive and consistent
     get the underlying data, starting with 'get_'. The package has a
     consistent syntax and works with many different model objects, where
     otherwise functions to access these information are missing.
-License: GPL-3
+License: MIT + file LICENSE
 URL: https://easystats.github.io/insight/
 BugReports: https://github.com/easystats/insight/issues
 Depends:
@@ -122,7 +122,10 @@ Suggests:
     effectsize,
     emmeans,
     epiR,
+    earth,
     estimatr,
+    fable,
+    fabletools,
     fastglm,
     feisr,
     fixest (>= 0.11.2),
@@ -226,6 +229,7 @@ Suggests:
     tinytable (>= 0.13.0),
     TMB,
     truncreg,
+    tsibble,
     tune,
     tweedie,
     VGAM,
