@@ -471,10 +471,32 @@ test_that("get_variance errors when performance is not installed, #928", {
   )
 })
 
-test_that("get_variance() returns NA for the compois family, #1127", {
+test_that("get_variance() for the compois family, #889, #1127", {
   skip_on_cran()
   skip_if_not_installed("glmmTMB")
   skip_if_not_installed("lme4")
+
+  # numerical variance of the mean-parameterized Conway-Maxwell-Poisson
+  # distribution, from the pmf lambda^y / (y!)^nu (Sellers & Shmueli 2010),
+  # with lambda chosen such that E(Y) = mu (Huang 2017)
+  com_var <- function(mu, nu) {
+    y <- 0:400
+    pmf <- function(l) {
+      w <- exp(y * log(l) - nu * lgamma(y + 1))
+      w / sum(w)
+    }
+    l <- uniroot(function(l) sum(y * pmf(l)) - mu, c(1e-3, 6), tol = 1e-12)$root
+    p <- pmf(l)
+    sum(y^2 * p) - sum(y * p)^2
+  }
+  expect_equal(.variance_family_compois(3, 1), 3, tolerance = 1e-6) # Poisson
+  expect_equal(.variance_family_compois(3, 1 / 0.5), com_var(3, 0.5), tolerance = 1e-6)
+  expect_equal(.variance_family_compois(3, 1 / 1.3), com_var(3, 1.3), tolerance = 1e-6)
+  expect_equal(.variance_family_compois(0.8, 1 / 1.5), com_var(0.8, 1.5), tolerance = 1e-6)
+  # values from COMPoissonReg::dcmp(), with lambda solved for the mean
+  expect_equal(.variance_family_compois(3, 1 / 0.5), 4.865854, tolerance = 1e-5)
+  expect_equal(.variance_family_compois(12, 1 / 0.7), 16.82282, tolerance = 1e-5)
+
   set.seed(1)
   d <- data.frame(g = gl(12, 10), x = rnorm(120))
   d$y <- rpois(120, exp(0.5 + 0.3 * d$x + rnorm(12, 0, 0.3)[d$g]))
@@ -483,10 +505,10 @@ test_that("get_variance() returns NA for the compois family, #1127", {
     family = glmmTMB::compois(),
     data = d
   ))
-  expect_warning(v <- get_variance(m), "`compois`", fixed = TRUE)
-  expect_true(is.na(v$var.distribution))
   expect_silent(v <- get_variance(m, verbose = FALSE))
-  expect_true(is.na(v$var.distribution))
+  expect_true(is.finite(v$var.distribution))
+  expect_lt(v$var.distribution, 10)
+  expect_true(is.finite(v$var.residual))
 
   m <- suppressWarnings(glmmTMB::glmmTMB(
     y ~ x + (1 | g),
