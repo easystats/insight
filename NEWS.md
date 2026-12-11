@@ -13,6 +13,11 @@
   `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
   `fastglm_multinom()`.
 
+* Support for models from package *earth*. `model_info()` no longer errors for
+  `earth` models. It returns a Gaussian model, or the GLM family of models fit
+  with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`
+  work for these models (#399).
+
 ## Changes
 
 * The package license changed from GPL-3 to MIT (#368).

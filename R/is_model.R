@@ -79,7 +79,7 @@ is_regression_model <- function(x) {
     "dep.effect", "deltaMethod", "DirichletRegModel", "drc",
 
     # e --------------------
-    "eglm", "elm", "emmGrid", "emm_list", "epi.2by2", "ergm",
+    "eglm", "elm", "earth", "emmGrid", "emm_list", "epi.2by2", "ergm",
     "externVar", "externX", "estimate_means", "estimate_slopes",
     "estimate_contrasts",
 
