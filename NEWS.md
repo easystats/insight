@@ -35,6 +35,11 @@
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
+* `get_predicted()` with `ci` set and a `data` argument that has missing values
+  in the model variables returns `NA` for the standard errors and intervals of
+  these rows. Before, `lm` models recycled the standard error of the first
+  complete row, `glm` models warned, and `merMod` models failed (#315).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 

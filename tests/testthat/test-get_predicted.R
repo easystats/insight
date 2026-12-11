@@ -963,3 +963,26 @@ test_that("get_predicted works with chisq.test", {
     )
   )
 })
+
+test_that("get_predicted() gives NA intervals for rows of data with missing values, #315", {
+  nd <- data.frame(wt = c(2, NA, 3), cyl = c(4, 6, NA))
+  m <- lm(mpg ~ wt + cyl, mtcars)
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  expect_identical(nrow(out), 3L)
+  expect_identical(is.na(out$Predicted), c(FALSE, TRUE, TRUE))
+  expect_identical(is.na(out$SE), c(FALSE, TRUE, TRUE))
+  expect_identical(is.na(out$CI_low), c(FALSE, TRUE, TRUE))
+  ref <- as.data.frame(get_predicted(m, data = nd[1, ], ci = 0.9))
+  expect_equal(out$SE[1], ref$SE, ignore_attr = TRUE)
+
+  g <- glm(vs ~ wt + cyl, mtcars, family = binomial)
+  expect_silent(out <- as.data.frame(get_predicted(g, data = nd, ci = 0.9)))
+  expect_identical(is.na(out$CI_low), c(FALSE, TRUE, TRUE))
+
+  skip_if_not_installed("lme4")
+  gm <- lme4::lmer(mpg ~ wt + (1 | cyl), mtcars)
+  nd2 <- data.frame(wt = c(2, NA, 3), cyl = c(4, 6, 8))
+  out <- as.data.frame(get_predicted(gm, data = nd2, ci = 0.9))
+  expect_identical(nrow(out), 3L)
+  expect_identical(is.na(out$CI_low), c(FALSE, TRUE, FALSE))
+})

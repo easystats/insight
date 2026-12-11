@@ -133,6 +133,21 @@ get_predicted_se <- function(
     se <- sqrt(var_diag)
   }
 
+  # rows of `data` with missing values in the model variables are dropped from
+  # the model matrix. Their standard errors are `NA`, so that the standard
+  # errors have one value per row of `data`, like the predictions.
+  if (
+    is.data.frame(data) &&
+      length(se) == nrow(mm) &&
+      nrow(mm) < nrow(data) &&
+      !is.null(rownames(mm)) &&
+      all(rownames(mm) %in% rownames(data))
+  ) {
+    se_all <- stats::setNames(rep(NA_real_, nrow(data)), rownames(data))
+    se_all[rownames(mm)] <- se
+    se <- se_all
+  }
+
   ## TODO: check if this is correct. Based on the vcov, we have the same SEs
   # for a predictor for each response level, so we simply repeat the SEs for
   # each level. This might not be appropriate and needs to be checked!
