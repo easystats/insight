@@ -212,6 +212,12 @@ get_data <- function(x, ...) {
       } else {
         cc <- stats::complete.cases(dat[, intersect(vars, colnames(dat))])
       }
+      # weights that are not in the data (e.g., a vector in the workspace)
+      # can contain missing values, which remove observations from the model
+      weights_na <- .missing_weights_not_in_data(x, model_call, dat)
+      if (!is.null(weights_na)) {
+        cc <- cc & !weights_na
+      }
 
       # only preserve random effects
       if (effects == "random") {
@@ -286,6 +292,28 @@ get_data <- function(x, ...) {
 
 
 # find data from the environment -----------------------------------
+
+# returns a logical vector for the rows of `dat` where the weights are missing.
+# only used when the weights are not a column in the data, because then they are
+# not part of `complete.cases()`. returns `NULL` if there is nothing to check.
+.missing_weights_not_in_data <- function(x, model_call, dat) {
+  weights_call <- model_call[["weights"]]
+  weights_vars <- find_weights(x)
+  if (is.null(weights_call) || !length(weights_vars) || all(weights_vars %in% colnames(dat))) {
+    return(NULL)
+  }
+  env <- .safe(environment(stats::formula(x)))
+  if (is.null(env)) {
+    env <- parent.frame()
+  }
+  w <- .safe(eval(weights_call, dat, env))
+  # if the data were subset, the length does not match
+  if (is.null(w) || !is.atomic(w) || length(w) != nrow(dat)) {
+    return(NULL)
+  }
+  is.na(w)
+}
+
 
 # return data from a data frame that is in the environment,
 # and subset the data, if necessary
