@@ -89,7 +89,7 @@ supported_models <- function() {
     "joint",
 
     # l ----------------------------
-    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "lmerMod",
+    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "lmerMod", "mdl_ts",
     "lmerModLmerTest", "lmodel2", "logitmfx", "logitor", "logistf", "logitr",
     "LORgee", "lqm", "lqmm", "lrm", "lcmm",
 

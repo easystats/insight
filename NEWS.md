@@ -2,6 +2,12 @@
 
 ## New supported models
 
+* Support for time series models from package *fable* (`mdl_ts`, fitted with
+  `fabletools::model()`). `model_info()`, `find_formula()`, `find_response()`,
+  `find_predictors()`, `find_parameters()`, `get_data()`, `n_obs()`,
+  `link_function()` and `link_inverse()` work for these models. Before,
+  `find_parameters()` returned the column names of the coefficient table (#717).
+
 * Support for models from package *bartisan*. These forests have no
   coefficients, so they are supported as Bayesian models: `get_predicted()`
   summarizes their posterior draws, and `model_info()`, `find_formula()`, and
