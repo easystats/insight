@@ -79,7 +79,7 @@ is_regression_model <- function(x) {
     "dep.effect", "deltaMethod", "DirichletRegModel", "drc",
 
     # e --------------------
-    "eglm", "elm", "emmGrid", "emm_list", "epi.2by2", "ergm",
+    "eglm", "elm", "earth", "emmGrid", "emm_list", "epi.2by2", "ergm",
     "externVar", "externX", "estimate_means", "estimate_slopes",
     "estimate_contrasts",
 
@@ -112,7 +112,7 @@ is_regression_model <- function(x) {
     "kmeans",
 
     # l --------------------
-    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob",
+    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "mdl_ts",
     "loggammacenslmrob", "logistf", "LogitBoost", "loo",
     "LORgee", "lmodel2", "lmerMod", "lmerModLmerTest",
     "logitmfx", "logitor", "logitr", "lqm", "lqmm", "lrm",
@@ -123,7 +123,7 @@ is_regression_model <- function(x) {
     "mclogit", "mcp1", "mcp2", "mmclogit", "mcmc", "mcmc.list",
     "MCMCglmm", "mediate", "merMod", "merModList", "meta_bma",
     "meta_fixed", "meta_random", "meta_ordered", "metaplus",
-    "mhurdle", "mipo", "mira", "mixed", "mixor", "MixMod", "mjoint",
+    "mhurdle", "MP", "AGGTEobj", "mipo", "mira", "mixed", "mixor", "MixMod", "mjoint",
     "mle", "mle2", "mlergm", "mlm", "mlma", "mlogit", "model_fit",
     "multinom", "mvmeta", "mvord", "mvr", "marginaleffects",
     "marginaleffects.summary", "mblogit", "mclogit", "mmrm", "mmrm_fit",
@@ -161,6 +161,9 @@ is_regression_model <- function(x) {
     # t --------------------
     "t1way", "t2way", "t3way", "test_mediation", "tobit", "trendPMCMR",
     "trimcibt", "truncreg",
+
+    # u --------------------
+    "unmarkedFit",
 
     # v --------------------
     "varest", "vgam", "vglm",
