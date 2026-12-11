@@ -36,8 +36,8 @@
 #'   `"(weights)"` variable for weights).
 #' @param keep_na Logical, if `TRUE`, rows with missing values in the model
 #'   variables are kept. The returned data then has one row per row of the
-#'   data in the environment, like `get_residuals()` and `get_predicted()` for
-#'   models fit with `na.action = na.exclude`. The default, `FALSE`, returns
+#'   data in the environment, like `get_residuals()` for models fit with
+#'   `na.action = na.exclude`. The default, `FALSE`, returns
 #'   only the complete cases that were used to fit the model. Currently,
 #'   `keep_na = TRUE` applies to `source = "environment"` and to models that
 #'   use the default method. Other methods and `source = "frame"` ignore it.
@@ -366,6 +366,30 @@ get_data <- function(x, ...) {
 
 
 # default method ------------------------------------------------------
+
+#' @rdname get_data
+#' @export
+get_data.segmented <- function(x, source = "environment", verbose = TRUE, ...) {
+  # `segmented()` adds helper terms (difference and gradient terms) to the
+  # model frame, which are no variables of the original data
+  helper_terms <- unlist(x$nameUV[c("U", "V")], use.names = FALSE)
+  model_data <- NULL
+  if (source == "environment" && !is.null(x$orig.call$data)) {
+    # the call of the segmented model refers to the original model, so we
+    # take the data from the call of the original model
+    model_data <- .safe(eval(x$orig.call$data, environment(stats::formula(x))))
+    if (!is.null(model_data)) {
+      vars <- all.vars(find_formula(x, verbose = FALSE)$conditional)
+      model_data <- .safe(model_data[, intersect(colnames(model_data), vars), drop = FALSE])
+    }
+  }
+  if (is.null(model_data)) {
+    model_data <- as.data.frame(x$model, stringsAsFactors = FALSE)
+    model_data <- model_data[, setdiff(colnames(model_data), helper_terms), drop = FALSE]
+  }
+  .prepare_get_data(x, stats::na.omit(model_data), verbose = verbose)
+}
+
 
 #' @rdname get_data
 #' @export
