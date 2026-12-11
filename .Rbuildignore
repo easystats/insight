@@ -25,3 +25,8 @@
 ^[.]?air[.]toml$
 ^\.vscode$
 ^LICENSE\.md$
+^vignettes/d.
+^vignettes/e.
+^vignettes/f.
+^vignettes/i.
+^vignettes/n.
