@@ -13,6 +13,12 @@
   `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
   `fastglm_multinom()`.
 
+* Support for models from package *segmented*. `find_formula()`,
+  `find_predictors()` and `get_data()` no longer return the helper terms
+  that `segmented()` adds to the model (such as `U1.x` and `psi1.x`), and
+  `find_statistic()` returns the statistic of the underlying `lm` or `glm`
+  (#460).
+
 ## Changes
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.

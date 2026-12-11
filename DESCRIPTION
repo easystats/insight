@@ -212,6 +212,7 @@ Suggests:
     RWiener,
     sandwich,
     sdmTMB,
+    segmented,
     sampleSelection,
     serp,
     speedglm,

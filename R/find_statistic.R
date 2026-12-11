@@ -192,7 +192,7 @@ find_statistic.default <- function(x, ...) {
       "fastglm", "fastglmFit", "fastglm_stream",
       "gam", "glm", "Glm", "glmc", "glmerMod", "glmRob", "glmrob", "glm_weightit",
       "pseudoglm",
-      "scam",
+      "scam", "segmented",
       "speedglm"
     )
 
