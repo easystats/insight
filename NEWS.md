@@ -107,11 +107,12 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
-* `get_variance()` returns `NA` with a warning for the distribution-specific
-  variance of `glmmTMB` models with `compois()` family. The variance of this
-  distribution has no closed form. Before, the returned value was not an
-  estimate of this variance, which gave wrong values for R2 and ICC in the
-  *performance* package (#1127).
+* `get_variance()` computes the distribution-specific variance of `glmmTMB`
+  models with `compois()` family numerically from the mean-parameterized
+  Conway-Maxwell-Poisson distribution (Huang 2017). The variance has no closed
+  form. Before, the returned value was not an estimate of this variance, which
+  gave wrong values for R2 and ICC in the *performance* package (#1127, #889).
+  For `truncated_compois()`, `get_variance()` returns `NA` with a warning.
 
 * `get_data()` for `htest` objects returned `NULL` if a variable name in the
   test's data name contained "and" or "by", such as `brand` or `standby`. The
