@@ -601,7 +601,7 @@
 # residual variance, pi^2/3, but the variance based on the distribution
 # of the response
 .obs_level_variance <- function(model_null, revar_null) {
-  fe_null <- .safe(as.numeric(.collapse_cond(lme4::fixef(model_null))))
+  fe_null <- .safe(as.numeric(.collapse_cond(.fixef_cond(model_null))))
   .safe(as.numeric(stats::plogis(
     fe_null -
       0.5 * sum(revar_null) * tanh(fe_null * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
@@ -654,7 +654,7 @@
       check_if_installed("cplm")
       null_fixef <- unname(cplm::fixef(model_null))
     } else {
-      null_fixef <- unname(.collapse_cond(lme4::fixef(model_null)))
+      null_fixef <- unname(.collapse_cond(.fixef_cond(model_null)))
     }
     # brmsfit also returns SE and CI, so we just need the first value
     if (inherits(model_null, "brmsfit")) {
@@ -1346,4 +1346,13 @@
 
 .to_numeric <- function(x) {
   tryCatch(as.numeric(as.character(x)), error = function(e) x, warning = function(w) x)
+}
+
+
+.fixef_cond <- function(model) {
+  if (inherits(model, "HLfit")) {
+    spaMM::fixef(model)
+  } else {
+    lme4::fixef(model)
+  }
 }

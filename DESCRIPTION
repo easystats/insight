@@ -214,6 +214,7 @@ Suggests:
     sdmTMB,
     sampleSelection,
     serp,
+    spaMM,
     speedglm,
     splines,
     statmod,
