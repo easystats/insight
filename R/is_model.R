@@ -112,7 +112,7 @@ is_regression_model <- function(x) {
     "kmeans",
 
     # l --------------------
-    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob",
+    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "mdl_ts",
     "loggammacenslmrob", "logistf", "LogitBoost", "loo",
     "LORgee", "lmodel2", "lmerMod", "lmerModLmerTest",
     "logitmfx", "logitor", "logitr", "lqm", "lqmm", "lrm",
