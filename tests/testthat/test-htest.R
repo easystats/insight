@@ -313,3 +313,32 @@ test_that("model_info.BSDA-test", {
   expect_true(model_info(m)$is_ztest)
   expect_identical(model_info(m)$family, "gaussian")
 })
+
+# variable names that contain "and" or "by" ---------------
+
+test_that("get_data.htest, variable names that contain 'and' or 'by'", {
+  # get_data() evaluates the data name in the global environment
+  vars <- list(
+    standby = c(1.83, 0.5, 1.62, 2.48, 1.68, 1.88, 1.55, 3.06, 1.3),
+    brand = c(0.878, 0.647, 0.598, 2.05, 1.06, 1.29, 1.06, 3.14, 1.29),
+    brand_table = table(mtcars$am, mtcars$vs)
+  )
+  vars$sample1 <- vars$standby
+  vars$sample2 <- vars$brand
+  list2env(vars, envir = globalenv())
+  on.exit(rm(list = names(vars), envir = globalenv()))
+
+  out <- get_data(t.test(standby, brand))
+  expect_false(is.null(out))
+  expect_equal(out, get_data(t.test(sample1, sample2)), ignore_attr = TRUE)
+  expect_equal(
+    get_data(wilcox.test(standby, brand, paired = TRUE, exact = FALSE)),
+    get_data(wilcox.test(sample1, sample2, paired = TRUE, exact = FALSE)),
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    get_data(chisq.test(brand_table)),
+    brand_table,
+    ignore_attr = TRUE
+  )
+})
