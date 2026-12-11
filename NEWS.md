@@ -23,6 +23,10 @@
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
 
+* The documentation of `get_predicted()` now describes which sources of
+  uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
+  include more of them with `iterations` (#677).
+
 * `null_model()` for `DirichletRegModel` models from package *DirichletReg*
   returns a model with intercept-only means for all components. The default
   method replaced only the first formula part, so the null model of the common
