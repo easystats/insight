@@ -109,8 +109,8 @@
 ## Bug fixes
 
 * `get_predicted()` with `ci` and a `data` argument that contains missing values
-  no longer errors. The rows with missing values get `NA` for the prediction, the
-  standard error, and the interval, like in `predict()`.
+  keeps those rows and returns `NA` for their predictions, standard errors, and
+  intervals. This includes mixed models fitted with *lme4*.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 

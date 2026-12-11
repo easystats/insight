@@ -169,6 +169,10 @@ get_predicted_se <- function(
     } # fake response
     # else, model.matrix below fails, e.g. for log-terms
     attr(data, "terms") <- NULL
+    if (inherits(x, "merMod") && is.data.frame(data)) {
+      # Match predict.merMod(), which retains rows with missing values.
+      attr(data, "na.action") <- stats::na.pass
+    }
 
     # In these models we need to drop offset from model_terms. To do this, we
     # must construct the mm by calling `get_modelmatrix` on modified model
