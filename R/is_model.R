@@ -151,7 +151,7 @@ is_regression_model <- function(x) {
     "rma.uni", "rms", "robmixglm", "robtab", "rq", "rqs", "rqss",
 
     # s --------------------
-    "unmarkedFit",
+    "SaemixObject",
     "Sarlm", "scam", "selection", "sem", "SemiParBIV", "serp", "slm", "speedlm",
     "speedglm", "splmm", "spml", "stanmvreg", "stanreg", "stpm2", "summary.lm",
     "survfit", "survreg", "survPresmooth", "svychisq", "svyglm", "svy_vglm",
@@ -161,6 +161,9 @@ is_regression_model <- function(x) {
     # t --------------------
     "t1way", "t2way", "t3way", "test_mediation", "tobit", "trendPMCMR",
     "trimcibt", "truncreg",
+
+    # u --------------------
+    "unmarkedFit",
 
     # v --------------------
     "varest", "vgam", "vglm",

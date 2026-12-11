@@ -116,7 +116,7 @@ supported_models <- function() {
     "robtab", "RM", "rma", "rma.uni", "robmixglm", "rq", "rqs", "rqss", "rvar",
 
     # s ----------------------------
-    "unmarkedFit",
+    "SaemixObject",
     "Sarlm", "scam", "selection", "sem", "semLm", "semLme", "SemiParBIV", "serp",
     "slm", "speedlm", "speedglm", "stanfit", "stanmvreg", "stanreg", "summary.lm",
     "survfit", "survreg", "svy_vglm", "svychisq", "svyglm", "svyolr", "svy2lme",
@@ -124,6 +124,9 @@ supported_models <- function() {
 
     # t ----------------------------
     "t1way", "tobit", "trimcibt", "truncreg",
+
+    # u ----------------------------
+    "unmarkedFit",
 
     # v ----------------------------
     "vgam", "vglm",

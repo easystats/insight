@@ -1,7 +1,7 @@
 Type: Package
 Package: insight
 Title: Easy Access to Model Information for Various Model Objects
-Version: 1.7.0.25
+Version: 1.7.0.26
 Authors@R:
     c(person(given = "Daniel",
              family = "Lüdecke",
@@ -214,6 +214,7 @@ Suggests:
     rstpm2,
     rstudioapi,
     RWiener,
+    saemix,
     sandwich,
     sdmTMB,
     sampleSelection,

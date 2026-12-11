@@ -2,6 +2,11 @@
 
 ## New supported models
 
+* Support for models from package *saemix* (`SaemixObject`). `model_info()`,
+  `find_formula()`, `find_parameters()`, `get_parameters()`, `get_data()`,
+  `n_obs()`, `link_function()` and `link_inverse()` work for these nonlinear
+  mixed models (#720).
+
 * Support for models from package *unmarked* (`unmarkedFit`, e.g. `occu()` and
   `pcount()`). `model_info()`, `find_formula()`, `find_predictors()`,
   `find_parameters()`, `get_parameters()`, `get_varcov()`, `get_data()`,
