@@ -3,7 +3,7 @@
 #'
 #' @description
 #' The `get_predicted()` function is a robust, flexible and user-friendly
-#' alternative to base R [predict()] function. Additional features and
+#' alternative to base R [stats::predict()] function. Additional features and
 #' advantages include availability of uncertainty intervals (CI), bootstrapping,
 #' a more intuitive API and the support of more models than base R's `predict()`
 #' function. However, although the interface are simplified, it is still very
@@ -143,6 +143,49 @@
 #'   intervals are somewhat useless (for instance, for a binomial (Bernoulli)
 #'   model for which the dependent variable is a vector of 1s and 0s, the
 #'   prediction interval is... `[0, 1]`).
+#'
+#' @section Uncertainty in mixed models:
+#' For mixed models, the intervals returned by `get_predicted(ci = ...)` do not
+#' include all sources of uncertainty.
+#'
+#' - **`merMod` models** (**lme4**): The standard errors are
+#'   `sqrt(diag(X V X'))`, where `V` is the variance-covariance matrix of the
+#'   fixed effects. The uncertainty of the random-effect estimates and of the
+#'   variance components is not included. For given values of the predictors,
+#'   the intervals have the same width in all groups, whatever the value of
+#'   `include_random`. With `include_random = TRUE`, only the predictions (and
+#'   hence the center of the interval) are conditional on the estimated random
+#'   effects. Prediction intervals (`predict = "prediction"`) add the residual
+#'   variance, but not the variances of the random effects. They are therefore
+#'   also of the same width in all groups.
+#' - **`glmmTMB` models**: The standard errors come from
+#'   `predict(se.fit = TRUE)` of **glmmTMB**, with one exception. For
+#'   population-level predictions on the link scale (`include_random = FALSE`)
+#'   of models fitted with `REML = TRUE`, they are `sqrt(diag(X V X'))`, as for
+#'   `merMod` models. The reason is that `predict(se.fit = TRUE)` returns
+#'   smaller values than the variance-covariance matrix of the fixed effects
+#'   for REML fits (glmmTMB issues #983 and #1143). With
+#'   `include_random = FALSE`, the standard errors are the same in all groups.
+#'   With `include_random = TRUE`, the width of the intervals varies between
+#'   groups. Prediction intervals (`predict = "prediction"`) are available for
+#'   models with gaussian family, identity link, and no zero-inflation. They
+#'   add the residual variance, which varies by row if the model has a
+#'   `dispformula`. Other models return confidence intervals. Currently, the
+#'   `iterations` argument changes the predictions of `glmmTMB` models, but not
+#'   the standard errors or the intervals, which remain Wald intervals.
+#'
+#' To include more sources of uncertainty, use the `iterations` argument with
+#' `merMod` models. The intervals are then based on parametric bootstrapping
+#' with [lme4::bootMer()] (`use.u = TRUE`). The model is refitted to responses
+#' that are simulated conditional on the estimated random effects. The refits
+#' vary the fixed effects, the variance components, and the random-effect
+#' estimates, and these variations enter the intervals. New groups are not
+#' simulated. With `include_random = FALSE`, the bootstrapped intervals are
+#' again of the same width in all groups. For models that are not of class
+#' `merMod`, `iterations` resamples the rows of the data without regard to the
+#' grouping structure.
+#' Bayesian mixed models provide posterior intervals that include the
+#' uncertainty of the random effects.
 #'
 #' @section Link scale vs. Response scale:
 #' When users set the `predict` argument to `"expectation"`, the predictions are
@@ -295,7 +338,11 @@ get_predicted.default <- function(
     if (is.null(new_data)) {
       new_data <- list(...)$newdata
     }
-    if (!is.null(new_data) && !is.null(predictions) && !.is_model_data(x, new_data, predictions)) {
+    if (
+      !is.null(new_data) &&
+        !is.null(predictions) &&
+        !.is_model_data(x, new_data, predictions)
+    ) {
       predictions <- NULL
     }
   }
@@ -440,7 +487,11 @@ get_predicted.lm <- function(
   )
 
   # 4. step: final preparation
-  predictions <- .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
+  predictions <- .get_predicted_out(
+    out$predictions,
+    my_args = my_args,
+    ci_data = out$ci_data
+  )
   if (inherits(x, "mlm") && is.data.frame(predictions) && !is.null(out$ci_data)) {
     attr(predictions, "ci_data") <- out$ci_data
   }
@@ -1183,7 +1234,11 @@ get_predicted.phylolm <- function(
 # (`predictions`) are then taken to belong to the rows of `data`.
 .is_model_data <- function(x, data, predictions) {
   model_data <- .safe(get_data(x, verbose = FALSE))
-  if (is.null(model_data) || NROW(predictions) != nrow(model_data) || nrow(data) != nrow(model_data)) {
+  if (
+    is.null(model_data) ||
+      NROW(predictions) != nrow(model_data) ||
+      nrow(data) != nrow(model_data)
+  ) {
     return(FALSE)
   }
   predictors <- setdiff(colnames(model_data), .safe(find_response(x, combine = FALSE)))
