@@ -280,7 +280,7 @@ and observations are rows) can be accessed via \code{as.data.frame()}.
 }
 \description{
 The \code{get_predicted()} function is a robust, flexible and user-friendly
-alternative to base R \code{\link[=predict]{predict()}} function. Additional features and
+alternative to base R \code{\link[stats:predict]{stats::predict()}} function. Additional features and
 advantages include availability of uncertainty intervals (CI), bootstrapping,
 a more intuitive API and the support of more models than base R's \code{predict()}
 function. However, although the interface are simplified, it is still very

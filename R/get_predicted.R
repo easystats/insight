@@ -3,7 +3,7 @@
 #'
 #' @description
 #' The `get_predicted()` function is a robust, flexible and user-friendly
-#' alternative to base R [predict()] function. Additional features and
+#' alternative to base R [stats::predict()] function. Additional features and
 #' advantages include availability of uncertainty intervals (CI), bootstrapping,
 #' a more intuitive API and the support of more models than base R's `predict()`
 #' function. However, although the interface are simplified, it is still very
@@ -338,7 +338,11 @@ get_predicted.default <- function(
     if (is.null(new_data)) {
       new_data <- list(...)$newdata
     }
-    if (!is.null(new_data) && !is.null(predictions) && !.is_model_data(x, new_data, predictions)) {
+    if (
+      !is.null(new_data) &&
+        !is.null(predictions) &&
+        !.is_model_data(x, new_data, predictions)
+    ) {
       predictions <- NULL
     }
   }
@@ -483,7 +487,11 @@ get_predicted.lm <- function(
   )
 
   # 4. step: final preparation
-  predictions <- .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
+  predictions <- .get_predicted_out(
+    out$predictions,
+    my_args = my_args,
+    ci_data = out$ci_data
+  )
   if (inherits(x, "mlm") && is.data.frame(predictions) && !is.null(out$ci_data)) {
     attr(predictions, "ci_data") <- out$ci_data
   }
@@ -1265,7 +1273,11 @@ get_predicted.phylolm <- function(
 # (`predictions`) are then taken to belong to the rows of `data`.
 .is_model_data <- function(x, data, predictions) {
   model_data <- .safe(get_data(x, verbose = FALSE))
-  if (is.null(model_data) || NROW(predictions) != nrow(model_data) || nrow(data) != nrow(model_data)) {
+  if (
+    is.null(model_data) ||
+      NROW(predictions) != nrow(model_data) ||
+      nrow(data) != nrow(model_data)
+  ) {
     return(FALSE)
   }
   predictors <- setdiff(colnames(model_data), .safe(find_response(x, combine = FALSE)))
