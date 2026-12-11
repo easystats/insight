@@ -2,6 +2,8 @@
 
 ## New supported models
 
+* `citation("insight")` returns an entry for the package in addition to the entry for the JOSS paper (easystats/easystats#319).
+
 * Support for models from package *saemix* (`SaemixObject`). `model_info()`,
   `find_formula()`, `find_parameters()`, `get_parameters()`, `get_data()`,
   `n_obs()`, `link_function()` and `link_inverse()` work for these nonlinear
