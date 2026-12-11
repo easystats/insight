@@ -33,14 +33,34 @@ get_predicted.sdmTMB <- function(
   dot_args[["newdata"]] <- NULL
   dot_args[["type"]] <- NULL
 
+  # random fields and random intercepts are switched off by default. With
+  # `include_random = TRUE`, all of them are included. `re_form` and
+  # `re_form_iid` in `...` take precedence.
+  include_random <- dot_args[["include_random"]]
+  dot_args[["include_random"]] <- NULL
+  re_default <- if (isTRUE(include_random)) NULL else NA
+  re_form <- if ("re_form" %in% names(dot_args)) dot_args[["re_form"]] else re_default
+  re_form_iid <- if ("re_form_iid" %in% names(dot_args)) {
+    dot_args[["re_form_iid"]]
+  } else {
+    re_default
+  }
+  dot_args[["re_form"]] <- NULL
+  dot_args[["re_form_iid"]] <- NULL
+
   # 1. step: predictions
-  predictions <- stats::predict(
-    x,
-    newdata = as.data.frame(my_args$data),
-    se_fit = !is.null(my_args$ci),
-    re_form = NA, # i.e., spatial/spatiotemporal random fields off
-    re_form_iid = NA,
-    ...
+  predictions <- do.call(
+    stats::predict,
+    c(
+      list(
+        x,
+        newdata = as.data.frame(my_args$data),
+        se_fit = !is.null(my_args$ci),
+        re_form = re_form,
+        re_form_iid = re_form_iid
+      ),
+      dot_args
+    )
   )
 
   # copy standard errors and predictions
