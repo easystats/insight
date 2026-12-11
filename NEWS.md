@@ -39,6 +39,10 @@
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
+* The documentation of `get_predicted_ci()` states that `predictions` must be on
+  the link scale, and why its standard errors differ from those of
+  `get_predicted()` for models like *glmmTMB* (#797).
+
 * The vignette on formatting, printing and exporting tables has a section on
   APA-style tables made with `export_table(format = "tt")` (#1184).
 
