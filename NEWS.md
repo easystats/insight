@@ -15,6 +15,10 @@
 
 ## Changes
 
+* Internal: `get_transformation()` selects the transformation functions with a
+  `switch()` look-up instead of a chain of conditionals (#335 in the easystats
+  repository). The returned functions are unchanged.
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
