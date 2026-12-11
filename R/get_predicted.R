@@ -78,6 +78,9 @@
 #'   effects to condition on when predicting (passed to the `re.form` argument).
 #'   If `include_random = TRUE` and `data` is provided, make sure to include
 #'   the random effect variables in `data` as well.
+#'   For *sdmTMB* models, `include_random = TRUE` includes the spatial and
+#'   spatiotemporal random fields and random intercepts (the defaults exclude
+#'   them).
 #' @param include_smooth For General Additive Models (GAMs). If `FALSE`, will
 #'   fix the value of the smooth to its average, so that the predictions are not
 #'   depending on it. (default), `mean()`, or `bayestestR::map_estimate()`.

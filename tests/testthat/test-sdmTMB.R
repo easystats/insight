@@ -241,3 +241,15 @@ test_that("get_statistic", {
     tolerance = 1e-4
   )
 })
+
+test_that("get_predicted() includes random effects with include_random", {
+  d <- pcod_2011[seq_len(100), ]
+  p_default <- get_predicted(m3, data = d)
+  p_fixed <- get_predicted(m3, data = d, include_random = FALSE)
+  p_random <- get_predicted(m3, data = d, include_random = TRUE)
+  expect_equal(as.numeric(p_default), as.numeric(p_fixed), tolerance = 1e-6)
+  expect_length(as.numeric(p_random), 100)
+  expect_false(isTRUE(all.equal(as.numeric(p_random), as.numeric(p_default))))
+  p_reform <- get_predicted(m3, data = d, re_form = NULL, re_form_iid = NULL)
+  expect_equal(as.numeric(p_reform), as.numeric(p_random), tolerance = 1e-6)
+})

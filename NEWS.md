@@ -15,6 +15,12 @@
 
 ## Changes
 
+* `get_predicted()` for models from package *sdmTMB* gains `include_random`.
+  With `include_random = TRUE`, predictions include the spatial and
+  spatiotemporal random fields and random intercepts. The default still
+  excludes them. `re_form` and `re_form_iid` can be passed to `...`
+  (easystats/modelbased#591).
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
