@@ -122,6 +122,7 @@ Suggests:
     effectsize,
     emmeans,
     epiR,
+    earth,
     estimatr,
     fastglm,
     feisr,

@@ -63,7 +63,7 @@ supported_models <- function() {
     "dep.effect", "DirichletRegModel", "draws", "drc",
 
     # e ----------------------------
-    "eglm", "elm", "epi.2by2", "ergm", "emmGrid", "externX", "externVar",
+    "earth", "eglm", "elm", "epi.2by2", "ergm", "emmGrid", "externX", "externVar",
     "estimate_means", "estimate_slopes", "estimate_contrasts",
 
     # f ----------------------------
