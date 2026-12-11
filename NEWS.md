@@ -39,6 +39,9 @@
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
+* The vignette on formatting, printing and exporting tables has a section on
+  APA-style tables made with `export_table(format = "tt")` (#1184).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 
