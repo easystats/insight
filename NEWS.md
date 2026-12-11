@@ -26,6 +26,12 @@
   `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
   `fastglm_multinom()`.
 
+* Support for models from package *did*: `MP` objects from `att_gt()` and
+  `AGGTEobj` objects from `aggte()`. `get_parameters()`, `find_parameters()`,
+  `get_statistic()`, `get_varcov()` (`MP` only), `find_formula()`,
+  `find_predictors()`, `find_response()`, `get_data()` and `model_info()` work
+  for these objects (#870).
+
 * Support for models from package *earth*. `model_info()` no longer errors for
   `earth` models. It returns a Gaussian model, or the GLM family of models fit
   with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`

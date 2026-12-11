@@ -119,6 +119,7 @@ Suggests:
     data.table,
     datawizard (>= 1.2.0),
     dbarts,
+    did,
     effectsize,
     emmeans,
     epiR,
