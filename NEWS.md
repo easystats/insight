@@ -23,6 +23,10 @@
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
 
+* The documentation of `get_predicted()` now describes which sources of
+  uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
+  include more of them with `iterations` (#677).
+
 * `null_model()` for `DirichletRegModel` models from package *DirichletReg*
   returns a model with intercept-only means for all components. The default
   method replaced only the first formula part, so the null model of the common
@@ -38,6 +42,9 @@
 * The documentation of `get_predicted_ci()` states that `predictions` must be on
   the link scale, and why its standard errors differ from those of
   `get_predicted()` for models like *glmmTMB* (#797).
+
+* The vignette on formatting, printing and exporting tables has a section on
+  APA-style tables made with `export_table(format = "tt")` (#1184).
 
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
