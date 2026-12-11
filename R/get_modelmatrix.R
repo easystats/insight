@@ -598,8 +598,13 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
 
 .pad_modelmatrix_unpad <- function(x, data, ...) {
   data <- .pad_modelmatrix(x = x, data = data)
-  # replace columns that only contain NA values with 1 - else, model.matrix() fails
-  for (n in names(data)) {
+  # Keep missing model variables for lm and glm. Auxiliary columns such as
+  # weights can still need a placeholder to build the model matrix.
+  columns <- names(data)
+  if (class(x)[1] %in% c("lm", "glm")) {
+    columns <- setdiff(columns, all.vars(stats::terms(x)))
+  }
+  for (n in columns) {
     if (all(is.na(data[[n]]))) {
       data[[n]] <- 1
     }
