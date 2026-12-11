@@ -100,6 +100,12 @@
 
 ## Bug fixes
 
+* `get_priors()` for multivariate *brms* models returns one prior per parameter.
+  Before, the response was ignored when matching priors to parameters, so each
+  parameter was listed with the priors of all responses and with the prior of
+  the residual correlation. Smooth term parameters no longer receive
+  unrelated priors (bayestestR#409).
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
