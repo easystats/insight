@@ -963,3 +963,29 @@ test_that("get_predicted works with chisq.test", {
     )
   )
 })
+
+
+# metafor: predictions for new data (easystats/modelbased#212) ------------
+test_that("get_predicted() for rma.uni uses `data` as new moderators", {
+  skip_if_not_installed("metafor")
+  skip_if_not_installed("metadat")
+  d <- metafor::escalc(
+    measure = "RR",
+    ai = tpos,
+    bi = tneg,
+    ci = cpos,
+    di = cneg,
+    data = metadat::dat.bcg
+  )
+  m <- metafor::rma(yi, vi, mods = ~ablat, data = d)
+  nd <- data.frame(ablat = c(10, 30, 50))
+  out <- as.data.frame(get_predicted(m, data = nd))
+  ref <- as.data.frame(predict(m, newmods = nd$ablat))
+  expect_identical(nrow(out), 3L)
+  expect_equal(out$Predicted, ref$pred, tolerance = 1e-6)
+  expect_equal(out$CI_low, ref$ci.lb, tolerance = 1e-6)
+  expect_identical(nrow(as.data.frame(get_predicted(m))), nrow(d))
+
+  m0 <- metafor::rma(yi, vi, data = d)
+  expect_identical(nrow(as.data.frame(get_predicted(m0, data = nd))), 3L)
+})

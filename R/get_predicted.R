@@ -762,7 +762,7 @@ get_predicted.rma <- function(
   }
 
   if (predict %in% c("link", "expectation", "prediction")) {
-    if (!is.null(data)) {
+    if (is.null(data)) {
       out <- .safe(stats::predict(x, transf = transf, targs = transf_args))
     } else if (has_scale_model) {
       out <- .safe(stats::predict(
@@ -792,7 +792,7 @@ get_predicted.rma <- function(
       )
     }
   } else if (predict == "blup") {
-    if (!is.null(data)) {
+    if (is.null(data)) {
       check_if_installed("metafor")
       out <- .safe(metafor::blup(x, transf = transf, targs = transf_args))
     } else if (has_scale_model) {
@@ -827,7 +827,8 @@ get_predicted.rma <- function(
   if (!is.null(out)) {
     # Handle single-row output from intercept-only models
     if (nrow(out) == 1) {
-      out <- do.call(rbind, lapply(seq_along(x$slab), function(i) out))
+      n_out <- if (is.null(data)) length(x$slab) else nrow(data)
+      out <- do.call(rbind, lapply(seq_len(n_out), function(i) out))
     }
     out <- .get_predicted_out(out, my_args = list(data = data))
   }
@@ -1359,9 +1360,27 @@ get_predicted.phylolm <- function(
 
 # -------------------------------------------------------------------------
 
-.create_newmods_rma <- function(x, data, ...) {}
+# metafor::predict() requires new moderators as a model matrix without
+# intercept. Intercept-only models need no moderators (NULL).
+.create_newmods_rma <- function(x, data, ...) {
+  if (isTRUE(x$int.only) || is.null(x$formula.mods)) {
+    return(NULL)
+  }
+  .rma_model_matrix(x$formula.mods, data)
+}
 
-.create_newscale_rma <- function(x, data, ...) {}
+.create_newscale_rma <- function(x, data, ...) {
+  if (isTRUE(x$Z.int.only) || is.null(x$formula.scale)) {
+    return(NULL)
+  }
+  .rma_model_matrix(x$formula.scale, data)
+}
+
+.rma_model_matrix <- function(f, data) {
+  tt <- stats::delete.response(stats::terms(f))
+  mm <- stats::model.matrix(tt, data = stats::model.frame(tt, data = data, na.action = stats::na.pass))
+  mm[, attr(mm, "assign") != 0, drop = FALSE]
+}
 
 .get_blup_rma <- function(x, data, ci = NULL, ...) {
   if (is.element(x$test, c("knha", "adhoc", "t"))) {

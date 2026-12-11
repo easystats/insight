@@ -45,6 +45,11 @@
 
 ## Bug fixes
 
+* `get_predicted()` for models from package *metafor* (`rma`) now returns
+  predictions for the rows of `data` (new moderators). Previously it ignored
+  `data` and returned the fitted values of the original studies
+  (easystats/modelbased#212).
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
