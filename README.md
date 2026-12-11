@@ -31,13 +31,12 @@ badge](https://easystats.r-universe.dev/badges/insight)](https://easystats.r-uni
 [![codecov](https://codecov.io/gh/easystats/insight/branch/main/graph/badge.svg)](https://app.codecov.io/gh/easystats/insight)
 
 The *insight* package is available on CRAN, while its latest development
-version is available on R-universe (from *rOpenSci*) or GitHub.
+version is available on R-universe (from *rOpenSci*).
 
 | Type | Source | Command |
 |----|----|----|
 | Release | CRAN | `install.packages("insight")` |
 | Development | r-universe | `install.packages("insight", repos = "https://easystats.r-universe.dev")` |
-| Development | GitHub | `remotes::install_github("easystats/insight")` |
 
 Once you have downloaded the package, you can then load it using:
 
