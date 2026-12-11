@@ -36,6 +36,10 @@
 #'   not apply if a data frame has one column, no rows or row groups
 #'   (`indent_rows`), if the data frames have different column names, or if
 #'   `by`, `row_groups` or `column_groups` is given.
+#'   For `format = "html"`, if the data frames have different `table_subtitle`
+#'   attributes, each subtitle is added to the label of its row group. A data
+#'   frame with a `Component` column keeps its components, prefixed by its
+#'   caption.
 #' @param footer Table footer, as string. For markdown-formatted tables, table
 #'   footers, due to the limitation in markdown rendering, are actually just a
 #'   new text line under the table. If `x` is a list of data frames, `footer`
@@ -322,7 +326,16 @@ export_table <- function(
         footer <- ""
       }
     }
+    # footers of each table become source notes, unless a footer is given
+    tables <- Filter(is.data.frame, compact_list(x))
+    table_notes <- NULL
+    if (identical(format, "html") && is.null(footer) && length(tables) > 1) {
+      table_notes <- .html_list_notes(tables, NULL, line_break = "<br>")
+    }
     x <- .bind_html_tables(x, format)
+    if (!is.null(table_notes) && is.data.frame(x)) {
+      attr(x, "table_footer") <- table_notes
+    }
   }
   align <- .html_list_align(align, list_columns, x)
 
@@ -556,7 +569,15 @@ print.insight_table <- function(x, ...) {
         rbind,
         lapply(x, function(i) {
           attr_name <- .check_caption_attr_name(i)
-          i$Component <- attr(i, attr_name)[1]
+          i_caption <- attr(i, attr_name)[1]
+          if ("Component" %in% colnames(i)) {
+            # keep the components of the table, prefixed by its caption
+            if (!is.null(i_caption) && !is.na(i_caption) && nzchar(i_caption)) {
+              i$Component <- paste(i_caption, i$Component, sep = " - ")
+            }
+          } else {
+            i$Component <- i_caption
+          }
           i
         })
       )
@@ -794,10 +815,35 @@ print.insight_table <- function(x, ...) {
   # footers of each table, then the footer argument
   notes <- .html_list_notes(x, footer, line_break = line_break)
 
+  # subtitles of each table. If they differ, they are added to the labels of
+  # the row groups, and the table has no common subtitle
+  subtitles <- vapply(
+    x,
+    function(i) {
+      value <- as.character(unlist(attributes(i)$table_subtitle))
+      if (length(value) && !is.na(value[1])) value[1] else ""
+    },
+    character(1)
+  )
+  table_subtitles <- is.null(subtitle) &&
+    !identical(format, "tt") &&
+    length(unique(subtitles[nzchar(subtitles)])) > 1
+  if (table_subtitles) {
+    has_subtitle <- nzchar(subtitles)
+    if (no_caption) {
+      group_labels <- rep("", n)
+    }
+    group_labels <- ifelse(
+      has_subtitle & nzchar(group_labels),
+      paste0(group_labels, " (", subtitles, ")"),
+      ifelse(has_subtitle, subtitles, group_labels)
+    )
+  }
+
   # distinct captions become row groups, a single shared caption the title
   add_groups <- FALSE
-  if (!no_caption) {
-    if (length(unique(captions)) > 1) {
+  if (!no_caption || table_subtitles) {
+    if (table_subtitles || length(unique(captions)) > 1) {
       add_groups <- TRUE
     } else if (nzchar(captions[1]) && is.null(main_caption)) {
       main_caption <- captions[1]
@@ -814,6 +860,7 @@ print.insight_table <- function(x, ...) {
     identical(format, "html") &&
       is.null(main_caption) &&
       !no_caption &&
+      !table_subtitles &&
       .has_html_subtitle(x, subtitle)
   ) {
     main_caption <- structure("", class = "insight_empty_title")
@@ -834,6 +881,9 @@ print.insight_table <- function(x, ...) {
   attr(out, "table_caption") <- NULL
   attr(out, "table_title") <- NULL
   attr(out, "table_footer") <- NULL
+  if (table_subtitles) {
+    attr(out, "table_subtitle") <- NULL
+  }
 
   # the HTML format finds the group column itself, tinytable needs it as `by`
   group_by <- NULL

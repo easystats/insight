@@ -35,6 +35,13 @@
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
+* `export_table(format = "html")` for a list of data frames shows the
+  `table_subtitle` of each data frame in the label of its row group, keeps the
+  `Component` column of the data frames, and shows the `table_footer` of every
+  data frame when the data frames have a `Component`, `Effects`, `Group` or
+  `Response` column. Before, only the footer of the first data frame was shown,
+  and the components were replaced by the captions (#631).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 

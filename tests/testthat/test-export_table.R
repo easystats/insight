@@ -1919,3 +1919,28 @@ test_that("export_table, tinytable notes for data frames", {
   d <- tt_table(c("a1", "a2"), footer = list(c("Line 1", "yellow"), c("\nLine 2", "red")))
   expect_identical(tt_parts(export_table(d, format = "tt"))$notes, "Line 1\nLine 2")
 })
+
+
+test_that("export_table, gt, list of tables with own subtitles and footers, #631", {
+  skip_if_not_installed("gt")
+  a <- data.frame(Parameter = c("a", "b"), Estimate = 1:2)
+  b <- data.frame(Parameter = c("a", "c"), Estimate = 3:4)
+  attr(a, "table_caption") <- "Model A"
+  attr(b, "table_caption") <- "Model B"
+  attr(a, "table_subtitle") <- "Sub A"
+  attr(b, "table_subtitle") <- "Sub B"
+  out <- gt::as_raw_html(export_table(list(a, b), format = "html"))
+  expect_match(out, "Model A (Sub A)", fixed = TRUE)
+  expect_match(out, "Model B (Sub B)", fixed = TRUE)
+
+  # tables with a Component column keep the components and all footers
+  a$Component <- c("cond", "zi")
+  b$Component <- c("cond", "zi")
+  attr(a, "table_footer") <- "Footer A"
+  attr(b, "table_footer") <- "Footer B"
+  out <- gt::as_raw_html(export_table(list(a, b), format = "html"))
+  expect_match(out, "Model A - cond", fixed = TRUE)
+  expect_match(out, "Model B - zi", fixed = TRUE)
+  expect_match(out, "Footer A", fixed = TRUE)
+  expect_match(out, "Footer B", fixed = TRUE)
+})
