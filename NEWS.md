@@ -15,6 +15,11 @@
 
 ## Changes
 
+* `format_table()` with `select` now places the columns named in the `idvars`
+  attribute of `x` before the formatted columns, in the same way as
+  `focal_terms`. Packages can use this attribute to mark columns that identify
+  a row, in addition to `Parameter` (see easystats/parameters#1023).
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
