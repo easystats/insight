@@ -79,7 +79,7 @@ is_regression_model <- function(x) {
     "dep.effect", "deltaMethod", "DirichletRegModel", "drc",
 
     # e --------------------
-    "eglm", "elm", "emmGrid", "emm_list", "epi.2by2", "ergm",
+    "eglm", "elm", "earth", "emmGrid", "emm_list", "epi.2by2", "ergm",
     "externVar", "externX", "estimate_means", "estimate_slopes",
     "estimate_contrasts",
 
@@ -112,7 +112,7 @@ is_regression_model <- function(x) {
     "kmeans",
 
     # l --------------------
-    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob",
+    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "mdl_ts",
     "loggammacenslmrob", "logistf", "LogitBoost", "loo",
     "LORgee", "lmodel2", "lmerMod", "lmerModLmerTest",
     "logitmfx", "logitor", "logitr", "lqm", "lqmm", "lrm",
@@ -151,6 +151,7 @@ is_regression_model <- function(x) {
     "rma.uni", "rms", "robmixglm", "robtab", "rq", "rqs", "rqss",
 
     # s --------------------
+    "unmarkedFit",
     "Sarlm", "scam", "selection", "sem", "SemiParBIV", "serp", "slm", "speedlm",
     "speedglm", "splmm", "spml", "stanmvreg", "stanreg", "stpm2", "summary.lm",
     "survfit", "survreg", "survPresmooth", "svychisq", "svyglm", "svy_vglm",

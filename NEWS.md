@@ -2,6 +2,19 @@
 
 ## New supported models
 
+* Support for models from package *unmarked* (`unmarkedFit`, e.g. `occu()` and
+  `pcount()`). `model_info()`, `find_formula()`, `find_predictors()`,
+  `find_parameters()`, `get_parameters()`, `get_varcov()`, `get_data()`,
+  `n_obs()`, `link_function()` and `link_inverse()` work for these models. The
+  state submodel is the `conditional` component, the detection submodel the
+  `detection` component (#187).
+
+* Support for time series models from package *fable* (`mdl_ts`, fitted with
+  `fabletools::model()`). `model_info()`, `find_formula()`, `find_response()`,
+  `find_predictors()`, `find_parameters()`, `get_data()`, `n_obs()`,
+  `link_function()` and `link_inverse()` work for these models. Before,
+  `find_parameters()` returned the column names of the coefficient table (#717).
+
 * Support for models from package *bartisan*. These forests have no
   coefficients, so they are supported as Bayesian models: `get_predicted()`
   summarizes their posterior draws, and `model_info()`, `find_formula()`, and
@@ -19,7 +32,14 @@
   `find_predictors()`, `find_response()`, `get_data()` and `model_info()` work
   for these objects (#870).
 
+* Support for models from package *earth*. `model_info()` no longer errors for
+  `earth` models. It returns a Gaussian model, or the GLM family of models fit
+  with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`
+  work for these models (#399).
+
 ## Changes
+
+* The package license changed from GPL-3 to MIT (#368).
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
@@ -28,6 +48,10 @@
   including models with multivariate or categorical responses. Before, the
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
+
+* The documentation of `get_predicted()` now describes which sources of
+  uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
+  include more of them with `iterations` (#677).
 
 * `null_model()` for `DirichletRegModel` models from package *DirichletReg*
   returns a model with intercept-only means for all components. The default
@@ -40,6 +64,13 @@
 
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
+
+* The documentation of `get_predicted_ci()` states that `predictions` must be on
+  the link scale, and why its standard errors differ from those of
+  `get_predicted()` for models like *glmmTMB* (#797).
+
+* The vignette on formatting, printing and exporting tables has a section on
+  APA-style tables made with `export_table(format = "tt")` (#1184).
 
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).

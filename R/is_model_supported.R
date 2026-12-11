@@ -63,7 +63,7 @@ supported_models <- function() {
     "dep.effect", "DirichletRegModel", "draws", "drc",
 
     # e ----------------------------
-    "eglm", "elm", "epi.2by2", "ergm", "emmGrid", "externX", "externVar",
+    "earth", "eglm", "elm", "epi.2by2", "ergm", "emmGrid", "externX", "externVar",
     "estimate_means", "estimate_slopes", "estimate_contrasts",
 
     # f ----------------------------
@@ -89,7 +89,7 @@ supported_models <- function() {
     "joint",
 
     # l ----------------------------
-    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "lmerMod",
+    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "lmerMod", "mdl_ts",
     "lmerModLmerTest", "lmodel2", "logitmfx", "logitor", "logistf", "logitr",
     "LORgee", "lqm", "lqmm", "lrm", "lcmm",
 
@@ -116,6 +116,7 @@ supported_models <- function() {
     "robtab", "RM", "rma", "rma.uni", "robmixglm", "rq", "rqs", "rqss", "rvar",
 
     # s ----------------------------
+    "unmarkedFit",
     "Sarlm", "scam", "selection", "sem", "semLm", "semLme", "SemiParBIV", "serp",
     "slm", "speedlm", "speedglm", "stanfit", "stanmvreg", "stanreg", "summary.lm",
     "survfit", "survreg", "svy_vglm", "svychisq", "svyglm", "svyolr", "svy2lme",
