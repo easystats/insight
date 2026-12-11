@@ -100,6 +100,10 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
+* `get_data()` for `htest` objects returned `NULL` if a variable name in the
+  test's data name contained "and" or "by", such as `brand` or `standby`. The
+  data name is now split only at the words "and" and "by".
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).
