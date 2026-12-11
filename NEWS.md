@@ -15,6 +15,12 @@
 
 ## Changes
 
+* `get_predicted()` for `metafor::rma()` models works without `data` and uses
+  the moderators (and scale variables) of `data` for new predictions. Before,
+  `data` was ignored and calls without `data` failed. `predict = "blup"` returns
+  the BLUPs of the studies in the model, and errors for new `data`, which
+  metafor cannot predict. The `ci` argument sets the confidence level (#726).
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
