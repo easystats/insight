@@ -43,7 +43,7 @@ test_that("find_random", {
 })
 
 test_that("get_random", {
-  expect_warning(get_random(m_gamlss1))
+  expect_warning(get_random(m_gamlss1), regexp = "random effects")
 })
 
 test_that("find_response", {

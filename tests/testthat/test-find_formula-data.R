@@ -11,11 +11,11 @@ m3 <- lm(mpg ~ hp * cyl + poly(drat, 2) / disp, data = mtcars)
 m4 <- lm(mpg ~ hp * cyl + poly(drat, 2, raw = T) / disp, data = mtcars)
 
 test_that("find_formula-data1", {
-  expect_warning(find_formula(m1))
+  expect_warning(find_formula(m1), regexp = "model formulas")
 })
 
 test_that("find_formula-data2", {
-  expect_error(find_formula(m2))
+  expect_error(find_formula(m2), regexp = "Multiple data")
 })
 
 test_that("find_formula-data3", {

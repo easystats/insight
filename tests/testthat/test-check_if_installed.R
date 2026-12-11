@@ -5,8 +5,8 @@ test_that("check_if_installed", {
   skip_if_not_installed("marginaleffects", minimum_version = "0.13.0")
 
   # mimic package name if cat were to walk on a keyboard
-  expect_error(check_if_installed("xklfueofi8eur3rnfalfb"))
-  expect_error(check_if_installed("datawizard", minimum_version = "9.9.9"))
+  expect_error(check_if_installed("xklfueofi8eur3rnfalfb"), regexp = "required for")
+  expect_error(check_if_installed("datawizard", minimum_version = "9.9.9"), regexp = "but package")
   expect_no_error(check_if_installed(c("datawizard", "rstanarm")))
   expect_no_error(check_if_installed(
     c("datawizard", "rstanarm"),

@@ -566,7 +566,7 @@ test_that("get_predictors", {
 
 test_that("get_random", {
   expect_identical(colnames(get_random(m4)), c("persons", "ID"))
-  expect_warning(expect_null(get_random(m6)))
+  expect_warning(expect_null(get_random(m6)), regexp = "random effects")
 })
 
 test_that("get_data", {
@@ -964,8 +964,8 @@ test_that("get_predicted", {
   # expect_warning(get_predicted(m1, predict = "zprob", verbose = FALSE), NA)
   # the second warning is raised for zero-inflation models only. remove when
   # the zprob correction is implemented
-  expect_warning(get_predicted(m1, predict = "prediction"))
-  expect_warning(get_predicted(m1, predict = "classification"))
+  expect_warning(get_predicted(m1, predict = "prediction"), regexp = "currently not")
+  expect_warning(get_predicted(m1, predict = "classification"), regexp = "currently not")
 })
 
 
@@ -1214,5 +1214,5 @@ test_that("get_df and get_varcov KR", {
   expect_identical(dim(out), c(2L, 2L))
   expect_equal(out[1, 1], 94.998394, tolerance = 1e-4, ignore_attr = TRUE)
 
-  expect_error(get_varcov(m, vcov = "HC0"))
+  expect_error(get_varcov(m, vcov = "HC0"), regexp = "covariance matrix")
 })

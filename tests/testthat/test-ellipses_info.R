@@ -4,7 +4,7 @@ m3 <- lm(Sepal.Length ~ Species, data = iris)
 m4 <- lm(Sepal.Length ~ 1, data = iris)
 
 test_that("ellipses_info", {
-  expect_message(ellipsis_info(m1, m2, m3, m4))
+  expect_message(ellipsis_info(m1, m2, m3, m4), regexp = "nested models")
 })
 
 info <- ellipsis_info(m1, m2, m4)
@@ -29,7 +29,7 @@ test_that("ellipses_info - single model", {
 })
 
 test_that("ellipses_info - list of models", {
-  expect_message(out <- ellipsis_info(list(m1, m2, m3)))
+  expect_message(out <- ellipsis_info(list(m1, m2, m3)), regexp = "nested models")
   expect_true(attributes(out)$is_nested)
   expect_named(out, c("m1", "m2", "m3"))
   expect_equal(length(out), 3L)
