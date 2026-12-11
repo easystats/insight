@@ -274,7 +274,11 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
     # If nothing corresponding directly to the parameter...
     if (nrow(prior_subset) == 0) {
       # Special treatment for cor_*
-      prior_subset <- priors[sapply(priors$Parameter, grepl, x = p), ]
+      # (priors that cannot be matched to a parameter name have an empty name
+      # and must not match every parameter)
+      prior_subset <- priors[
+        nzchar(priors$Parameter) & sapply(priors$Parameter, grepl, x = p),
+      ]
 
       # If still empty, make empty df
       if (nrow(prior_subset) == 0) {
@@ -373,13 +377,19 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
   # Initialize empty string
   p <- rep("", nrow(pr))
 
+  # multivariate models: parameter names contain the response, e.g.
+  # `b_<resp>_Intercept` and `sigma_<resp>`
+  resp <- pr$resp %||% rep("", nrow(pr))
+  resp_ <- ifelse(nzchar(resp), paste0(resp, "_"), "")
+
   # class == Intercept -------------------------
   p <- ifelse(
     pr$class == "Intercept",
     paste0(
-      "b",
-      ifelse(pr$dpar != "", paste0("_", pr$dpar), ""), # nolint
-      "_Intercept"
+      "b_",
+      resp_,
+      ifelse(pr$dpar != "", paste0(pr$dpar, "_"), ""), # nolint
+      "Intercept"
     ),
     p
   )
@@ -390,6 +400,7 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
     pr$class == "b",
     paste0(
       "b_",
+      resp_,
       ifelse(pr$dpar != "", paste0(pr$dpar, "_"), ""), # nolint
       pr$coef
     ),
@@ -401,7 +412,11 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
 
   # class == sigma ------------------------------
   # TODO: I only saw it alone, but possibly can have other parameters
-  p <- ifelse(pr$class == "sigma", "sigma", p)
+  p <- ifelse(
+    pr$class == "sigma",
+    paste0("sigma", ifelse(nzchar(resp), paste0("_", resp), "")),
+    p
+  )
 
   # class == sd  -------------------------------
   p <- ifelse(
@@ -410,6 +425,7 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
       "sd_",
       pr$group,
       "__",
+      resp_,
       ifelse(pr$dpar != "", paste0(pr$dpar, "_"), ""), # nolint
       pr$coef
     ),
@@ -423,6 +439,8 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
   #   pr$class == "sds",
   #   paste0("sds", ifelse(pr$coef  != "", paste0("_", pr$coef), "")),
   #   p)
+  # the prior of all smooth term SDs is matched by the prefix
+  p <- ifelse(pr$class == "sds" & !nzchar(pr$coef), "sds_", p)
 
   p
 }
