@@ -217,6 +217,7 @@ Suggests:
     saemix,
     sandwich,
     sdmTMB,
+    segmented,
     sampleSelection,
     serp,
     speedglm,
