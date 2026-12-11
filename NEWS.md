@@ -2,6 +2,13 @@
 
 ## New supported models
 
+* Support for models from package *unmarked* (`unmarkedFit`, e.g. `occu()` and
+  `pcount()`). `model_info()`, `find_formula()`, `find_predictors()`,
+  `find_parameters()`, `get_parameters()`, `get_varcov()`, `get_data()`,
+  `n_obs()`, `link_function()` and `link_inverse()` work for these models. The
+  state submodel is the `conditional` component, the detection submodel the
+  `detection` component (#187).
+
 * Support for models from package *bartisan*. These forests have no
   coefficients, so they are supported as Bayesian models: `get_predicted()`
   summarizes their posterior draws, and `model_info()`, `find_formula()`, and
