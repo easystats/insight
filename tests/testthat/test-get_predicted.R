@@ -963,3 +963,30 @@ test_that("get_predicted works with chisq.test", {
     )
   )
 })
+
+test_that("get_predicted() keeps excluded rows for na.exclude", {
+  set.seed(1)
+  d <- data.frame(x = rnorm(20))
+  d$y <- d$x + rnorm(20)
+  d$y[3] <- NA
+  d$x[7] <- NA
+  d$b <- as.integer(d$y > 0)
+  m_lm <- lm(y ~ x, data = d, na.action = na.exclude)
+  m_glm <- glm(b ~ x, data = d, family = binomial(), na.action = na.exclude)
+  for (m in list(m_lm, m_glm)) {
+    p <- predict(m, type = "response")
+    out <- get_predicted(m, ci = 0.95)
+    expect_length(out, 20L)
+    expect_identical(is.na(as.vector(out)), is.na(unname(p)))
+    expect_equal(as.vector(out), unname(p), ignore_attr = TRUE)
+    df <- as.data.frame(out)
+    expect_identical(nrow(df), 20L)
+    expect_named(df, c("Predicted", "SE", "CI_low", "CI_high"))
+    expect_true(all(is.na(df[c(3, 7), ])))
+    expect_false(anyNA(df[-c(3, 7), ]))
+  }
+  # unchanged for na.omit and for new data
+  m_omit <- lm(y ~ x, data = d)
+  expect_length(get_predicted(m_omit), 18L)
+  expect_length(get_predicted(m_lm, data = data.frame(x = c(0, 1))), 2L)
+})

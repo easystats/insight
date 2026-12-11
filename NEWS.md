@@ -58,6 +58,11 @@
 
 ## Bug fixes
 
+* `get_predicted()` for `lm` and `glm` models fit with `na.action = na.exclude`
+  returns one value per row of the original data, as `predict()` does. The
+  rows excluded because of missing values are `NA`, also in the confidence
+  intervals. Before, these rows were dropped.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
