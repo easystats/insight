@@ -13,6 +13,12 @@
   `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
   `fastglm_multinom()`.
 
+* Support for models from package *did*: `MP` objects from `att_gt()` and
+  `AGGTEobj` objects from `aggte()`. `get_parameters()`, `find_parameters()`,
+  `get_statistic()`, `get_varcov()` (`MP` only), `find_formula()`,
+  `find_predictors()`, `find_response()`, `get_data()` and `model_info()` work
+  for these objects (#870).
+
 ## Changes
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
