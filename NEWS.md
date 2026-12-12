@@ -50,6 +50,13 @@
 
 ## Changes
 
+* Internal: `get_transformation()` selects the transformation functions with a
+  `switch()` look-up instead of a chain of conditionals (#335 in the easystats
+  repository). The returned functions are unchanged.
+
+* `format_value()` is about twice as fast for large numeric vectors, because the
+  scientific format is only evaluated for the values that need it.
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
@@ -58,6 +65,12 @@
   models (#614).
 
 * The package license changed from GPL-3 to MIT (#368).
+
+* `get_variance()` supports mixed models from package *spaMM* (`HLfit`
+  objects), so that `r2_nakagawa()` and `icc()` work for them (performance#246).
+  For random effects with `rand.family = Gamma(log)`, the variance is computed on
+  the scale of the linear predictor. Other non-gaussian random effects return
+  `NA` with a warning.
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
@@ -103,6 +116,10 @@
 
 ## Bug fixes
 
+* `format_value()` no longer returns `-0.00000` for small negative values with
+  `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
+  `width`.
+
 * `find_formula()` and functions that depend on it, such as `find_predictors()`,
   failed for *mclogit* models with random effects written in parentheses, e.g.
   `random = (~ 1 | g)`, and returned `NULL` (strengejacke/ggeffects#667).
@@ -112,6 +129,10 @@
   Before, it returned the number of observations of the first residual term.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
+  part of the integer digits. Before, `10.5` was formatted as `1.50` and
+  `100.25` as `10.25`.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
