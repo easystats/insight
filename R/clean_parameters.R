@@ -327,7 +327,24 @@ clean_parameters.brmsfit <- function(x, ...) {
   }
 
   out <- do.call(rbind, l)
-  out <- .remove_empty_columns_from_pars(.clean_brms_params(x, out, is_mv, ...))
+
+  # categorical and multinomial models: assign each parameter to its response
+  # level, which is encoded in the "mu<level>" distributional parameter (#1277)
+  cat_levels <- .brms_categorical_levels(x)
+  if (length(cat_levels) && !is_mv) {
+    out$Response <- .brms_categorical_response(out$Parameter, cat_levels)
+    is_cat <- !is.na(out$Response)
+  } else {
+    is_cat <- FALSE
+  }
+
+  out <- .clean_brms_params(x, out, is_mv || any(is_cat), ...)
+
+  if (any(is_cat)) {
+    out <- .brms_categorical_clean(out, cat_levels)
+  }
+
+  out <- .remove_empty_columns_from_pars(out)
   .fix_random_effect_smooth(x, out)
 }
 
@@ -462,6 +479,60 @@ clean_parameters.mlm <- function(x, ...) {
 }
 
 
+# brms categorical and multinomial models have one distributional parameter
+# `mu<level>` per non-reference response level. Returns these names, or an
+# empty vector for other models.
+.brms_categorical_levels <- function(x) {
+  fam <- .safe(x$family$family)
+  if (is.null(fam) || !fam %in% c("categorical", "multinomial")) {
+    return(character(0))
+  }
+  dpars <- .safe(x$formula$family$dpars)
+  dpars[startsWith(dpars, "mu")]
+}
+
+
+# Returns the `mu<level>` name of each parameter, `NA` if there is none. The
+# name is delimited by "_" or "__" in front (`b_mu4_x`, `sd_g__mu4_Intercept`)
+# and by "_" or "[" behind (`r_g__mu4[a,Intercept]`).
+.brms_categorical_response <- function(parameters, dpars) {
+  out <- rep(NA_character_, length(parameters))
+  for (i in dpars) {
+    pattern <- .brms_dpar_pattern(i, "(^[a-z]+_|__)", "(_|\\[)")
+    out[is.na(out) & grepl(pattern, parameters)] <- i
+  }
+  out
+}
+
+
+# SD and correlation names are taken from the original parameter names. We
+# remove the "mu<level>_" prefix there. Correlations between two levels keep
+# their prefixes. The response column then holds the level only.
+.brms_categorical_clean <- function(out, dpars) {
+  for (i in which(!is.na(out$Response))) {
+    hits <- vapply(
+      dpars,
+      function(d) grepl(.brms_dpar_pattern(d, "(^| ~ )", "_"), out$Cleaned_Parameter[i]),
+      logical(1)
+    )
+    if (sum(hits) == 1) {
+      out$Cleaned_Parameter[i] <- gsub(
+        .brms_dpar_pattern(dpars[hits], "(^| ~ )", "_"),
+        "\\1",
+        out$Cleaned_Parameter[i]
+      )
+    }
+  }
+  out$Response <- sub("^mu", "", out$Response)
+  out
+}
+
+
+.brms_dpar_pattern <- function(dpar, before, after) {
+  paste0(before, gsub("([.\\\\|()\\[{^$*+?])", "\\\\\\1", dpar), after)
+}
+
+
 .clean_brms_params <- function(x, out, is_mv, ...) {
   dots <- list(...)
   out$Cleaned_Parameter <- out$Parameter
@@ -470,6 +541,7 @@ clean_parameters.mlm <- function(x, ...) {
 
   if (is_mv) {
     resp <- unique(out$Response)
+    resp <- resp[!is.na(resp) & nzchar(resp)]
 
     resp_pattern <- sprintf("_%s_(.*)", resp)
     for (i in resp_pattern) {

@@ -446,6 +446,28 @@ test_that("distribution variance for betabinomial uses the model's link", {
   )
 })
 
+test_that("exact cloglog variance of beta models for extreme mu and phi, #381", {
+  f <- insight:::.variance_beta_cloglog_exact
+  # for small mu * phi, cloglog(Y) is log(Y) up to O(Y), so that
+  # Var(g(Y)) = trigamma(mu * phi) - trigamma(phi)
+  for (mu in c(1e-12, 1e-10, 1e-6)) {
+    for (phi in c(0.1, 1, 10)) {
+      expect_equal(f(mu, phi), trigamma(mu * phi) - trigamma(phi), tolerance = 1e-5)
+    }
+  }
+  # reference values: composite Gauss-Legendre quadrature over t = cloglog(y) on a dense panel grid
+  expect_equal(f(0.001, 1), 1e6, tolerance = 1e-3)
+  expect_equal(f(0.5, 0.1), 327.75, tolerance = 1e-3)
+  expect_equal(f(0.999, 0.1), 2.0881, tolerance = 1e-4)
+  expect_equal(f(1 - 1e-6, 1), 1.6449, tolerance = 1e-4)
+  expect_equal(f(c(0.5, 1e-10), 1), c(4.7536, 1e20), tolerance = 1e-4)
+  # non-finite input returns NA
+  expect_identical(f(c(NA, 0.5), 1)[1], NA_real_)
+  expect_identical(f(c(0.5, 0.5), c(NaN, 1)), c(NA_real_, f(0.5, 1)))
+  expect_identical(f(Inf, 1), NA_real_)
+  expect_identical(f(0.5, Inf), NA_real_)
+})
+
 test_that("distribution variance for beta uses the link scale, #381", {
   skip_if_not_installed("glmmTMB")
   f <- insight:::.variance_family_beta_link
@@ -539,4 +561,30 @@ test_that("get_variance errors when performance is not installed, #928", {
     "This function only works for mixed models",
     fixed = TRUE
   )
+})
+
+test_that("get_variance() returns NA for the compois family, #1127", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  skip_if_not_installed("lme4")
+  set.seed(1)
+  d <- data.frame(g = gl(12, 10), x = rnorm(120))
+  d$y <- rpois(120, exp(0.5 + 0.3 * d$x + rnorm(12, 0, 0.3)[d$g]))
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = glmmTMB::compois(),
+    data = d
+  ))
+  expect_warning(v <- get_variance(m), "`compois`", fixed = TRUE)
+  expect_true(is.na(v$var.distribution))
+  expect_silent(v <- get_variance(m, verbose = FALSE))
+  expect_true(is.na(v$var.distribution))
+
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = glmmTMB::truncated_compois(),
+    data = d[d$y > 0, ]
+  ))
+  expect_warning(v <- get_variance(m), "`truncated_compois`", fixed = TRUE)
+  expect_true(is.na(v$var.distribution))
 })

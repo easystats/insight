@@ -422,6 +422,26 @@
     sig <- 1
   }
 
+  # ------------------------------------------------------------------
+  # The variance of the Conway-Maxwell-Poisson distribution has no closed
+  # form. For glmmTMB, sigma() returns 1/nu, which is not the variance. We
+  # return NA, so that R2 and ICC are NA instead of wrong. See
+  # https://github.com/easystats/insight/issues/1127
+  # ------------------------------------------------------------------
+  if (isTRUE(faminfo$family %in% c("compois", "truncated_compois"))) {
+    if (verbose) {
+      format_warning(
+        paste0(
+          "The distribution-specific variance is not available for the `",
+          faminfo$family,
+          "` family. Returning `NA`."
+        ),
+        "Variance-based indices such as R2 and ICC cannot be computed for this model."
+      )
+    }
+    return(NA_real_)
+  }
+
   # Distribution-specific variance depends on the model-family
   # and the related link-function
 
@@ -965,15 +985,27 @@
       p <- phi[i]
       a <- m * p
       b <- (1 - m) * p
+      if (!is.finite(m) || !is.finite(p)) {
+        return(NA_real_)
+      }
       delta_var <- .variance_family_beta_link(m, p, "cloglog", "delta")
       tryCatch(
         {
           t0 <- log(-log1p(-m))
           s <- sqrt(delta_var)
           lower <- t0 - 60 / min(a, 1)
-          upper <- t0 + 8 * s + 10
+          # integrate (t - t0) / sc, to avoid cancellation in the variance and keep the
+          # integrand of order 1 if the left tail is wide
+          sc <- 1 / min(a, 1)
+          # The delta-method sd is far too large on the right side for small mu (the
+          # right tail of t is bounded), so cap the upper limit. Beyond log(60 / b) the
+          # density decays like exp(-b * exp(t)).
+          upper <- min(t0 + 8 * s + 10, max(t0, log(60 / b)) + 15)
+          # for small mu * phi, the left tail of t is wide, so add breaks that grow
+          # geometrically with the distance from t0
+          left <- t0 - 8 * s * 4^seq_len(max(0, ceiling(log(max(t0 - lower, 1) / (8 * s), 4))))
           breaks <- sort(unique(pmin(pmax(
-            c(lower, t0 - 8 * s, t0 - 2 * s, t0, t0 + 2 * s, t0 + 8 * s, upper),
+            c(lower, left, t0 - 8 * s, t0 - 2 * s, t0, t0 + 2 * s, t0 + 8 * s, upper),
             lower
           ), upper)))
           moment <- function(k) {
@@ -982,20 +1014,26 @@
               function(j) {
                 stats::integrate(
                   function(t) {
-                    # log(y) and log(1 - y), computed without cancellation
-                    log_dens <- (a - 1) * log(-expm1(-exp(t))) - (b - 1) * exp(t) - lbeta(a, b)
-                    t^k * exp(log_dens + t - exp(t))
+                    # log(y) = log(-expm1(-exp(t))). For t < -30, y = exp(t) to double precision,
+                    # and exp(t) underflows for t < -745. The log density of t is
+                    # (a - 1) * log(y) + t - b * exp(t) - lbeta(a, b). Write it as
+                    # a * log(y) + (t - log(y)) to avoid cancellation for large negative t.
+                    log_y <- ifelse(t < -30, t, log(-expm1(-exp(t))))
+                    log_dens <- a * log_y + ifelse(t < -30, 0, t - log_y) - b * exp(t) - lbeta(a, b)
+                    ((t - t0) / sc)^k * exp(log_dens)
                   },
                   breaks[j],
                   breaks[j + 1],
                   rel.tol = 1e-10,
-                  subdivisions = 500L
+                  abs.tol = 1e-14,
+                  subdivisions = 500L,
+                  stop.on.error = FALSE
                 )$value
               },
               numeric(1)
             ))
           }
-          out <- moment(2) - moment(1)^2
+          out <- sc^2 * (moment(2) - moment(1)^2)
           if (is.finite(out) && out > 0) out else delta_var
         },
         error = function(e) delta_var
