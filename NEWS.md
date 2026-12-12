@@ -100,6 +100,14 @@
 
 ## Bug fixes
 
+* `get_df(type = "betwithin")` follows the between-within rule of SAS `PROC MIXED`
+  (`DDFM=BETWITHIN`) for models with one grouping factor. Terms that vary within
+  clusters get `N - clusters - rank` degrees of freedom, and all other terms,
+  including the intercept, get `clusters - rank`. Previously, only terms with a
+  random slope counted as within terms, and models with a random slope of a
+  factor returned the positions of the coefficients instead of degrees of freedom.
+  The results agree with SAS for the Potthoff and Roy growth data.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
