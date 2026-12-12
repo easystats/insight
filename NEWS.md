@@ -16,7 +16,7 @@
 ## Changes
 
 * `export_table()` is faster for text output of long tables. Before, the run
-  time grew quadratically with the number of rows (9 seconds for 10,000 rows,
+  time grew with the square of the number of rows (9 seconds for 10,000 rows,
   now 0.1 seconds).
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
