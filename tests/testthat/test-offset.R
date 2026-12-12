@@ -52,8 +52,8 @@ test_that("offset as term", {
   expect_identical(find_offset(m5, as_term = TRUE), "log(raw_off)")
 })
 
-# test_that("offset in null_model()", {
-#   nm1 <- null_model(m1)
-#   nm2 <- null_model(m2)
-#   expect_equal(coef(nm1), coef(nm2), tolerance = 1e-4)
-# })
+test_that("offset in null_model()", {
+  nm1 <- null_model(m1)
+  nm2 <- null_model(m2)
+  expect_equal(coef(nm1), coef(nm2), tolerance = 1e-4)
+})

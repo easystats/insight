@@ -1121,9 +1121,6 @@ test_that("get_variance works", {
     ignore_attr = TRUE
   )
 
-  # make sure it's a matrix
-  # expect_true(is.matrix(get_modelmatrix(null_model(mdl))))
-
   # works for intercept only models
   mdl <- suppressWarnings(insight::download_model("brms_intercept_1"))
   skip_if(is.null(mdl))

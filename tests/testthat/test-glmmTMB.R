@@ -957,11 +957,6 @@ test_that("get_predicted", {
   expect_identical(x, y)
   expect_equal(x, z, ignore_attr = TRUE)
 
-  ## TODO
-
-  # not official supported raise warning
-  # expect_warning(get_predicted(m1, predict = "zprob"))
-  # expect_warning(get_predicted(m1, predict = "zprob", verbose = FALSE), NA)
   # the second warning is raised for zero-inflation models only. remove when
   # the zprob correction is implemented
   expect_warning(get_predicted(m1, predict = "prediction"))
@@ -999,28 +994,28 @@ test_that("model_info, recognize ZI even without ziformula", {
   expect_true(out$is_hurdle)
 })
 
-## FIXME: test doesn't work on GitHuba
+skip_if_not_installed("withr")
 
-# skip_if_not_installed("withr")
-
-# withr::with_environment(
-#   new.env(),
-#   test_that("get_variance, ordered beta", {
-#     skip_if_not_installed("glmmTMB", minimum_version = "1.1.8")
-#     skip_if_not_installed("datawizard")
-#     skip_if_not_installed("lme4")
-#     skip_on_cran()
-#     data(sleepstudy, package = "lme4")
-#     sleepstudy$y <- datawizard::normalize(sleepstudy$Reaction)
-#     m <- glmmTMB::glmmTMB(
-#       y ~ Days + (Days | Subject),
-#       data = sleepstudy,
-#       family = glmmTMB::ordbeta()
-#     )
-#     out <- get_variance(m)
-#     expect_equal(out$var.distribution, 1.44250604187634, tolerance = 1e-4)
-#   })
-# )
+withr::with_environment(
+  new.env(),
+  test_that("get_variance, ordered beta", {
+    skip_if_not_installed("glmmTMB", minimum_version = "1.1.8")
+    skip_if_not_installed("datawizard")
+    skip_if_not_installed("lme4")
+    skip_on_cran()
+    data(sleepstudy, package = "lme4")
+    sleepstudy$y <- datawizard::normalize(sleepstudy$Reaction)
+    m <- glmmTMB::glmmTMB(
+      y ~ Days + (Days | Subject),
+      data = sleepstudy,
+      family = glmmTMB::ordbeta()
+    )
+    out <- get_variance(m)
+    # pins the current behavior after f2e2612d1 (variance of ordbeta is divided by
+    # 1 + phi). The old value was 1.44250604187634.
+    expect_equal(out$var.distribution, 0.1376229, tolerance = 1e-4)
+  })
+)
 
 test_that("get/find_parameters with dispersion-random", {
   skip_if_not_installed("glmmTMB", minimum_version = "1.1.10")

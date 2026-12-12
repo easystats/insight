@@ -136,7 +136,7 @@ test_that("get_predicted - glm", {
   rez <- as.data.frame(get_predicted(x, predict = "prediction", ci = 0.95))
   rezbayes <- summary(get_predicted(xbayes, predict = "prediction", ci = 0.95))
   expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
-  # expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.3)
+  expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.3)
 })
 
 test_that("get_predicted - glm", {
@@ -273,10 +273,10 @@ test_that("get_predicted - lmerMod", {
   )
 
   # Compare to emmeans (not sure what it does)
-  # refgrid <- emmeans::ref_grid(x, at = as.list(get_data(x)), data = get_data(x))
-  # rez_emmeans <- as.data.frame(predict(refgrid, level = 0.95, interval = "prediction"))
+  refgrid <- emmeans::ref_grid(x, at = as.list(get_data(x)), data = get_data(x))
+  rez_emmeans <- as.data.frame(predict(refgrid, level = 0.95, interval = "prediction"))
   # This is completely off
-  # expect_equal(mean(as.data.frame(rez)$CI_low - rez_emmeans$lower.PL), 0, tolerance = 0.5)
+  expect_equal(mean(as.data.frame(rez)$CI_low - rez_emmeans$lower.PL), 0, tolerance = 0.5)
 
   # Compare with glmmTMB
   ref <- get_predicted(
@@ -285,8 +285,8 @@ test_that("get_predicted - lmerMod", {
     ci = 0.95
   )
   expect_equal(mean(abs(rezrela - ref)), 0, tolerance = 0.1) # A bit high
-  # expect_equal(mean(abs(as.data.frame(rezrela)$SE - as.data.frame(ref)$SE)), 0, tolerance = 1e-5)
-  # expect_equal(mean(abs(as.data.frame(rezrela)$CI_low - as.data.frame(ref)$CI_low)), 0, tolerance = 1e-5)
+  expect_equal(mean(abs(as.data.frame(rezrela)$SE - as.data.frame(ref)$SE)), 0, tolerance = 1e-5)
+  expect_equal(mean(abs(as.data.frame(rezrela)$CI_low - as.data.frame(ref)$CI_low)), 0, tolerance = 1e-5)
 
   # Compare with rstanarm
   xref <- suppressWarnings(
@@ -301,7 +301,7 @@ test_that("get_predicted - lmerMod", {
   rez_stan <- get_predicted(xref, predict = "expectation", ci = 0.95)
   expect_equal(mean(abs(rezrela - rez_stan)), 0, tolerance = 0.1)
   # Different indeed
-  # expect_equal(mean(as.data.frame(rezrela)$CI_low - as.data.frame(rez_stan)$CI_low), 0, tolerance = 0.5)
+  expect_equal(mean(as.data.frame(rezrela)$CI_low - as.data.frame(rez_stan)$CI_low), 0, tolerance = 0.5)
 })
 
 
@@ -409,12 +409,11 @@ test_that("get_predicted - glmmTMB", {
   expect_length(rez, 3)
 
   # vs. Bayesian
-  # x <- glmmTMB::glmmTMB(mpg ~ am + (1 | cyl), data = mtcars)
-  # rez <- summary(get_predicted(x))
-  # xref <- rstanarm::stan_lmer(mpg ~ am + (1 | cyl), data = mtcars, refresh = 0, iter = 1000, seed = 333)
-  # rezbayes <- summary(get_predicted(xref))
-  # expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
-  # expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.2)
+  x <- glmmTMB::glmmTMB(mpg ~ am + (1 | cyl), data = mtcars)
+  rez <- summary(get_predicted(x))
+  xref <- rstanarm::stan_glmer(mpg ~ am + (1 | cyl), data = mtcars, refresh = 0, iter = 1000, seed = 333)
+  rezbayes <- summary(get_predicted(xref))
+  expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
 })
 
 

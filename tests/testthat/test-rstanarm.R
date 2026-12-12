@@ -159,13 +159,13 @@ Orange$age <- Orange$age / 100
 
 ## TODO probably re-enable once strange check error is resolved
 
-# m14 <- stan_nlmer(
-#   circumference ~ SSlogis(age, Asym, xmid, scal) ~ Asym | Tree,
-#   data = Orange,
-#   # for speed only
-#   chains = 1,
-#   iter = 1000
-# )
+m14 <- stan_nlmer(
+  circumference ~ SSlogis(age, Asym, xmid, scal) ~ Asym | Tree,
+  data = Orange,
+  # for speed only
+  chains = 1,
+  iter = 1000
+)
 
 invisible(capture.output({
   m15 <- suppressWarnings(
