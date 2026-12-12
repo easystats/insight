@@ -11,6 +11,12 @@ get_modelmatrix(x, ...)
 
 \item{...}{Passed down to other methods (mainly \code{model.matrix()}).}
 }
+\value{
+A model matrix. For multivariate \emph{brms} models, a named list with
+one model matrix per response. For nonlinear \emph{brms} models, a named list
+with one model matrix per nonlinear parameter. These lists correspond to
+the matrices \verb{X_<response>} and \verb{X_<parameter>} of \code{brms::standata()}.
+}
 \description{
 Creates a design matrix from the description. Any character variables are coerced to factors.
 }

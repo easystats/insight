@@ -462,11 +462,6 @@ test_that("get_modelmatrix - brmsfit, special terms give their variables", {
     "me(z, sdx) + Days" = c("(Intercept)", "z", "sdx", "Days"),
     "s(Days) + grp" = c("(Intercept)", "Days", "grpb", "grpc"),
     "gp(Days) + grp" = c("(Intercept)", "Days", "grpb", "grpc"),
-    "Days + ar(time = Days, gr = Subject)" = c(
-      "(Intercept)",
-      "Days",
-      paste0("Subject", levels(d_sleep$Subject)[-1])
-    ),
     "mo(ord) + Days * grp" = c(
       "(Intercept)",
       "ord.L",
@@ -488,6 +483,68 @@ test_that("get_modelmatrix - brmsfit, special terms give their variables", {
   }
 })
 
+test_that("get_modelmatrix - brmsfit, autocorrelation terms have no columns, Issue #1307", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  skip_if_not_installed("withr")
+  d_sleep <- brms_sleep_data()
+  rhs <- c(
+    "Days + ar(time = Days, gr = Subject)",
+    "Days * grp + arma(time = Days, gr = Subject)",
+    "Days + cosy(time = Days, gr = Subject) + z",
+    "Days + ar(p = 2)",
+    "ma(time = Days, gr = Subject) + Days"
+  )
+  for (i in rhs) {
+    m <- withr::with_package("brms", brms_rhs_fit(i, d_sleep))
+    expect_modelmatrix(get_modelmatrix(m), standata_x(m), info = i)
+  }
+  # a variable with the name of an autocorrelation term is kept
+  d_sleep$ar <- d_sleep$z
+  m <- withr::with_package("brms", brms_rhs_fit("Days + ar", d_sleep))
+  expect_identical(colnames(get_modelmatrix(m)), c("(Intercept)", "Days", "ar"))
+})
+
+test_that("get_modelmatrix - brmsfit, position of Intercept, Issue #1307", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  d_sleep <- brms_sleep_data()
+  rhs <- c(
+    "0 + Days + Intercept + z",
+    "0 + z + Intercept * Days",
+    "0 + Intercept:Days + z",
+    "0 + Days:Intercept + grp",
+    "0 + Days * grp + Intercept",
+    "0 + Intercept"
+  )
+  for (i in rhs) {
+    m <- brms_rhs_fit(i, d_sleep)
+    expect_modelmatrix(get_modelmatrix(m), standata_x(m), info = i)
+  }
+  m <- brms_rhs_fit("0 + Days + Intercept + z", d_sleep)
+  expect_identical(colnames(get_modelmatrix(m)), c("Days", "(Intercept)", "z"))
+  m <- brms_rhs_fit("0 + z + Intercept * Days", d_sleep)
+  expect_identical(
+    colnames(get_modelmatrix(m)),
+    c("z", "(Intercept)", "Days", "Intercept:Days")
+  )
+})
+
+test_that("get_modelmatrix - brmsfit, position of Intercept, new data, Issue #1307", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  d_sleep <- brms_sleep_data()
+  nd <- d_sleep[d_sleep$grp != "c" & d_sleep$Days < 5, ]
+  for (i in c("0 + Days + Intercept + z", "0 + Intercept:Days + grp")) {
+    m <- brms_rhs_fit(i, d_sleep)
+    expect_modelmatrix(
+      get_modelmatrix(m, data = nd),
+      standata_x(m, newdata = nd),
+      info = i
+    )
+  }
+})
+
 test_that("get_modelmatrix - brmsfit, interaction with sum contrasts", {
   skip_if_not_installed("brms")
   d_brms <- mtcars
@@ -506,6 +563,103 @@ test_that("get_modelmatrix - brmsfit, interaction with sum contrasts", {
     out <- get_modelmatrix(m)
   })
   expect_modelmatrix(out, standata_x(m))
+})
+
+# brms names the intercept column "Intercept", insight keeps "(Intercept)"
+standata_x_part <- function(model, part, ...) {
+  out <- brms::standata(model, ...)[[paste0("X_", part)]]
+  colnames(out)[colnames(out) == "Intercept"] <- "(Intercept)"
+  out
+}
+
+brms_mvnl_data <- function() {
+  set.seed(1)
+  data.frame(
+    y1 = rnorm(40),
+    y2 = rnorm(40),
+    x = rnorm(40),
+    z = rnorm(40),
+    f = factor(rep(c("a", "b", "c", "d"), 10)),
+    g = factor(rep(1:8, 5))
+  )
+}
+
+test_that("get_modelmatrix - brmsfit, multivariate models", {
+  skip_if_not_installed("brms")
+  d_mv <- brms_mvnl_data()
+  nd <- d_mv[c(1:3, 38:40), ]
+  fits <- list(
+    same = suppressMessages(suppressWarnings(brms::brm(
+      brms::mvbind(y1, y2) ~ x + f,
+      data = d_mv,
+      empty = TRUE
+    ))),
+    different = suppressMessages(suppressWarnings(brms::brm(
+      brms::bf(y1 ~ x * f) + brms::bf(y2 ~ poly(z, 2) + (1 | g)) + brms::set_rescor(FALSE),
+      data = d_mv,
+      empty = TRUE
+    )))
+  )
+  for (i in names(fits)) {
+    m <- fits[[i]]
+    out <- get_modelmatrix(m)
+    expect_named(out, c("y1", "y2"))
+    out_nd <- get_modelmatrix(m, data = nd)
+    for (resp in names(out)) {
+      expect_modelmatrix(out[[resp]], standata_x_part(m, resp), info = paste(i, resp))
+      expect_modelmatrix(
+        out_nd[[resp]],
+        standata_x_part(m, resp, newdata = nd),
+        info = paste(i, resp, "new data")
+      )
+    }
+  }
+})
+
+test_that("get_modelmatrix - brmsfit, nonlinear models", {
+  skip_if_not_installed("brms")
+  d_nl <- brms_mvnl_data()
+  nd <- d_nl[c(1:3, 38:40), ]
+  nl_priors <- c(
+    brms::prior(normal(0, 1), nlpar = "a"),
+    brms::prior(normal(0, 1), nlpar = "b")
+  )
+  m <- suppressMessages(suppressWarnings(brms::brm(
+    brms::bf(y1 ~ a * exp(b * x), a ~ 1 + z + (1 | g), b ~ 0 + f, nl = TRUE),
+    data = d_nl,
+    prior = nl_priors,
+    empty = TRUE
+  )))
+  out <- get_modelmatrix(m)
+  expect_named(out, c("a", "b"))
+  out_nd <- get_modelmatrix(m, data = nd)
+  for (nlpar in names(out)) {
+    expect_modelmatrix(out[[nlpar]], standata_x_part(m, nlpar), info = nlpar)
+    expect_modelmatrix(
+      out_nd[[nlpar]],
+      standata_x_part(m, nlpar, newdata = nd),
+      info = paste(nlpar, "new data")
+    )
+  }
+
+  # a nonlinear parameter with an intercept only
+  m <- suppressMessages(suppressWarnings(brms::brm(
+    brms::bf(y1 ~ a + b * x, a ~ 1, b ~ 1 + z, nl = TRUE),
+    data = d_nl,
+    prior = nl_priors,
+    empty = TRUE
+  )))
+  out <- get_modelmatrix(m, data = nd)
+  expect_modelmatrix(out$a, standata_x_part(m, "a", newdata = nd))
+  expect_modelmatrix(out$b, standata_x_part(m, "b", newdata = nd))
+})
+
+test_that("get_modelmatrix - brmsfit, intercept-only model with new data", {
+  skip_if_not_installed("brms")
+  d_io <- brms_mvnl_data()
+  m <- suppressMessages(suppressWarnings(brms::brm(y1 ~ 1, data = d_io, empty = TRUE)))
+  out <- get_modelmatrix(m, data = d_io[1:5, ])
+  expect_modelmatrix(out, standata_x(m, newdata = d_io[1:5, ]))
 })
 
 test_that("get_modelmatrix - clmm fitted with model = FALSE", {

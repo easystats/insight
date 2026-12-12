@@ -77,6 +77,23 @@
     )
   }
 
+  # zero-inflated and hurdle models of brms: the residual variance of the
+  # response is not available, see #889
+  if (
+    inherits(model, "brmsfit") &&
+      (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+  ) {
+    if (verbose) {
+      format_alert(
+        paste(
+          "The distribution-specific variance of zero-inflated and hurdle",
+          "`brms` models is not available. Returning `NULL` instead."
+        )
+      )
+    }
+    return(NULL)
+  }
+
   # rename lme4 neg-binom family
   if (startsWith(faminfo$family, "Negative Binomial")) {
     faminfo$family <- "negative binomial"
@@ -90,6 +107,9 @@
   # variance-covariance matrix etc. for the null model
   if (faminfo$is_linear && !faminfo$is_tweedie) {
     # we don't need these for linear models
+    me_info_null <- NULL
+  } else if (.is_brms_cumulative(model) && approx_method != "observation_level") {
+    # the variance of cumulative models is a constant of the link function
     me_info_null <- NULL
   } else {
     if (is.null(model_null)) {
@@ -289,12 +309,26 @@
 # deviations
 # -----------------------------------------------------------------------------
 .compute_variance_fixed <- function(model, mixed_effects_info) {
-  if (inherits(model, "coxme")) {
+  if (inherits(model, "brmsfit")) {
+    # population-level linear predictor, which includes terms like `mo()`,
+    # `s()`, `me()` and `gp()` that are not part of the model matrix. For
+    # ordinal models, the thresholds are not part of the linear predictor.
+    check_if_installed("brms")
+    linpred <- brms::posterior_linpred(model, re_formula = NA)
+    stats::var(colMeans(linpred))
+  } else if (inherits(model, "coxme")) {
     mixed_effects_info$X <- mixed_effects_info$X[, -1, drop = FALSE] # remove intercept
     with(mixed_effects_info, stats::var(as.vector(beta %*% t(X))))
   } else {
     with(mixed_effects_info, stats::var(as.vector(beta %*% t(X))))
   }
+}
+
+
+# brms models with a cumulative family, for which the latent variable has a
+# fixed residual variance, as for binomial models
+.is_brms_cumulative <- function(model) {
+  inherits(model, "brmsfit") && identical(model$family$family, "cumulative")
 }
 
 
@@ -472,7 +506,11 @@
       ),
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
-  } else if (faminfo$is_binomial || (faminfo$is_ordinal && inherits(model, "glmmTMB"))) {
+  } else if (
+    faminfo$is_binomial ||
+      (faminfo$is_ordinal && inherits(model, "glmmTMB")) ||
+      .is_brms_cumulative(model)
+  ) {
     # binomial / bernoulli / cumulative link  ----
     # -------------------------------------------
 

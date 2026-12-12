@@ -212,6 +212,29 @@
   random slope on a transformed term, such as `(1 + log(Base) | patient)`,
   when `log(Base)` was also a population-level term.
 
+* `get_modelmatrix()` for *brms* models gives no columns for autocorrelation
+  terms such as `ar()`, `arma()` and `cosy()`. Before, it returned a column for
+  each variable of the term. A formula with `Intercept` as variable, such as
+  `0 + x + Intercept + z`, keeps the column `(Intercept)` at its position in
+  the formula, and `Intercept:z` is named as in *brms* (#1307).
+
+* `get_modelmatrix()` now works for multivariate and nonlinear *brms* models,
+  where it failed with an error. It returns a named list with one model matrix
+  per response or per nonlinear parameter, like the matrices of
+  `brms::standata()`. For intercept-only *brms* models, it returns one row per
+  row of `data` when `data` is given (#1307).
+
+* `find_auxiliary()`, and `get_data()` when it falls back to the model frame, no
+  longer fail for *brms* models fitted with `empty = TRUE`, which have no draws.
+
+* `get_variance()` for *brms* models computes `var.fixed` from the
+  population-level linear predictor, `brms::posterior_linpred(re_formula = NA)`.
+  Terms such as `mo()`, `s()`, `me()` and `gp()` now contribute to `var.fixed`,
+  which left them out before. Models with `cumulative()` family return a
+  residual variance of `pi^2 / 3` for the logit link (`1` for probit, `pi^2 / 6`
+  for cloglog), where they returned `NULL`. Zero-inflated and hurdle *brms*
+  models return `NULL` with a message, where the residual variance was 0 (#1307).
+
 * `null_model()` now works for *brms* models. Before, it returned `NULL`, so
   `get_variance()` returned a `var.distribution` of 0 for every non-Gaussian
   *brms* mixed model unless a null model was passed by hand. Results of
