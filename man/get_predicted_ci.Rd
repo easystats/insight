@@ -173,6 +173,15 @@ each response separately. The result includes \code{Row} and \code{Response} col
 identify each interval. The intervals use the fitted model's standard errors
 and variance-covariance matrix.
 
+The standard errors are on the link scale. For models with a link function,
+like \code{glm()} or \code{glmer()}, \code{predictions} must therefore be on the link scale
+as well, for example from \code{predict(x, type = "link")} or
+\code{get_predicted(x, predict = "link")}. Predictions on the response scale give
+wrong intervals. Because \code{get_predicted_ci()} always uses the
+variance-covariance matrix of the coefficients, its standard errors differ
+from those of \code{get_predicted()} for models whose \code{predict()} method returns
+its own standard errors, like \emph{glmmTMB} models.
+
 It is preferred to rely on standard errors returned by \code{get_predicted()} (i.e.
 returned by the \code{predict()}-function), because these are more accurate than
 manually calculated standard errors. Use \code{get_predicted_ci()} only if standard

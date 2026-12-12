@@ -506,3 +506,39 @@ test_that("clean_parameters brms, chocomini", {
     )
   )
 })
+
+test_that("clean_parameters, brms categorical models have a Response column, #1277", {
+  skip_if_not_installed("brms")
+  m <- suppressWarnings(insight::download_model("brms_categorical_1_fct"))
+  skip_if(is.null(m))
+  out <- clean_parameters(m)
+  expect_identical(out$Response, c("4", "5", "4", "5"))
+  expect_identical(
+    out$Cleaned_Parameter,
+    c("(Intercept)", "(Intercept)", "mpg", "mpg")
+  )
+})
+
+test_that("clean_parameters, brms categorical response levels from names", {
+  dpars <- c("mu4", "mu5", "mu.1")
+  pars <- c(
+    "b_mu4_Intercept", "b_mu5_mpg", "sd_g__mu4_Intercept", "sd_g__mu5_x",
+    "cor_g__mu4_Intercept__mu5_x", "r_g__mu5[a,Intercept]", "b_mu.1_x",
+    "b_mu40_x", "lp__"
+  )
+  expect_identical(
+    insight:::.brms_categorical_response(pars, dpars),
+    c("mu4", "mu5", "mu4", "mu5", "mu4", "mu5", "mu.1", NA, NA)
+  )
+  out <- data.frame(
+    Parameter = pars[1:5],
+    Cleaned_Parameter = c("(Intercept)", "mu5_x", "(Intercept)", "mu5_x", "mu4_Intercept ~ mu5_x"),
+    Response = c("mu4", "mu5", "mu4", "mu5", "mu4")
+  )
+  out <- insight:::.brms_categorical_clean(out, dpars)
+  expect_identical(out$Response, c("4", "5", "4", "5", "4"))
+  expect_identical(
+    out$Cleaned_Parameter,
+    c("(Intercept)", "x", "(Intercept)", "x", "mu4_Intercept ~ mu5_x")
+  )
+})
