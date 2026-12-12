@@ -31,6 +31,7 @@ get_data(x, ...)
   transf = NULL,
   transf_args = NULL,
   ci = 0.95,
+  additional_variables = NULL,
   ...
 )
 }

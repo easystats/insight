@@ -100,6 +100,13 @@
 
 ## Bug fixes
 
+* `get_data()` for *metafor* models no longer fails when `additional_variables`
+  is passed, and `additional_variables = TRUE` now returns all variables of
+  the data.
+
+* `get_data()` for *metafor* models now uses the data stored in the model
+  object, so it also works for models fitted inside a function.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
