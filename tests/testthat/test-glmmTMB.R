@@ -773,24 +773,51 @@ test_that("get_predicted with new levels", {
   )
 })
 
-# test_that("get_variance", {
-#
-#   expect_warning(expect_equal(get_variance(m5), list(
-#     var.fixed = 0.32588694431268194762,
-#     var.random = 0.07842738279575413307,
-#     var.residual = 0.41218000030914692111,
-#     var.distribution = 0.41218000030914692111,
-#     var.dispersion = 0,
-#     var.intercept = c(site = 0.07842738279575474369)
-#   ),
-#   tolerance = 1e-3))
-#
-#   expect_warning(expect_equal(get_variance_fixed(m1), c(var.fixed = 1.09712435712435052437), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_random(m1), c(var.random = 0.86712737445492238386), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_residual(m1), c(var.residual = 0.02634500773355940087 ), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_distribution(m1), c(var.distribution = 0.02634500773355940087 ), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_dispersion(m1), c(var.dispersion = 0), tolerance = 1e-3))
-# })
+test_that("get_variance, zero-inflated poisson", {
+  # expected values changed in 975945312 (distribution-specific variance now
+  # includes the zero-inflation part, Zuur et al. 2012). Reference for
+  # var.residual: log1p(mean((1 - p) * (mu + p * mu^2)) / mu0), with mu0 the
+  # expected mean of the null model
+  out <- get_variance(m5)
+  expect_equal(
+    out,
+    list(
+      var.fixed = 0.32588694431268194762,
+      var.random = 0.07842738279575413307,
+      var.residual = 0.71050957,
+      var.distribution = 0.71050957,
+      var.dispersion = 0,
+      var.intercept = c(site = 0.07842738279575474369)
+    ),
+    tolerance = 1e-3,
+    ignore_attr = TRUE
+  )
+  p <- stats::predict(m5, type = "zprob")
+  mu <- stats::predict(m5, type = "conditional")
+  null_m <- null_model(m5)
+  mu0 <- exp(
+    glmmTMB::fixef(null_m)$cond[[1]] +
+      0.5 * as.numeric(glmmTMB::VarCorr(null_m)$cond$site)
+  )
+  expect_equal(
+    out$var.residual,
+    log1p(mean((1 - p) * (mu + p * mu^2)) / mu0),
+    tolerance = 1e-6
+  )
+  expect_equal(get_variance_dispersion(m5), c(var.dispersion = 0), tolerance = 1e-3)
+})
+
+test_that("get_variance, zero-inflated truncated poisson", {
+  expect_equal(get_variance_fixed(m1), c(var.fixed = 1.09712435712435052437), tolerance = 1e-3)
+  expect_equal(get_variance_random(m1), c(var.random = 0.86712737445492238386), tolerance = 1e-3)
+  expect_equal(get_variance_dispersion(m1), c(var.dispersion = 0), tolerance = 1e-3)
+  # FIXME: var.residual and var.distribution were 0.02634500773355940087 and
+  # are 0.1784163 since 975945312. Neither value matches a hand computation
+  # (0.76 with the zero-inflated Poisson formula or the hurdle zero-truncated
+  # Poisson variance), so the truncated-Poisson path is probably wrong.
+  # expect_equal(get_variance_residual(m1), c(var.residual = 0.02634500773355940087), tolerance = 1e-3)
+  # expect_equal(get_variance_distribution(m1), c(var.distribution = 0.02634500773355940087), tolerance = 1e-3)
+})
 
 test_that("find_algorithm", {
   expect_identical(
@@ -957,11 +984,6 @@ test_that("get_predicted", {
   expect_identical(x, y)
   expect_equal(x, z, ignore_attr = TRUE)
 
-  ## TODO
-
-  # not official supported raise warning
-  # expect_warning(get_predicted(m1, predict = "zprob"))
-  # expect_warning(get_predicted(m1, predict = "zprob", verbose = FALSE), NA)
   # the second warning is raised for zero-inflation models only. remove when
   # the zprob correction is implemented
   expect_warning(get_predicted(m1, predict = "prediction"))
@@ -999,28 +1021,29 @@ test_that("model_info, recognize ZI even without ziformula", {
   expect_true(out$is_hurdle)
 })
 
-## FIXME: test doesn't work on GitHuba
+skip_if_not_installed("withr")
 
-# skip_if_not_installed("withr")
-
-# withr::with_environment(
-#   new.env(),
-#   test_that("get_variance, ordered beta", {
-#     skip_if_not_installed("glmmTMB", minimum_version = "1.1.8")
-#     skip_if_not_installed("datawizard")
-#     skip_if_not_installed("lme4")
-#     skip_on_cran()
-#     data(sleepstudy, package = "lme4")
-#     sleepstudy$y <- datawizard::normalize(sleepstudy$Reaction)
-#     m <- glmmTMB::glmmTMB(
-#       y ~ Days + (Days | Subject),
-#       data = sleepstudy,
-#       family = glmmTMB::ordbeta()
-#     )
-#     out <- get_variance(m)
-#     expect_equal(out$var.distribution, 1.44250604187634, tolerance = 1e-4)
-#   })
-# )
+withr::with_environment(
+  new.env(),
+  test_that("get_variance, ordered beta", {
+    skip_if_not_installed("glmmTMB", minimum_version = "1.1.8")
+    skip_if_not_installed("datawizard")
+    skip_if_not_installed("lme4")
+    skip_on_cran()
+    data(sleepstudy, package = "lme4")
+    sleepstudy$y <- datawizard::normalize(sleepstudy$Reaction)
+    m <- glmmTMB::glmmTMB(
+      y ~ Days + (Days | Subject),
+      data = sleepstudy,
+      family = glmmTMB::ordbeta()
+    )
+    out <- get_variance(m)
+    # expected value changed in f2e2612d1 (variance of ordbeta is divided by
+    # 1 + phi). Reference: log1p(mu * (1 - mu) / (1 + phi) / mu^2), with mu the
+    # inverse-logit of the null-model intercept and phi = sigma(m)
+    expect_equal(out$var.distribution, 0.1376229, tolerance = 1e-4)
+  })
+)
 
 test_that("get/find_parameters with dispersion-random", {
   skip_if_not_installed("glmmTMB", minimum_version = "1.1.10")
