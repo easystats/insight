@@ -114,6 +114,25 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
+* `get_variance()`, and with it `performance::r2_nakagawa()` and
+  `performance::icc()`, now compute the distribution-specific variance of beta
+  models with logit or cloglog link on the link scale (#381). Before, all beta
+  models used the log-link approximation of Nakagawa et al. (2017),
+  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
+  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
+  Conditional and marginal R2 and the ICC of beta mixed models were too high,
+  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
+  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
+  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
+  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
+  "trigamma"` uses the exact variance of the linked response,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
+  numerical integration for the cloglog link. Before, `"trigamma"` returned
+  implausibly large values for beta models. The cloglog link, which returned
+  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
+  are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
+  change as a result. The default `approximation` is unchanged.
+
 * `clean_parameters()` returns a `Response` column for **brms** models with
   `categorical()` or `multinomial()` family. The column holds the response
   level. The `mu<level>_` prefix is removed from the cleaned parameter names

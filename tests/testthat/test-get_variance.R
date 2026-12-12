@@ -446,6 +446,98 @@ test_that("distribution variance for betabinomial uses the model's link", {
   )
 })
 
+test_that("exact cloglog variance of beta models for extreme mu and phi, #381", {
+  f <- insight:::.variance_beta_cloglog_exact
+  # for small mu * phi, cloglog(Y) is log(Y) up to O(Y), so that
+  # Var(g(Y)) = trigamma(mu * phi) - trigamma(phi)
+  for (mu in c(1e-12, 1e-10, 1e-6)) {
+    for (phi in c(0.1, 1, 10)) {
+      expect_equal(f(mu, phi), trigamma(mu * phi) - trigamma(phi), tolerance = 1e-5)
+    }
+  }
+  # reference values: composite Gauss-Legendre quadrature over t = cloglog(y) on a dense panel grid
+  expect_equal(f(0.001, 1), 1e6, tolerance = 1e-3)
+  expect_equal(f(0.5, 0.1), 327.75, tolerance = 1e-3)
+  expect_equal(f(0.999, 0.1), 2.0881, tolerance = 1e-4)
+  expect_equal(f(1 - 1e-6, 1), 1.6449, tolerance = 1e-4)
+  expect_equal(f(c(0.5, 1e-10), 1), c(4.7536, 1e20), tolerance = 1e-4)
+  # non-finite input returns NA
+  expect_identical(f(c(NA, 0.5), 1)[1], NA_real_)
+  expect_identical(f(c(0.5, 0.5), c(NaN, 1)), c(NA_real_, f(0.5, 1)))
+  expect_identical(f(Inf, 1), NA_real_)
+  expect_identical(f(0.5, Inf), NA_real_)
+})
+
+test_that("distribution variance for beta uses the link scale, #381", {
+  skip_if_not_installed("glmmTMB")
+  f <- insight:::.variance_family_beta_link
+
+  # compare each formula with the empirical variance of g(Y), Y ~ Beta(mu, phi)
+  set.seed(381)
+  for (mu in c(0.2, 0.5, 0.8)) {
+    for (phi in c(5, 50)) {
+      y <- stats::rbeta(2e5, mu * phi, (1 - mu) * phi)
+      # exact variances
+      expect_equal(f(mu, phi, "logit", "trigamma"), stats::var(stats::qlogis(y)), tolerance = 0.03)
+      expect_equal(f(mu, phi, "cloglog", "trigamma"), stats::var(log(-log1p(-y))), tolerance = 0.03)
+    }
+  }
+  # delta method, large precision
+  y <- stats::rbeta(2e5, 0.5 * 200, 0.5 * 200)
+  expect_equal(f(0.5, 200, "logit", "delta"), stats::var(stats::qlogis(y)), tolerance = 0.05)
+  expect_equal(f(0.5, 200, "cloglog", "lognormal"), stats::var(log(-log1p(-y))), tolerance = 0.05)
+  # singular densities at 0 or 1
+  y <- stats::rbeta(2e5, 0.8 * 2, 0.2 * 2)
+  expect_equal(f(0.8, 2, "cloglog", "trigamma"), stats::var(log(-log1p(-y))), tolerance = 0.05)
+
+  d <- data.frame(
+    g = factor(rep(1:40, each = 10)),
+    x = rnorm(400)
+  )
+  eta <- -1 + 0.5 * d$x + rnorm(40, 0, 0.5)[d$g]
+  p <- 1 - exp(-exp(eta))
+  d$y <- stats::rbeta(400, p * 20, (1 - p) * 20)
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    data = d,
+    family = glmmTMB::beta_family(link = "cloglog")
+  )
+  b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
+  mu <- 1 - exp(-exp(b0))
+  phi <- stats::sigma(m)
+  expect_no_warning(out <- get_variance(m))
+  expected <- mu / ((1 + phi) * (1 - mu) * log(1 - mu)^2)
+  expect_equal(out$var.distribution, expected, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(
+    get_variance_distribution(m, approximation = "trigamma", verbose = FALSE),
+    f(mu, phi, "cloglog", "trigamma"),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+
+  # logit link
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    data = d,
+    family = glmmTMB::beta_family()
+  )
+  b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
+  mu <- stats::plogis(b0)
+  phi <- stats::sigma(m)
+  expect_equal(
+    get_variance_distribution(m, verbose = FALSE),
+    1 / (mu * (1 - mu) * (1 + phi)),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    get_variance_distribution(m, approximation = "trigamma", verbose = FALSE),
+    trigamma(mu * phi) + trigamma((1 - mu) * phi),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+})
+
 test_that("get_variance errors when performance is not installed, #928", {
   real_check <- check_if_installed
   # pretend that "performance" is not installed

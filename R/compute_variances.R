@@ -573,19 +573,28 @@
     # (Ordered) Beta  ----
     # --------------------
 
+    # beta models with logit or cloglog link, see `.variance_family_beta_link()`.
+    # Ordered beta models only have a logit link. They keep the log-link
+    # approximation, see `.variance_family_orderedbeta()`.
     resid.variance <- switch(
       faminfo$link_function,
-      logit = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        name = name,
-        approx_method = approx_method,
-        model_component = model_component,
-        verbose = verbose
-      ),
+      logit = ,
+      cloglog = ,
+      clogloglink = if (faminfo$link_function != "logit" && faminfo$is_orderedbeta) {
+        .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+      } else {
+        .variance_distributional(
+          model,
+          faminfo = faminfo,
+          sig = sig,
+          model_null = model_null,
+          revar_null = revar_null,
+          name = name,
+          approx_method = approx_method,
+          model_component = model_component,
+          verbose = verbose
+        )
+      },
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
   } else {
@@ -702,7 +711,11 @@
       faminfo$family,
       # beta-alike (betabinomial also allows probit and cloglog links,
       # so it uses the model's inverse link below)
-      beta = ,
+      beta = if (faminfo$link_function %in% c("cloglog", "clogloglink")) {
+        link_inverse(model)(mu)
+      } else {
+        stats::plogis(mu)
+      },
       ordbeta = stats::plogis(mu),
       # for count models, Nakagawa et al. suggest this transformation
       poisson = ,
@@ -729,6 +742,16 @@
   # If variances for conditional model only are requested, we check the same
   # families below again.
   # ------------------------------------------------------------------
+
+  # beta models with logit or cloglog link: variance of the linked response,
+  # see `.variance_family_beta_link()`. The log-link approximations
+  # of Nakagawa et al. (2017) below are not valid for these links.
+  if (
+    identical(faminfo$family, "beta") &&
+      faminfo$link_function %in% c("logit", "cloglog", "clogloglink")
+  ) {
+    return(.variance_family_beta_link(mu, sig, faminfo$link_function, approx_method))
+  }
 
   cvsquared <- tryCatch(
     {
@@ -911,6 +934,113 @@
   # stats::family(model)$variance(mu)
   # But the conditional variance should definitely be divided by (1+phi)
   # see also https://github.com/easystats/performance/issues/742
+}
+
+
+# Distribution-specific variance of a beta model on the link scale, for the
+# logit and cloglog link. Let Y ~ Beta(mu * phi, (1 - mu) * phi), so that
+# Var(Y) = mu * (1 - mu) / (1 + phi), as in `.variance_family_beta()`, and
+# let g be the link function. The approximations of Nakagawa et al. (2017),
+# cv^2 = Var(Y) / mu^2 with log1p(), delta, or trigamma(), are derived for the
+# log link. They do not hold for other links.
+#
+# - "delta" and "lognormal": first-order delta method,
+#   Var(g(Y)) = g'(mu)^2 * Var(Y) (Casella & Berger, 2002, Statistical
+#   Inference, Sec. 5.5.4). For the logit link, g'(mu) = 1 / (mu * (1 - mu)),
+#   so Var(g(Y)) = 1 / (mu * (1 - mu) * (1 + phi)). For the cloglog link,
+#   g(mu) = log(-log(1 - mu)) and g'(mu) = -1 / ((1 - mu) * log(1 - mu)).
+# - "trigamma": exact variance of g(Y). For the logit link,
+#   Var(logit(Y)) = trigamma(mu * phi) + trigamma((1 - mu) * phi), because
+#   logit(Y) is the difference of two log-gamma variables. For the cloglog
+#   link, the variance has no closed form, so we integrate over the beta
+#   density with `stats::integrate()`, and use the delta method if the
+#   integration fails.
+.variance_family_beta_link <- function(mu, phi, link, approx_method = "lognormal") {
+  is_logit <- identical(link, "logit")
+  if (identical(approx_method, "trigamma")) {
+    if (is_logit) {
+      return(trigamma(mu * phi) + trigamma((1 - mu) * phi))
+    }
+    return(.variance_beta_cloglog_exact(mu, phi))
+  }
+  if (is_logit) {
+    1 / (mu * (1 - mu) * (1 + phi))
+  } else {
+    (mu * (1 - mu) / (1 + phi)) / ((1 - mu) * log1p(-mu))^2
+  }
+}
+
+
+# exact variance of cloglog(Y), Y ~ Beta(mu * phi, (1 - mu) * phi), by numerical
+# integration. We integrate over t = cloglog(y), where y = 1 - exp(-exp(t)) and
+# dy / dt = exp(t - exp(t)), because the beta density can be singular at 0 and 1
+# but the density of t is smooth. The integration range is split around the
+# delta-method mean and standard deviation, to not miss the peak.
+.variance_beta_cloglog_exact <- function(mu, phi) {
+  phi <- rep_len(phi, length(mu))
+  vapply(
+    seq_along(mu),
+    function(i) {
+      m <- mu[i]
+      p <- phi[i]
+      a <- m * p
+      b <- (1 - m) * p
+      if (!is.finite(m) || !is.finite(p)) {
+        return(NA_real_)
+      }
+      delta_var <- .variance_family_beta_link(m, p, "cloglog", "delta")
+      tryCatch(
+        {
+          t0 <- log(-log1p(-m))
+          s <- sqrt(delta_var)
+          lower <- t0 - 60 / min(a, 1)
+          # integrate (t - t0) / sc, to avoid cancellation in the variance and keep the
+          # integrand of order 1 if the left tail is wide
+          sc <- 1 / min(a, 1)
+          # The delta-method sd is far too large on the right side for small mu (the
+          # right tail of t is bounded), so cap the upper limit. Beyond log(60 / b) the
+          # density decays like exp(-b * exp(t)).
+          upper <- min(t0 + 8 * s + 10, max(t0, log(60 / b)) + 15)
+          # for small mu * phi, the left tail of t is wide, so add breaks that grow
+          # geometrically with the distance from t0
+          left <- t0 - 8 * s * 4^seq_len(max(0, ceiling(log(max(t0 - lower, 1) / (8 * s), 4))))
+          breaks <- sort(unique(pmin(pmax(
+            c(lower, left, t0 - 8 * s, t0 - 2 * s, t0, t0 + 2 * s, t0 + 8 * s, upper),
+            lower
+          ), upper)))
+          moment <- function(k) {
+            sum(vapply(
+              seq_len(length(breaks) - 1),
+              function(j) {
+                stats::integrate(
+                  function(t) {
+                    # log(y) = log(-expm1(-exp(t))). For t < -30, y = exp(t) to double precision,
+                    # and exp(t) underflows for t < -745. The log density of t is
+                    # (a - 1) * log(y) + t - b * exp(t) - lbeta(a, b). Write it as
+                    # a * log(y) + (t - log(y)) to avoid cancellation for large negative t.
+                    log_y <- ifelse(t < -30, t, log(-expm1(-exp(t))))
+                    log_dens <- a * log_y + ifelse(t < -30, 0, t - log_y) - b * exp(t) - lbeta(a, b)
+                    ((t - t0) / sc)^k * exp(log_dens)
+                  },
+                  breaks[j],
+                  breaks[j + 1],
+                  rel.tol = 1e-10,
+                  abs.tol = 1e-14,
+                  subdivisions = 500L,
+                  stop.on.error = FALSE
+                )$value
+              },
+              numeric(1)
+            ))
+          }
+          out <- sc^2 * (moment(2) - moment(1)^2)
+          if (is.finite(out) && out > 0) out else delta_var
+        },
+        error = function(e) delta_var
+      )
+    },
+    numeric(1)
+  )
 }
 
 
