@@ -100,6 +100,15 @@
 
 ## Bug fixes
 
+* `get_datagrid()` with `range = "iqr"` no longer errors for numeric
+  variables that contain missing values.
+
+* `get_datagrid()` with `preserve_range = TRUE` kept values outside of the range
+  of the data, if the data of the model had row names that are not `1, 2, 3, ...`,
+  for example after missing values were removed or with a `subset`. Matching the
+  combinations of factors is also faster (2.5 seconds to 0.05 seconds for a model
+  with three factors and 10,000 grid rows).
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without

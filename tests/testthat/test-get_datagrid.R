@@ -1455,3 +1455,31 @@ test_that("get_datagrid - weighted data grids, models with weights", {
   expect_identical(dim(out1), c(18L, 4L))
   expect_identical(dim(out2), c(18L, 5L))
 })
+
+test_that("get_datagrid, range = 'iqr' with missing values", {
+  x <- iris$Sepal.Length
+  x[c(1, 50, 100)] <- NA
+  expect_identical(
+    get_datagrid(x, range = "iqr", digits = 15),
+    get_datagrid(x[!is.na(x)], range = "iqr", digits = 15)
+  )
+})
+
+test_that("get_datagrid, preserve_range with non-default row names", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b"), each = 10), x = c(1:10, 101:110), y = rnorm(20))
+  d$x[1:2] <- NA
+  m <- lm(y ~ g * x, data = d)
+  out <- get_datagrid(m, by = c("g", "x"), length = 3)
+  expect_identical(as.character(out$g), c("a", "b"))
+  expect_equal(out$x, c(3, 110))
+  # same result for a model fit on data with default row names
+  d2 <- d[3:20, ]
+  row.names(d2) <- NULL
+  out2 <- get_datagrid(lm(y ~ g * x, data = d2), by = c("g", "x"), length = 3)
+  expect_equal(out$x, out2$x)
+  # combination of factor levels that does not appear in the data
+  d3 <- d2[!(d2$g == "a" & d2$x > 5), ]
+  out3 <- get_datagrid(lm(y ~ g * x, data = d3), by = c("g", "x"), length = 3)
+  expect_equal(out3$x, c(3, 110))
+})
