@@ -107,6 +107,11 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
+* `clean_parameters()` returns a `Response` column for **brms** models with
+  `categorical()` or `multinomial()` family. The column holds the response
+  level. The `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
 * `get_predicted()` for *glmmTMB* models with truncated families (for example
   `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
   intervals from the standard errors of `predict(type = "response")`. Before,
