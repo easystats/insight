@@ -476,7 +476,13 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
   # Get weights
   w <- get_weights(x, null_as_ones = TRUE)
-  res <- get_residuals(x, verbose = verbose)
+  # default residuals of glm and gam are deviance residuals, which already
+  # contain the square root of the weights
+  if (inherits(x, c("glm", "gam"))) {
+    res <- get_residuals(x, type = "response", verbose = verbose)
+  } else {
+    res <- get_residuals(x, verbose = verbose)
+  }
 
   excl <- w == 0
   if (any(excl)) {
@@ -531,6 +537,14 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 .get_loglikelihood_glm <- function(x, info, verbose = TRUE, ...) {
   fam <- info$family
   resp <- get_response(x, as_proportion = TRUE, verbose = verbose)
+  # get_response() returns the variables of `cbind(succ, total - succ)`, not
+  # the evaluated columns
+  if (isTRUE(info$is_binomial)) {
+    cbind_response <- .get_cbind_response(x)
+    if (!is.null(cbind_response)) {
+      resp <- cbind_response
+    }
+  }
   w <- get_weights(x, null_as_ones = TRUE)
   dev <- stats::deviance(x)
   disp <- dev / sum(w)
@@ -584,6 +598,34 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 
 # Helpers -----------------------------------------------------------------
+
+# evaluates the arguments of a response like `cbind(a, b - a)`, if at least one
+# of them is not a plain variable. Returns `NULL` for all other responses.
+.get_cbind_response <- function(x) {
+  response <- find_response(x, combine = TRUE)
+  if (length(response) != 1L) {
+    return(NULL)
+  }
+  expr <- .safe(str2lang(response))
+  if (!is.call(expr) || !identical(expr[[1]], quote(cbind))) {
+    return(NULL)
+  }
+  args <- as.list(expr)[-1]
+  if (length(args) < 2L || all(vapply(args, is.symbol, logical(1)))) {
+    return(NULL)
+  }
+  model_data <- get_data(x, verbose = FALSE)
+  env <- .safe(environment(stats::formula(x)))
+  if (is.null(env)) {
+    env <- parent.frame()
+  }
+  values <- .safe(lapply(args, eval, envir = model_data, enclos = env))
+  if (is.null(values) || length(unique(lengths(values))) != 1L) {
+    return(NULL)
+  }
+  as.data.frame(stats::setNames(values, paste0("V", seq_along(values))))
+}
+
 
 .loglikelihood_prep_output <- function(
   x,
