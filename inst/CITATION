@@ -1,3 +1,5 @@
+citation(auto = meta)
+
 bibentry(
   bibtype = "article",
 	title = "{insight}: A Unified Interface to Access Information from Model Objects in {R}.",
