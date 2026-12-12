@@ -72,3 +72,26 @@ test_that("get_transformation - base-log", {
   expect_equal(f$transformation(10), 1, tolerance = 1e-4)
   expect_equal(f$inverse(1), 10, tolerance = 1e-4)
 })
+
+test_that("get_transformation - simple transformations", {
+  cases <- list(
+    log2 = lm(log2(mpg) ~ hp, data = mtcars),
+    log10 = lm(log10(mpg) ~ hp, data = mtcars),
+    log1p = lm(log1p(mpg) ~ hp, data = mtcars),
+    exp = lm(exp(mpg / 100) ~ hp, data = mtcars),
+    sqrt = lm(sqrt(mpg) ~ hp, data = mtcars),
+    expm1 = lm(expm1(mpg / 100) ~ hp, data = mtcars)
+  )
+  expected <- list(
+    log2 = c(log2(5), 2^5),
+    log10 = c(log10(5), 10^5),
+    log1p = c(log1p(5), expm1(5)),
+    exp = c(exp(5), log(5)),
+    sqrt = c(sqrt(5), 5^2),
+    expm1 = c(expm1(5), log1p(5))
+  )
+  for (nm in names(cases)) {
+    fun <- get_transformation(cases[[nm]])
+    expect_equal(c(fun$transformation(5), fun$inverse(5)), expected[[nm]], info = nm)
+  }
+})

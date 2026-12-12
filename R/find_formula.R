@@ -186,6 +186,25 @@ find_formula.default <- function(x, verbose = TRUE, ...) {
 
 
 #' @export
+find_formula.segmented <- function(x, verbose = TRUE, ...) {
+  f <- .safe(list(conditional = stats::formula(x)))
+  # remove the helper terms that `segmented()` adds to the formula (the
+  # difference terms "U1.x" and the gradient terms "psi1.x")
+  helper_terms <- unlist(x$nameUV[c("U", "V")], use.names = FALSE)
+  if (!is.null(f) && length(helper_terms)) {
+    f$conditional <- .safe(
+      stats::update(
+        f$conditional,
+        stats::as.formula(paste(". ~ . -", paste(helper_terms, collapse = " - ")))
+      ),
+      f$conditional
+    )
+  }
+  .find_formula_return(f, verbose = verbose)
+}
+
+
+#' @export
 find_formula.asym <- function(x, verbose = TRUE, ...) {
   modified_f <- safe_deparse(stats::formula(x))
   # limitation: we can't preserve "*" and ":"
