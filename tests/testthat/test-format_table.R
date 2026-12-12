@@ -364,3 +364,34 @@ test_that("correct label formatting for multiple occurrences of parameter names"
     sprintf("%.2f", as.data.frame(out)$Coefficient)
   )
 })
+
+test_that("format_table() places idvars columns before glue columns", {
+  x <- data.frame(
+    Coefficient = c(0.5, 1.2),
+    SE = c(0.1, 0.2),
+    CI = 0.95,
+    CI_low = c(0.3, 0.8),
+    CI_high = c(0.7, 1.6),
+    p = c(0.01, 0.2),
+    Xval = c(1, 3),
+    Zlev = c("q", "w"),
+    method = "ols",
+    stringsAsFactors = FALSE
+  )
+  out <- format_table(x, select = "ci")
+  expect_identical(
+    colnames(out),
+    c("Coefficient (95% CI)", "method", "Xval", "Zlev")
+  )
+
+  attr(x, "idvars") <- c("Xval", "Zlev")
+  out <- format_table(x, select = "ci")
+  expect_identical(
+    colnames(out),
+    c("Xval", "Zlev", "Coefficient (95% CI)", "method")
+  )
+  expect_identical(
+    out[["Coefficient (95% CI)"]],
+    c("0.50 (0.30, 0.70)", "1.20 (0.80, 1.60)")
+  )
+})

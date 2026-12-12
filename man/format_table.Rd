@@ -124,9 +124,10 @@ and p-values (and similar, like \code{pd} or \code{BF} for Bayesian models), bec
 these are assumed to be included or intentionally excluded when using \code{select}.
 The new column order will be: Parameter columns first, followed by the "glue"
 columns, followed by all remaining columns. If further columns should also be
-placed first, add those as \code{focal_terms} attributes to \code{x}. I.e., following
-columns are considers as "parameter columns" and placed first:
-\code{c(easystats_columns("parameter"), attributes(x)$focal_terms)}.
+placed first, add those as \code{focal_terms} or \code{idvars} attributes to \code{x}. Use
+\code{idvars} for columns that, besides or instead of \code{Parameter}, identify a row.
+I.e., following columns are considers as "parameter columns" and placed first:
+\code{c(easystats_columns("parameter"), attributes(x)$focal_terms, attributes(x)$idvars)}.
 
 \strong{Note:} glue-like syntax is still experimental in the case of more complex models
 (like mixed models) and may not return expected results.}
