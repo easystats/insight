@@ -386,7 +386,15 @@ get_predicted.glmmTMB <- function(
   # "expectation" for zero-inflated? we need a special handling
   # for predictions and CIs here.
 
-  if (my_args$scale == "response" && my_args$info$is_zero_inflated) {
+  # truncated families (hurdle models): `predict(type = "response")` returns
+  # the mean of the truncated distribution, times the probability of a non-zero
+  # from the zero-inflation component. The SE from `predict(se.fit = TRUE)`
+  # refers to this quantity. Simulating from the conditional and
+  # zero-inflation parameters and applying the inverse link would give
+  # the untruncated mean, see #681. These models use the else-branch below.
+  is_truncated_family <- isTRUE(my_args$info$is_hurdle)
+
+  if (my_args$scale == "response" && my_args$info$is_zero_inflated && !is_truncated_family) {
     # intermediate step: prediction from ZI model, for non-truncated families!
     # for truncated family, behaviour in glmmTMB changed in 1.1.5  to correct
     # conditional and response predictions
