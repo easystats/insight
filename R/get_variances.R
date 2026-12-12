@@ -455,10 +455,19 @@ get_variance.HLfit <- function(
   if (is.null(random)) {
     return(NULL)
   }
+  if (!is.null(random$unsupported) && verbose) {
+    format_warning(
+      paste0(
+        "Random effects with `rand.family = ",
+        random$unsupported,
+        "` are not supported. The random effect variance is `NA`."
+      )
+    )
+  }
   X <- get_modelmatrix(x)
-  beta <- spaMM::fixef(x)
-  beta <- beta[!is.na(beta)]
-  var.fixed <- stats::var(as.vector(X[, names(beta), drop = FALSE] %*% beta))
+  fixed_coefs <- spaMM::fixef(x)
+  fixed_coefs <- fixed_coefs[!is.na(fixed_coefs)]
+  var.fixed <- stats::var(as.vector(X[, names(fixed_coefs), drop = FALSE] %*% fixed_coefs))
 
   var.distribution <- NULL
   if (component %in% c("residual", "distribution", "all")) {
@@ -523,10 +532,30 @@ get_variance.HLfit <- function(
   if (!"(Intercept)" %in% colnames(X)) {
     X <- cbind("(Intercept)" = 1, X)
   }
+  groups <- unique(vc$Group)
+  # `rand.family` gives the distribution of each random effect `u`, and its
+  # link gives `v`, the random effect on the scale of the linear predictor.
+  # `lambda` (the variance in `VarCorr()`) is the variance of `u`.
+  rand_families <- vapply(
+    model$rand.families,
+    function(f) paste0(f$family, "(", f$link, ")"),
+    character(1)
+  )
+  unsupported <- .hlfit_unsupported_families(rand_families, vc, groups)
+  if (!is.null(unsupported)) {
+    return(list(total = NA_real_, intercept = NA_real_, unsupported = unsupported))
+  }
   total <- 0
   intercept <- numeric(0)
-  for (group in unique(vc$Group)) {
+  for (i_group in seq_along(groups)) {
+    group <- groups[i_group]
     g <- vc[vc$Group == group, , drop = FALSE]
+    # With `Gamma(log)`, `u` has a gamma distribution with mean 1 and variance
+    # `lambda`, i.e. shape `1 / lambda`, so that `Var(log(u)) = trigamma(1 / lambda)`
+    if (isTRUE(rand_families[i_group] == "Gamma(log)")) {
+      g$Variance <- trigamma(1 / g$Variance)
+      g$Std.Dev. <- sqrt(g$Variance)
+    }
     k <- nrow(g)
     sigma_g <- diag(g$Variance, k)
     for (i in seq_len(k)) {
@@ -546,11 +575,28 @@ get_variance.HLfit <- function(
 }
 
 
+# random-effect families that `.hlfit_random_variance()` cannot handle. Supported
+# are `gaussian(identity)`, and `Gamma(log)` for random intercepts.
+.hlfit_unsupported_families <- function(rand_families, vc, groups) {
+  non_gaussian <- rand_families[rand_families != "gaussian(identity)"]
+  if (!length(non_gaussian)) {
+    return(NULL)
+  }
+  n_terms <- vapply(groups, function(group) sum(vc$Group == group), integer(1))
+  supported <- length(rand_families) == length(groups) &&
+    all(rand_families == "gaussian(identity)" | (rand_families == "Gamma(log)" & n_terms == 1L))
+  if (supported) {
+    return(NULL)
+  }
+  toString(unique(non_gaussian))
+}
+
+
 # null model with the random effects (and offset) of the model
 .hlfit_null_model <- function(model) {
   f <- stats::formula(model)
   fixed <- attr(stats::terms(find_formula(model, verbose = FALSE)$conditional), "term.labels")
-  fixed <- fixed[!grepl("^offset[(]", fixed)]
+  fixed <- fixed[!startsWith(fixed, "offset(")]
   null_formula <- f
   if (length(fixed)) {
     null_formula <- stats::update(

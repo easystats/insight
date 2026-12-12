@@ -61,6 +61,9 @@
 
 * `get_variance()` supports mixed models from package *spaMM* (`HLfit`
   objects), so that `r2_nakagawa()` and `icc()` work for them (performance#246).
+  For random effects with `rand.family = Gamma(log)`, the variance is computed on
+  the scale of the linear predictor. Other non-gaussian random effects return
+  `NA` with a warning.
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.

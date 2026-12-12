@@ -45,3 +45,30 @@ test_that("get_variance() for non-Gaussian spaMM models", {
   )
   expect_gt(get_variance(m)$var.distribution, 0)
 })
+
+
+test_that("get_variance() for spaMM models with non-gaussian random effects", {
+  set.seed(1384)
+  d <- data.frame(g = factor(rep(1:40, each = 10)), x = rnorm(400))
+  u <- rgamma(40, shape = 4, rate = 4)
+  d$y <- rpois(400, exp(0.5 + 0.3 * d$x) * u[d$g])
+  m <- spaMM::fitme(y ~ x + (1 | g), data = d, family = poisson(), rand.family = Gamma(log))
+  # lambda is the variance of u; the linear predictor contains log(u), and
+  # u ~ Gamma(shape = 1 / lambda, scale = lambda) gives Var(log(u)) = trigamma(1 / lambda)
+  lambda <- spaMM::VarCorr(m)$Variance[1]
+  out <- get_variance(m)
+  expect_equal(out$var.random, trigamma(1 / lambda), ignore_attr = TRUE)
+  expect_equal(out$var.intercept, trigamma(1 / lambda), ignore_attr = TRUE)
+  expect_gt(out$var.random, lambda)
+
+  d$z <- rbinom(400, 1, plogis(0.2 + 0.5 * d$x + rnorm(40, 0, 0.5)[d$g]))
+  m <- spaMM::fitme(
+    z ~ x + (1 | g),
+    data = d,
+    family = binomial(),
+    rand.family = spaMM::Beta(logit)
+  )
+  expect_warning(out <- get_variance(m), "Beta(logit)", fixed = TRUE)
+  expect_true(is.na(out$var.random))
+  expect_silent(get_variance(m, verbose = FALSE))
+})
