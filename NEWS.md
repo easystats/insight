@@ -2,6 +2,24 @@
 
 ## New supported models
 
+* Support for models from package *saemix* (`SaemixObject`). `model_info()`,
+  `find_formula()`, `find_parameters()`, `get_parameters()`, `get_data()`,
+  `n_obs()`, `link_function()` and `link_inverse()` work for these nonlinear
+  mixed models (#720).
+
+* Support for models from package *unmarked* (`unmarkedFit`, e.g. `occu()` and
+  `pcount()`). `model_info()`, `find_formula()`, `find_predictors()`,
+  `find_parameters()`, `get_parameters()`, `get_varcov()`, `get_data()`,
+  `n_obs()`, `link_function()` and `link_inverse()` work for these models. The
+  state submodel is the `conditional` component, the detection submodel the
+  `detection` component (#187).
+
+* Support for time series models from package *fable* (`mdl_ts`, fitted with
+  `fabletools::model()`). `model_info()`, `find_formula()`, `find_response()`,
+  `find_predictors()`, `find_parameters()`, `get_data()`, `n_obs()`,
+  `link_function()` and `link_inverse()` work for these models. Before,
+  `find_parameters()` returned the column names of the coefficient table (#717).
+
 * Support for models from package *bartisan*. These forests have no
   coefficients, so they are supported as Bayesian models: `get_predicted()`
   summarizes their posterior draws, and `model_info()`, `find_formula()`, and
@@ -13,7 +31,33 @@
   `fastglm_twopart()`, `fastglm_ordinal()`, `fastglm_ordinal_streaming()`, and
   `fastglm_multinom()`.
 
+* Support for models from package *segmented*. `find_formula()`,
+  `find_predictors()` and `get_data()` no longer return the helper terms
+  that `segmented()` adds to the model (such as `U1.x` and `psi1.x`), and
+  `find_statistic()` returns the statistic of the underlying `lm` or `glm`
+  (#460).
+
+* Support for models from package *did*: `MP` objects from `att_gt()` and
+  `AGGTEobj` objects from `aggte()`. `get_parameters()`, `find_parameters()`,
+  `get_statistic()`, `get_varcov()` (`MP` only), `find_formula()`,
+  `find_predictors()`, `find_response()`, `get_data()` and `model_info()` work
+  for these objects (#870).
+
+* Support for models from package *earth*. `model_info()` no longer errors for
+  `earth` models. It returns a Gaussian model, or the GLM family of models fit
+  with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`
+  work for these models (#399).
+
 ## Changes
+
+* `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
+  use the `predict()` methods of the packages, because `get_modelmatrix()`
+  cannot rebuild the transformed model matrix from new data. Confidence
+  intervals are not available. `get_predicted()` no longer fails for `wbm`
+  models without `data` and no longer warns about standard errors for `plm`
+  models (#614).
+
+* The package license changed from GPL-3 to MIT (#368).
 
 * `get_variance()` supports mixed models from package *spaMM* (`HLfit`
   objects), so that `r2_nakagawa()` and `icc()` work for them (performance#246).
@@ -25,6 +69,13 @@
   including models with multivariate or categorical responses. Before, the
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
+
+* `get_residuals()` returns response residuals for binary models from
+  `rms::lrm()`, also when the model was fit without `y = TRUE`.
+
+* The documentation of `get_predicted()` now describes which sources of
+  uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
+  include more of them with `iterations` (#677).
 
 * `null_model()` for `DirichletRegModel` models from package *DirichletReg*
   returns a model with intercept-only means for all components. The default
@@ -38,6 +89,13 @@
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
+* The documentation of `get_predicted_ci()` states that `predictions` must be on
+  the link scale, and why its standard errors differ from those of
+  `get_predicted()` for models like *glmmTMB* (#797).
+
+* The vignette on formatting, printing and exporting tables has a section on
+  APA-style tables made with `export_table(format = "tt")` (#1184).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 
@@ -48,12 +106,38 @@
 
 ## Bug fixes
 
+* `n_obs()` for *MCMCglmm* models returns the number of observations for
+  models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
+  Before, it returned the number of observations of the first residual term.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
+
+* `clean_parameters()` returns a `Response` column for **brms** models with
+  `categorical()` or `multinomial()` family. The column holds the response
+  level. The `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
+* `get_predicted()` for *glmmTMB* models with truncated families (for example
+  `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
+  intervals from the standard errors of `predict(type = "response")`. Before,
+  the intervals came from simulations that used the mean without truncation,
+  so they were too wide for models with a zero-inflation component. Models without a
+  zero-inflation component returned no interval (#681).
+
+* `get_variance()` returns `NA` with a warning for the distribution-specific
+  variance of `glmmTMB` models with `compois()` family. The variance of this
+  distribution has no closed form. Before, the returned value was not an
+  estimate of this variance, which gave wrong values for R2 and ICC in the
+  *performance* package (#1127).
+
+* `get_data()` for `htest` objects returned `NULL` if a variable name in the
+  test's data name contained "and" or "by", such as `brand` or `standby`. The
+  data name is now split only at the words "and" and "by".
 
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
