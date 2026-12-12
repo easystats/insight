@@ -100,6 +100,20 @@
 
 ## Bug fixes
 
+* `get_predicted()` with `predict = "prediction"` for binomial models with
+  `cbind(successes, failures)` responses, or with proportions and prior
+  weights, now uses the number of trials of each observation. Before, it used
+  one trial, which gave intervals that were too wide.
+
+* `get_predicted()` with `predict = "prediction"` for Gamma `glm` and `glmer`
+  models returned the error "object 'ci_low' not found". It now returns
+  quantiles of the Gamma distribution. For other families without prediction
+  intervals, it warns and returns confidence intervals.
+
+* `get_dispersion()` returned 0 for `glm` models without prior weights and a
+  family other than Poisson, binomial and negative binomial (for example
+  Gamma).
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
