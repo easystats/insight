@@ -27,7 +27,16 @@ test_that("glmmTMB, truncated_poisson", {
   expect_equal(out$R2_conditional, 0.2839070, tolerance = 1e-4, ignore_attr = TRUE)
   expect_equal(out$R2_marginal, 0.2511671, tolerance = 1e-4, ignore_attr = TRUE)
 
-  # MuMIn ignores the zero part of hurdle models, so the values of the full
-  # model are not comparable. The value of the full model is validated in
+  # MuMIn:::r.squaredGLMM.glmmTMB() warns that the effects of the zero-inflation
+  # model are ignored and passes the model to the merMod method. For families
+  # that it does not know (such as truncated_poisson), this method calls
+  # insight::get_variance_residual() for the distribution variance, and uses the
+  # fixed effects of the conditional model. The values are thus the ones of the
+  # conditional model with insight's variance of the full response. This
+  # confirms the fixed effects and random effects variances, but is no
+  # independent check of the distribution variance, which is validated in
   # "test-get_variance_glmmTMB_families.R".
+  out1 <- suppressWarnings(MuMIn::r.squaredGLMM(m))
+  expect_equal(out1[1, "R2m"], out$R2_marginal, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out1[1, "R2c"], out$R2_conditional, ignore_attr = TRUE, tolerance = 1e-4)
 })
