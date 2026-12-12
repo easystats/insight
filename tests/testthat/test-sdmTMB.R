@@ -158,7 +158,9 @@ test_that("find_predictors, time column passed through a variable", {
     find_variables(m_time, flatten = TRUE),
     c("observed", "b1", "b2", "year")
   )
-  expect_true(all(c("observed", "b1", "b2", "year") %in% colnames(get_data(m_time))))
+  # without the time variable, get_data() warns and falls back to the model frame
+  out <- expect_silent(get_data(m_time))
+  expect_named(out, c("observed", "b1", "b2", "year"), ignore.order = TRUE)
 })
 
 
