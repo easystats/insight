@@ -163,7 +163,7 @@ is_regression_model <- function(x) {
     "trimcibt", "truncreg",
 
     # u --------------------
-    "unmarkedFit",
+    "ulam", "unmarkedFit",
 
     # v --------------------
     "varest", "vgam", "vglm",

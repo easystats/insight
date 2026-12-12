@@ -234,7 +234,8 @@ find_statistic.default <- function(x, ...) {
     "MCMCglmm", "mediate", "mlergm",
     "pairwise.htest",
     "ridgelm",
-    "splmm", "stanreg", "stanmvreg", "survfit"
+    "splmm", "stanreg", "stanmvreg", "survfit",
+    "ulam"
   )
 
   # edge cases ---------------------------------------------------------------
