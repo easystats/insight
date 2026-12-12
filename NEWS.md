@@ -54,6 +54,9 @@
   `switch()` look-up instead of a chain of conditionals (#335 in the easystats
   repository). The returned functions are unchanged.
 
+* `format_value()` is about twice as fast for large numeric vectors, because the
+  scientific format is only evaluated for the values that need it.
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
@@ -63,6 +66,12 @@
 
 * The package license changed from GPL-3 to MIT (#368).
 
+* `get_variance()` supports mixed models from package *spaMM* (`HLfit`
+  objects), so that `r2_nakagawa()` and `icc()` work for them (performance#246).
+  For random effects with `rand.family = Gamma(log)`, the variance is computed on
+  the scale of the linear predictor. Other non-gaussian random effects return
+  `NA` with a warning.
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -70,6 +79,9 @@
   including models with multivariate or categorical responses. Before, the
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
+
+* `get_residuals()` returns response residuals for binary models from
+  `rms::lrm()`, also when the model was fit without `y = TRUE`.
 
 * The documentation of `get_predicted()` now describes which sources of
   uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
@@ -104,12 +116,36 @@
 
 ## Bug fixes
 
+* `format_value()` no longer returns `-0.00000` for small negative values with
+  `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
+  `width`.
+
+* `n_obs()` for *MCMCglmm* models returns the number of observations for
+  models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
+  Before, it returned the number of observations of the first residual term.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
+  part of the integer digits. Before, `10.5` was formatted as `1.50` and
+  `100.25` as `10.25`.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
+
+* `clean_parameters()` returns a `Response` column for **brms** models with
+  `categorical()` or `multinomial()` family. The column holds the response
+  level. The `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
+* `get_predicted()` for *glmmTMB* models with truncated families (for example
+  `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
+  intervals from the standard errors of `predict(type = "response")`. Before,
+  the intervals came from simulations that used the mean without truncation,
+  so they were too wide for models with a zero-inflation component. Models without a
+  zero-inflation component returned no interval (#681).
 
 * `get_variance()` returns `NA` with a warning for the distribution-specific
   variance of `glmmTMB` models with `compois()` family. The variance of this
