@@ -47,6 +47,15 @@
 #' identify each interval. The intervals use the fitted model's standard errors
 #' and variance-covariance matrix.
 #'
+#' The standard errors are on the link scale. For models with a link function,
+#' like `glm()` or `glmer()`, `predictions` must therefore be on the link scale
+#' as well, for example from `predict(x, type = "link")` or
+#' `get_predicted(x, predict = "link")`. Predictions on the response scale give
+#' wrong intervals. Because `get_predicted_ci()` always uses the
+#' variance-covariance matrix of the coefficients, its standard errors differ
+#' from those of `get_predicted()` for models whose `predict()` method returns
+#' its own standard errors, like *glmmTMB* models.
+#'
 #' It is preferred to rely on standard errors returned by `get_predicted()` (i.e.
 #' returned by the `predict()`-function), because these are more accurate than
 #' manually calculated standard errors. Use `get_predicted_ci()` only if standard

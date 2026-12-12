@@ -111,7 +111,7 @@ find_statistic.default <- function(x, ...) {
     "ols", "orcutt",
     "pb1", "pb2", "polr", "phylolm",
     "rlm", "rms", "rlmerMod", "rq", "rqs", "rqss",
-    "selection", "speedlm", "spml", "summary.lm", "svyglm", "svyolr", "systemfit",
+    "SaemixObject", "selection", "speedlm", "spml", "summary.lm", "svyglm", "svyolr", "systemfit",
     "svy2lme",
     "truncreg",
     "varest",
@@ -192,7 +192,7 @@ find_statistic.default <- function(x, ...) {
       "fastglm", "fastglmFit", "fastglm_stream",
       "gam", "glm", "Glm", "glmc", "glmerMod", "glmRob", "glmrob", "glm_weightit",
       "pseudoglm",
-      "scam",
+      "scam", "segmented",
       "speedglm"
     )
 
@@ -228,7 +228,7 @@ find_statistic.default <- function(x, ...) {
 
   unsupported.mods <- c(
     "bartisan_fit", "bcplm", "BFBayesFactor", "brmsfit",
-    "gbm", "glmmEP",
+    "earth", "gbm", "glmmEP",
     "joint",
     "list",
     "MCMCglmm", "mediate", "mlergm",
