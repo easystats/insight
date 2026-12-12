@@ -29,7 +29,12 @@
 #' @inheritSection find_predictors Model components
 #'
 #' @return A data frame with the model's parameter names and the related test
-#'   statistic.
+#'   statistic. For most models, the attribute `"statistic"` contains the name
+#'   of the test statistic (see [`find_statistic()`]). For models of class
+#'   `gam` and `scam`, whose parametric and smooth terms have different test
+#'   statistics, the attribute `"statistic_type"` is a character vector with the
+#'   name of the statistic (`"t"`, `"z"`, `"F"` or `"Chi2"`) for each parameter,
+#'   named by the parameter.
 #'
 #' @examples
 #' data(mtcars)
@@ -656,11 +661,37 @@ get_statistic.summary.gam <- function(x, statistic = "t-statistic", ...) {
 
   out <- text_remove_backticks(rbind(d1, d2))
   attr(out, "statistic") <- statistic
+  # parametric terms and smooth terms may have different statistics
+  attr(out, "statistic_type") <- .gam_statistic_type(out, p.table, s.table)
   out
+}
+
+
+# names of the test statistics for each row of `get_statistic()` for GAMs,
+# e.g. "t" for parametric terms and "F" for smooth terms
+.gam_statistic_type <- function(out, p.table, s.table) {
+  label <- function(tab) {
+    nm <- colnames(tab)[3]
+    switch(nm,
+      `t value` = "t",
+      `z value` = "z",
+      Chi.sq = "Chi2",
+      nm
+    )
+  }
+  types <- c(
+    rep(if (!is.null(p.table)) label(p.table), NROW(p.table)),
+    rep(if (!is.null(s.table)) label(s.table), NROW(s.table))
+  )
+  stats::setNames(types, out$Parameter)
 }
 
 #' @export
 get_statistic.scam <- get_statistic.gam
+
+
+#' @export
+get_statistic.summary.scam <- get_statistic.summary.gam
 
 
 #' @export
