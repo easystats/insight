@@ -228,7 +228,8 @@ test_that("get_modelmatrix works with NA columns, Issue #1147", {
     colnames(out),
     c("(Intercept)", "bill_dep", "sexmale", "bill_dep:sexmale")
   )
-  expect_identical(dim(out), c(18L, 4L))
+  # grid points outside the range of males (14.1 to 21.5) are dropped
+  expect_identical(dim(out), c(17L, 4L))
 
   # these examples should work without error
   skip_if_not_installed("glmmTMB")
