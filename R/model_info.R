@@ -1641,12 +1641,20 @@ model_info.marginaleffects <- function(x, ...) {
 }
 
 
-# not yet supported -------------------------------
+# earth -------------------------------
 
 #' @export
-model_info.earth <- function(x, ...) {
-  format_error("Models of class `earth` are not yet supported.")
+model_info.earth <- function(x, verbose = TRUE, ...) {
+  # earth models have no `family()` method. GLMs fitted by `earth(glm = ...)`
+  # store the GLM in `x$glm.list`.
+  glm_model <- x$glm.list[[1]]
+  if (!is.null(glm_model)) {
+    return(model_info(glm_model, verbose = verbose, ...))
+  }
+  .retrieve_model_info(x, fitfam = "gaussian", verbose = verbose, ...)
 }
+
+# not yet supported -------------------------------
 
 #' @export
 model_info.deltaMethod <- function(x, ...) {
