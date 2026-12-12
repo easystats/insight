@@ -130,3 +130,20 @@ test_that("glmmTMB prediction intervals warn for unsupported families", {
     regex = "not supported"
   )
 })
+
+test_that("predict = 'classification' returns 0/1 for binomial glm", {
+  m <- glm(am ~ wt, family = binomial(), data = d)
+  out <- as.numeric(get_predicted(m, predict = "classification"))
+  expect_equal(out, as.numeric(stats::fitted(m) > 0.5))
+  expect_true(all(out %in% c(0, 1)))
+})
+
+test_that("get_predicted() keeps rows with missing values in new data", {
+  m <- glm(am ~ wt, family = binomial(), data = d)
+  nd_na <- d[1:4, ]
+  nd_na$wt[2] <- NA
+  out <- as.data.frame(get_predicted(m, data = nd_na, ci = 0.95))
+  expect_identical(nrow(out), 4L)
+  expect_true(all(is.na(out[2, ])))
+  expect_false(anyNA(out[-2, ]))
+})
