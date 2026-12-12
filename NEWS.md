@@ -116,6 +116,12 @@
 
 ## Bug fixes
 
+* `clean_names()` returns all variables of `te()`, `ti()` and `t2()` smooth
+  terms, as it did for `s()` terms. It also drops vector arguments such as
+  `k = c(5, 5)`. `get_datagrid()` and `get_predicted()` with
+  `include_smooth = FALSE` now fix all variables of smooth terms with more
+  than one variable (#553).
+
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
