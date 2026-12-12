@@ -6,3 +6,22 @@
 snapshot_variant <- function() {
   switch(Sys.info()[["sysname"]], Linux = "linux", Windows = "windows", "mac")
 }
+
+# Skips the test (or the rest of the file, when called at top level) if a
+# model fit fails. On the Windows runner, rstan fails to compile Stan models
+# and leaves its output sink open, which breaks every later `sink()` call in
+# the session. Sinks opened inside `expr` are therefore closed on error.
+skip_if_fit_failed <- function(expr) {
+  n_sinks <- sink.number()
+  suppressWarnings(
+    tryCatch(
+      expr,
+      error = function(e) {
+        while (sink.number() > n_sinks) {
+          try(sink(), silent = TRUE)
+        }
+        testthat::skip(sprintf("Fitting model failed: %s", conditionMessage(e)))
+      }
+    )
+  )
+}

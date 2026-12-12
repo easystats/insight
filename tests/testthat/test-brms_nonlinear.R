@@ -4,7 +4,7 @@ skip_if_not_installed("BH")
 skip_if_not_installed("RcppEigen")
 
 # non-linear model (`nl = TRUE`), adapted from #1076
-m <- suppressWarnings(suppressMessages(brms::brm(
+m <- suppressWarnings(suppressMessages(skip_if_fit_failed(brms::brm(
   brms::bf(
     cum ~ ult * (1 - exp(-(dev / theta)^omega)),
     ult ~ 1 + (1 | AY),
@@ -24,7 +24,7 @@ m <- suppressWarnings(suppressMessages(brms::brm(
   iter = 500,
   seed = 123,
   refresh = 0
-)))
+))))
 
 nl_fixed <- c("b_ult_Intercept", "b_omega_Intercept", "b_theta_Intercept")
 
