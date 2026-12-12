@@ -150,6 +150,7 @@ Suggests:
     gmnl,
     grDevices,
     gt,
+    h2o,
     httptest2,
     httr2,
     interp,

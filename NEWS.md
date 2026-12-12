@@ -2,6 +2,16 @@
 
 ## New supported models
 
+* Basic support for models from package *h2o* (`H2OModel`, e.g., fitted with
+  `h2o.glm()`, `h2o.gbm()`, or `h2o.randomForest()`). `model_info()`,
+  `find_formula()`, `find_response()`, `find_predictors()`, `find_variables()`,
+  `find_algorithm()`, `get_data()`, `get_response()`, `n_obs()` and
+  `get_predicted()` work for these models. `find_parameters()`,
+  `get_parameters()`, `find_statistic()` and `get_statistic()` work for GLMs.
+  Coefficients are on the original scale of the predictors. `link_function()`
+  and `link_inverse()` work for GLMs and GBMs. The H2O cluster must be running
+  (#292).
+
 * Support for models from package *saemix* (`SaemixObject`). `model_info()`,
   `find_formula()`, `find_parameters()`, `get_parameters()`, `get_data()`,
   `n_obs()`, `link_function()` and `link_inverse()` work for these nonlinear
