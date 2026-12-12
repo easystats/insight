@@ -863,7 +863,7 @@ get_datagrid.default <- function(
     if (isFALSE(include_smooth) || identical(include_smooth, "fixed")) {
       s <- find_smooth(x, flatten = TRUE)
       if (!is.null(s)) {
-        by <- colnames(data)[!colnames(data) %in% clean_names(s)]
+        by <- colnames(data)[!colnames(data) %in% .smooth_variables(s)]
       }
     }
 
@@ -909,7 +909,8 @@ get_datagrid.default <- function(
   }
 
   if (isFALSE(include_smooth)) {
-    smooth_terms <- colnames(vis_matrix) %in% clean_names(find_smooth(x, flatten = TRUE))
+    smooth_terms <- colnames(vis_matrix) %in%
+      .smooth_variables(find_smooth(x, flatten = TRUE))
     vis_matrix[smooth_terms] <- NULL
   }
 
