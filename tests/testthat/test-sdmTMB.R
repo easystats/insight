@@ -211,14 +211,14 @@ test_that("get_vcov", {
   skip_on_os(c("mac", "linux"))
   expect_identical(dim(get_varcov(m1)), c(3L, 3L))
   expect_identical(colnames(get_varcov(m1)), c("(Intercept)", "b1", "b2"))
-  expect_identical(dim(get_varcov(m2)), c(3L, 3L))
-  expect_identical(colnames(get_varcov(m2)), c("(Intercept)", "(Intercept)", "sdepth"))
+  expect_identical(dim(get_varcov(m2)), c(4L, 4L))
+  expect_identical(colnames(get_varcov(m2)), c("(Intercept)", "sdepth", "(Intercept)", "sdepth"))
   expect_identical(dim(get_varcov(m3)), c(2L, 2L))
   expect_identical(colnames(get_varcov(m3)), c("(Intercept)", "sdepth"))
   expect_identical(dim(suppressWarnings(get_varcov(m4))), c(1L, 1L))
   expect_identical(colnames(suppressWarnings(get_varcov(m4))), "(Intercept)")
-  expect_identical(dim(get_varcov(m5)), c(3L, 3L))
-  expect_identical(colnames(get_varcov(m5)), c("(Intercept)", "depth", "(Intercept)"))
+  expect_identical(dim(get_varcov(m5)), c(4L, 4L))
+  expect_identical(colnames(get_varcov(m5)), c("(Intercept)", "depth", "(Intercept)", "depth"))
 })
 
 
@@ -237,7 +237,92 @@ test_that("get_statistic", {
   )
   expect_equal(
     get_statistic(m2)$Statistic,
-    c(-3.28141, 0.12244, 19.28922, -0.15622),
+    c(-3.28142, 0.12244, 19.28926, -0.20949),
     tolerance = 1e-4
   )
+})
+
+
+# get_varcov() ----------------------------------------------------------------
+
+pcod_dat <- subset(sdmTMB::pcod, year == 2011)
+vc_m <- sdmTMB::sdmTMB(
+  present ~ depth_scaled,
+  data = pcod_dat,
+  family = binomial(),
+  spatial = "off"
+)
+vc_delta <- sdmTMB::sdmTMB(
+  density ~ depth_scaled,
+  data = pcod_dat,
+  family = sdmTMB::delta_gamma(),
+  spatial = "off"
+)
+vc_smooth <- suppressMessages(sdmTMB::sdmTMB(
+  density ~ s(depth_scaled) + I(depth_scaled^2),
+  data = pcod_dat,
+  family = sdmTMB::delta_gamma(),
+  spatial = "off"
+))
+
+test_that("get_varcov, single component model", {
+  vc <- get_varcov(vc_m)
+  expect_identical(dim(vc), c(2L, 2L))
+  expect_identical(
+    dimnames(vc),
+    list(get_parameters(vc_m)$Parameter, get_parameters(vc_m)$Parameter)
+  )
+  expect_equal(
+    unname(sqrt(diag(vc))),
+    suppressMessages(sdmTMB::tidy(vc_m))$std.error,
+    tolerance = 1e-4
+  )
+})
+
+test_that("get_varcov, delta model", {
+  tidy1 <- suppressMessages(sdmTMB::tidy(vc_delta, model = 1))
+  tidy2 <- suppressMessages(sdmTMB::tidy(vc_delta, model = 2))
+  params <- get_parameters(vc_delta, component = "all")
+
+  vc <- get_varcov(vc_delta, component = "all")
+  expect_identical(dim(vc), c(4L, 4L))
+  expect_identical(dimnames(vc), list(params$Parameter, params$Parameter))
+  expect_equal(
+    unname(sqrt(diag(vc))),
+    c(tidy1$std.error, tidy2$std.error),
+    tolerance = 1e-4
+  )
+  expect_identical(get_varcov(vc_delta), vc)
+
+  vc1 <- get_varcov(vc_delta, component = "conditional")
+  expect_identical(dim(vc1), c(2L, 2L))
+  expect_equal(unname(sqrt(diag(vc1))), tidy1$std.error, tolerance = 1e-4)
+  expect_identical(vc1, vc[1:2, 1:2])
+
+  vc2 <- get_varcov(vc_delta, component = "delta")
+  expect_identical(dim(vc2), c(2L, 2L))
+  expect_equal(unname(sqrt(diag(vc2))), tidy2$std.error, tolerance = 1e-4)
+  expect_identical(vc2, vc[3:4, 3:4])
+
+  expect_error(get_varcov(vc_delta, component = "zero_inflated"))
+})
+
+test_that("get_varcov, delta model with smooth", {
+  params <- get_parameters(vc_smooth, component = "all")
+  vc <- get_varcov(vc_smooth, component = "all")
+  expect_identical(dim(vc), c(nrow(params), nrow(params)))
+  expect_identical(dimnames(vc), list(params$Parameter, params$Parameter))
+  expect_equal(
+    unname(sqrt(diag(vc))),
+    c(
+      suppressMessages(sdmTMB::tidy(vc_smooth, model = 1))$std.error,
+      suppressMessages(sdmTMB::tidy(vc_smooth, model = 2))$std.error
+    ),
+    tolerance = 0.03
+  )
+})
+
+test_that("get_varcov, vcov argument is not supported", {
+  expect_error(get_varcov(vc_m, vcov = "HC3"), regex = "not supported")
+  expect_error(get_varcov(vc_delta, vcov = "HC0"), regex = "not supported")
 })

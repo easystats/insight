@@ -261,23 +261,37 @@ get_varcov.nestedLogit <- function(
 
 
 #' @export
-get_varcov.sdmTMB <- function(x, verbose = TRUE, ...) {
+get_varcov.sdmTMB <- function(
+  x,
+  component = "all",
+  vcov = NULL,
+  verbose = TRUE,
+  ...
+) {
+  # robust covariance matrices are not supported, `stats::vcov()` would
+  # silently ignore the argument
+  if (!is.null(vcov)) {
+    format_error(
+      "The `vcov` argument is not supported for `sdmTMB` models."
+    )
+  }
+
   delta_comp <- isTRUE(x$family$delta)
   vc <- suppressWarnings(stats::vcov(x, complete = TRUE, ...))
+
+  # delta models: select the rows and columns of the requested components
+  if (delta_comp) {
+    component <- validate_argument(component, c("all", "conditional", "delta"))
+    vc <- .sdmtmb_delta_varcov(x, vc, component)
+    return(.process_vcov(vc, verbose, ...))
+  }
 
   # make sure we find all parameters
   params <- suppressMessages(names(stats::coef(x)))
 
   # extract relevant vcov-values
-  if (delta_comp) {
-    dups <- duplicated(colnames(vc))
-    vc <- vc[!dups, !dups, drop = FALSE]
-    index <- grepl("^(b_j|bs|\\(Intercept\\)|b\\d+)", colnames(vc)) |
-      colnames(vc) %in% params
-  } else {
-    index <- grepl("^(b_j$|bs|\\(Intercept\\)|b\\d+)", colnames(vc)) |
-      colnames(vc) %in% params
-  }
+  index <- grepl("^(b_j$|bs|\\(Intercept\\)|b\\d+)", colnames(vc)) |
+    colnames(vc) %in% params
   vc <- vc[index, index, drop = FALSE]
 
   # fix parameter names
@@ -292,6 +306,39 @@ get_varcov.sdmTMB <- function(x, verbose = TRUE, ...) {
   dimnames(vc) <- list(params, params)
 
   .process_vcov(vc, verbose, ...)
+}
+
+
+# Delta models: the full covariance matrix holds the fixed effects of the first
+# linear predictor ("b_j"), then those of the second ("b_j2"), the smooth terms
+# ("bs", first predictor, then second) and further parameters. `stats::vcov()`
+# renames some columns of the first predictor only, so we select by position,
+# using the names of the TMB covariance matrix. The result follows the order
+# of `get_parameters(x, component = "all")`.
+.sdmtmb_delta_varcov <- function(x, vc, component) {
+  nm <- colnames(x$sd_report$cov.fixed)
+  bs <- which(nm == "bs")
+  n_bs <- length(bs) / 2
+  idx <- list(
+    conditional = c(which(nm == "b_j"), bs[seq_len(n_bs)]),
+    delta = c(which(nm == "b_j2"), bs[n_bs + seq_len(n_bs)])
+  )
+  params <- list(
+    conditional = suppressMessages(names(stats::coef(x, model = 1))),
+    delta = suppressMessages(names(stats::coef(x, model = 2)))
+  )
+  if (any(lengths(idx) != lengths(params))) {
+    format_error(
+      "Could not match the covariance matrix with the parameters of the `sdmTMB` model."
+    )
+  }
+
+  keep <- if (component == "all") names(idx) else component
+  index <- unlist(idx[keep], use.names = FALSE)
+  vc <- vc[index, index, drop = FALSE]
+  params <- unlist(params[keep], use.names = FALSE)
+  dimnames(vc) <- list(params, params)
+  vc
 }
 
 
