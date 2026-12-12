@@ -422,3 +422,104 @@ get_correlation_slope_intercept <- function(x, verbose = TRUE, ...) {
 get_correlation_slopes <- function(x, verbose = TRUE, ...) {
   unlist(get_variance(x, component = "rho00", verbose = verbose, ...))
 }
+
+
+# spaMM models -------------------------------------------------------
+
+#' @rdname get_variance
+#' @export
+get_variance.HLfit <- function(
+  x,
+  component = "all",
+  null_model = NULL,
+  approximation = "lognormal",
+  verbose = TRUE,
+  ...
+) {
+  component <- validate_argument(
+    component,
+    c("all", "fixed", "random", "residual", "distribution", "dispersion", "intercept")
+  )
+  check_if_installed("spaMM")
+  faminfo <- model_info(x, verbose = FALSE)
+  if (!isTRUE(faminfo$is_mixed)) {
+    if (verbose) {
+      format_warning(
+        "This function only works for mixed models, i.e. models with random effects."
+      )
+    }
+    return(NULL)
+  }
+
+  random <- .safe(.hlfit_random_variance(x))
+  if (is.null(random)) {
+    return(NULL)
+  }
+  if (!is.null(random$unsupported) && verbose) {
+    format_warning(
+      paste0(
+        "Random effects with `rand.family = ",
+        random$unsupported,
+        "` are not supported. The random effect variance is `NA`."
+      )
+    )
+  }
+  X <- get_modelmatrix(x)
+  fixed_coefs <- spaMM::fixef(x)
+  fixed_coefs <- fixed_coefs[!is.na(fixed_coefs)]
+  var.fixed <- stats::var(as.vector(
+    X[, names(fixed_coefs), drop = FALSE] %*% fixed_coefs
+  ))
+
+  var.distribution <- NULL
+  if (component %in% c("residual", "distribution", "all")) {
+    if (faminfo$is_linear) {
+      vc <- spaMM::VarCorr(x)
+      var.distribution <- vc$Variance[vc$Group == "Residual"]
+    } else {
+      if (is.null(null_model)) {
+        null_model <- .safe(.hlfit_null_model(x))
+      }
+      revar_null <- if (!is.null(null_model)) {
+        .safe(.hlfit_random_variance(null_model)$total)
+      }
+      var.distribution <- .compute_variance_distribution(
+        x,
+        faminfo,
+        model_null = null_model,
+        revar_null = revar_null,
+        name = "random effect variances",
+        approx_method = validate_argument(
+          approximation,
+          c("lognormal", "delta", "trigamma", "observation_level")
+        ),
+        model_component = "full",
+        verbose = verbose
+      )
+    }
+  }
+
+  out <- list(
+    var.fixed = var.fixed,
+    var.random = random$total,
+    var.residual = var.distribution,
+    var.distribution = var.distribution,
+    var.dispersion = 0,
+    var.intercept = random$intercept
+  )
+  if (component == "residual") {
+    out$var.distribution <- out$var.dispersion <- NULL
+  }
+  if (component != "all") {
+    out <- out[switch(
+      component,
+      fixed = "var.fixed",
+      random = "var.random",
+      residual = "var.residual",
+      distribution = "var.distribution",
+      dispersion = "var.dispersion",
+      intercept = "var.intercept"
+    )]
+  }
+  compact_list(out)
+}
