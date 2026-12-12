@@ -67,6 +67,9 @@
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
 
+* `get_residuals()` returns response residuals for binary models from
+  `rms::lrm()`, also when the model was fit without `y = TRUE`.
+
 * The documentation of `get_predicted()` now describes which sources of
   uncertainty the intervals of `merMod` and `glmmTMB` models include and how to
   include more of them with `iterations` (#677).
