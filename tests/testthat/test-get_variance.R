@@ -496,3 +496,71 @@ test_that("get_variance() returns NA for the compois family, #1127", {
   expect_warning(v <- get_variance(m), "`truncated_compois`", fixed = TRUE)
   expect_true(is.na(v$var.distribution))
 })
+
+test_that("distribution variance for logit betabinomial is binomial part plus latent log-odds variance", {
+  # easystats/performance#291
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  set.seed(291)
+  ng <- 100
+  s2 <- 0.25
+  phi <- 20
+  b0 <- -0.5
+  ntrial <- 20
+  d <- data.frame(g = factor(rep(seq_len(ng), each = 100)), n = ntrial)
+  mu <- stats::plogis(b0 + rnorm(ng, 0, sqrt(s2))[d$g])
+  d$y <- rbinom(nrow(d), d$n, rbeta(nrow(d), mu * phi, (1 - mu) * phi))
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    cbind(y, n - y) ~ 1 + (1 | g),
+    data = d,
+    family = glmmTMB::betabinomial()
+  ))
+  out <- get_variance_distribution(m, verbose = FALSE)
+
+  # Latent residual: pi^2 / (3 * n) for the Bernoulli trials plus the variance
+  # of logit(p), p ~ Beta(a, b), which is trigamma(a) + trigamma(b) with
+  # a = mu * phi, b = (1 - mu) * phi (glmmTMB parameterisation). True value:
+  # average of the second term over the random intercept distribution. In a
+  # simulation study with phi = 20 and intercept variance 0.25, the estimate
+  # was on average 9% below the true value, so the test allows 15%.
+  true_variance <- pi^2 / (3 * ntrial) + stats::integrate(
+    function(b) {
+      mu <- stats::plogis(b0 + b)
+      (trigamma(mu * phi) + trigamma((1 - mu) * phi)) * stats::dnorm(b, 0, sqrt(s2))
+    },
+    -8 * sqrt(s2),
+    8 * sqrt(s2)
+  )$value
+  expect_equal(out, true_variance, tolerance = 0.15, ignore_attr = TRUE)
+
+  # formula check, with the mean of the null model
+  phi_hat <- stats::sigma(m)
+  mu_null <- stats::plogis(unname(glmmTMB::fixef(m)$cond))
+  expect_equal(
+    out,
+    pi^2 / (3 * ntrial) + trigamma(mu_null * phi_hat) + trigamma((1 - mu_null) * phi_hat),
+    tolerance = 0.02,
+    ignore_attr = TRUE
+  )
+})
+
+test_that("distribution variance for betabinomial approaches the binomial one without overdispersion", {
+  # easystats/performance#291
+  skip_if_not_installed("glmmTMB")
+  set.seed(2910)
+  ng <- 30
+  ntrial <- 20
+  d <- data.frame(g = factor(rep(seq_len(ng), each = 20)), n = ntrial)
+  d$y <- rbinom(nrow(d), ntrial, stats::plogis(-0.5 + rnorm(ng, 0, sqrt(0.5))[d$g]))
+  m_bin <- glmmTMB::glmmTMB(cbind(y, n - y) ~ 1 + (1 | g), data = d, family = binomial())
+  m_bb <- suppressWarnings(glmmTMB::glmmTMB(
+    cbind(y, n - y) ~ 1 + (1 | g),
+    data = d,
+    family = glmmTMB::betabinomial()
+  ))
+  # dispersion is large, the data are binomial
+  expect_gt(stats::sigma(m_bb), 100)
+  v_bin <- get_variance_distribution(m_bin, verbose = FALSE)
+  expect_equal(v_bin, pi^2 / (3 * ntrial), ignore_attr = TRUE)
+  expect_equal(get_variance_distribution(m_bb, verbose = FALSE), v_bin, tolerance = 0.05, ignore_attr = TRUE)
+})

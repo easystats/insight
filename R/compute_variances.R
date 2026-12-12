@@ -454,24 +454,45 @@
     # beta-binomial ----
     # ------------------
 
-    resid.variance <- switch(
-      faminfo$link_function,
-      logit = ,
-      probit = ,
-      cloglog = ,
-      clogloglink = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        approx_method = approx_method,
-        name = name,
-        model_component = model_component,
-        verbose = verbose
-      ),
-      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
-    )
+    # glmmTMB (logit link): an observation is n Bernoulli trials sharing
+    # p ~ Beta(mu * phi, (1 - mu) * phi). The latent residual is the binomial
+    # part (as for binomial models below) plus the variance of logit(p). With
+    # logit(p) = log(G1) - log(G2), G1 ~ Gamma(a), G2 ~ Gamma(b) independent
+    # and Var(log(Gamma(a))) = trigamma(a), the latter is trigamma(mu * phi) +
+    # trigamma((1 - mu) * phi), see easystats/performance#291
+    pmean <- NULL
+    if (inherits(model, "glmmTMB") && identical(faminfo$link_function, "logit") && !is.null(model_null)) {
+      pmean <- .obs_level_variance(model_null, revar_null)
+    }
+
+    if (!is.null(pmean) && is.finite(pmean) && is.finite(sig)) {
+      y_factor <- .binomial_response_weight(model)
+      binomial_part <- switch(
+        approx_method,
+        observation_level = 1 / (y_factor * pmean * (1 - pmean)),
+        pi^2 / (3 * y_factor)
+      )
+      resid.variance <- binomial_part + trigamma(pmean * sig) + trigamma((1 - pmean) * sig)
+    } else {
+      resid.variance <- switch(
+        faminfo$link_function,
+        logit = ,
+        probit = ,
+        cloglog = ,
+        clogloglink = .variance_distributional(
+          model,
+          faminfo = faminfo,
+          sig = sig,
+          model_null = model_null,
+          revar_null = revar_null,
+          approx_method = approx_method,
+          name = name,
+          model_component = model_component,
+          verbose = verbose
+        ),
+        .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+      )
+    }
   } else if (faminfo$is_binomial || (faminfo$is_ordinal && inherits(model, "glmmTMB"))) {
     # binomial / bernoulli / cumulative link  ----
     # -------------------------------------------
