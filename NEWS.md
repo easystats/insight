@@ -86,6 +86,12 @@
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
 
+* `get_data()` gets the argument `keep_na`. With `keep_na = TRUE`, the data
+  recovered from the environment keeps the rows with missing values in the
+  model variables, so it has as many rows as `get_residuals()` for a model
+  fit with `na.action = na.exclude` (#341). The default keeps the complete
+  cases only.
+
 * The documentation of `get_predicted_ci()` states that `predictions` must be on
   the link scale, and why its standard errors differ from those of
   `get_predicted()` for models like *glmmTMB* (#797).

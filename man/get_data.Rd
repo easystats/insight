@@ -2,6 +2,7 @@
 % Please edit documentation in R/get_data.R
 \name{get_data}
 \alias{get_data}
+\alias{get_data.segmented}
 \alias{get_data.default}
 \alias{get_data.glmmTMB}
 \alias{get_data.afex_aov}
@@ -10,7 +11,9 @@
 \usage{
 get_data(x, ...)
 
-\method{get_data}{default}(x, source = "environment", verbose = TRUE, ...)
+\method{get_data}{segmented}(x, source = "environment", verbose = TRUE, ...)
+
+\method{get_data}{default}(x, source = "environment", verbose = TRUE, keep_na = FALSE, ...)
 
 \method{get_data}{glmmTMB}(
   x,
@@ -68,6 +71,14 @@ in the environment, which usually includes processed variables (like the
 \code{"(weights)"} variable for weights).}
 
 \item{verbose}{Toggle messages and warnings.}
+
+\item{keep_na}{Logical, if \code{TRUE}, rows with missing values in the model
+variables are kept. The returned data then has one row per row of the
+data in the environment, like \code{get_residuals()} for models fit with
+\code{na.action = na.exclude}. The default, \code{FALSE}, returns
+only the complete cases that were used to fit the model. Currently,
+\code{keep_na = TRUE} applies to \code{source = "environment"} and to models that
+use the default method. Other methods and \code{source = "frame"} ignore it.}
 
 \item{effects}{Should model data for fixed effects (\code{"fixed"}), random
 effects (\code{"random"}) or both (\code{"all"}) be returned? Only applies to mixed
