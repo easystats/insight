@@ -1689,19 +1689,10 @@ get_statistic.sdmTMB <- function(x, component = "all", verbose = TRUE, ...) {
   ))
   component <- validate_argument(component, valid_comp)
 
-  # get standard errors
-  se <- sqrt(diag(get_varcov(x)))
-
-  # for model with delta component, we have two intercepts
-  intercepts <- which(names(se) == "(Intercept)")
-
-  # get standard errors for each component - we have to remove one intercept
-  if (length(intercepts) > 1) {
-    se_cond <- se[-intercepts[2]]
-    se_delta <- se[-intercepts[1]]
-  } else {
-    se_cond <- se
-    se_delta <- NULL
+  # get standard errors for each component
+  se_cond <- sqrt(diag(get_varcov(x, component = "conditional", verbose = FALSE)))
+  if (delta_comp) {
+    se_delta <- sqrt(diag(get_varcov(x, component = "delta", verbose = FALSE)))
   }
 
   est <- suppressMessages(stats::coef(x, model = 1))

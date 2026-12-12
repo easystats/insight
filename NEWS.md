@@ -116,6 +116,15 @@
 
 ## Bug fixes
 
+* `get_varcov()` for *sdmTMB* delta models returns the covariance matrix of the
+  parameters of both components, in the order of `get_parameters()`. Before, it
+  returned a matrix with one row and column fewer, so that `get_statistic()`
+  used wrong standard errors for the second component. `get_varcov()` has a
+  `component` argument for these models.
+
+* `get_varcov()` warns when a non-`NULL` `vcov` argument is supplied for models
+  of class *sdmTMB*, *lavaan*, *MP* (**did**) or *unmarkedFit*. These methods
+  ignored the argument silently.
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
