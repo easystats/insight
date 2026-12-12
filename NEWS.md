@@ -103,6 +103,10 @@
 
 ## Bug fixes
 
+* `find_formula()` and functions that depend on it, such as `find_predictors()`,
+  failed for *mclogit* models with random effects written in parentheses, e.g.
+  `random = (~ 1 | g)`, and returned `NULL` (strengejacke/ggeffects#667).
+
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
