@@ -459,7 +459,7 @@
     # part (as for binomial models below) plus the variance of logit(p). With
     # logit(p) = log(G1) - log(G2), G1 ~ Gamma(a), G2 ~ Gamma(b) independent
     # and Var(log(Gamma(a))) = trigamma(a), the latter is trigamma(mu * phi) +
-    # trigamma((1 - mu) * phi), see #291
+    # trigamma((1 - mu) * phi), see easystats/performance#291
     pmean <- NULL
     if (inherits(model, "glmmTMB") && identical(faminfo$link_function, "logit") && !is.null(model_null)) {
       pmean <- .obs_level_variance(model_null, revar_null)

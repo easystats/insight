@@ -497,7 +497,9 @@ test_that("get_variance() returns NA for the compois family, #1127", {
   expect_true(is.na(v$var.distribution))
 })
 
-test_that("distribution variance for logit betabinomial is binomial part plus latent log-odds variance, #291", {
+test_that("distribution variance for logit betabinomial is binomial part plus latent log-odds variance", {
+  # easystats/performance#291
+  skip_on_cran()
   skip_if_not_installed("glmmTMB")
   set.seed(291)
   ng <- 100
@@ -518,9 +520,9 @@ test_that("distribution variance for logit betabinomial is binomial part plus la
   # Latent residual: pi^2 / (3 * n) for the Bernoulli trials plus the variance
   # of logit(p), p ~ Beta(a, b), which is trigamma(a) + trigamma(b) with
   # a = mu * phi, b = (1 - mu) * phi (glmmTMB parameterisation). True value:
-  # average of the second term over the random intercept distribution. The
-  # simulation study in #291 shows a mean underestimate of the total of 9% for
-  # this condition (phi = 20, intercept variance 0.25), so the test allows 15%.
+  # average of the second term over the random intercept distribution. In a
+  # simulation study with phi = 20 and intercept variance 0.25, the estimate
+  # was on average 9% below the true value, so the test allows 15%.
   true_variance <- pi^2 / (3 * ntrial) + stats::integrate(
     function(b) {
       mu <- stats::plogis(b0 + b)
@@ -542,7 +544,8 @@ test_that("distribution variance for logit betabinomial is binomial part plus la
   )
 })
 
-test_that("distribution variance for betabinomial approaches the binomial one without overdispersion, #291", {
+test_that("distribution variance for betabinomial approaches the binomial one without overdispersion", {
+  # easystats/performance#291
   skip_if_not_installed("glmmTMB")
   set.seed(2910)
   ng <- 30
