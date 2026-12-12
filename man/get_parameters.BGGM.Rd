@@ -4,6 +4,7 @@
 \alias{get_parameters.BGGM}
 \alias{get_parameters.BFBayesFactor}
 \alias{get_parameters.brmsfit}
+\alias{get_parameters.stanreg}
 \title{Get model parameters from Bayesian models}
 \usage{
 \method{get_parameters}{BGGM}(
@@ -33,6 +34,17 @@
   parameters = NULL,
   summary = FALSE,
   centrality = "mean",
+  ...
+)
+
+\method{get_parameters}{stanreg}(
+  x,
+  effects = "fixed",
+  component = "location",
+  parameters = NULL,
+  summary = FALSE,
+  centrality = "mean",
+  var_cov_to_sd_cor = FALSE,
   ...
 )
 }
@@ -101,6 +113,13 @@ parameters that start with \code{r_}.
 
 \item{parameters}{Regular expression pattern that describes the parameters that
 should be returned.}
+
+\item{var_cov_to_sd_cor}{Only for models of class \code{stanreg} (from
+\pkg{rstanarm}) and posterior samples (\code{summary = FALSE}). If \code{TRUE}, the
+variance and covariance draws of the random effects (columns \code{Sigma[...]})
+are converted per draw into standard deviations (\code{SD[group:term]}) and
+correlations (\code{Cor[group:term1,term2]}). Defaults to \code{FALSE}, which returns
+the variances and covariances.}
 }
 \value{
 The posterior samples from the requested parameters as data frame.

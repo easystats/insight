@@ -50,6 +50,11 @@
 
 ## Changes
 
+* `get_parameters()` for `stanreg` models gains the argument `var_cov_to_sd_cor`.
+  If `TRUE`, the posterior draws of the random effects variances and covariances
+  are converted per draw into standard deviations and correlations
+  (bayestestR#536).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
