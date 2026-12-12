@@ -50,6 +50,10 @@
 
 ## Changes
 
+* Internal: `get_transformation()` selects the transformation functions with a
+  `switch()` look-up instead of a chain of conditionals (#335 in the easystats
+  repository). The returned functions are unchanged.
+
 * `format_value()` is about twice as fast for large numeric vectors, because the
   scientific format is only evaluated for the values that need it.
 
