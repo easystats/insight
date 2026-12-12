@@ -178,13 +178,13 @@ test_that("re.form = ~0 is handled like re.form = NA for prediction intervals", 
   )
   nd <- data.frame(Days = 0:3)
   out <- lapply(list(FALSE, NA, ~0), function(re) {
-    as.data.frame(get_predicted(
+    expect_no_warning(as.data.frame(get_predicted(
       m,
       data = nd,
       predict = "prediction",
       include_random = re,
       ci = 0.95
-    ))
+    )))
   })
   expect_equal(out[[2]], out[[1]], tolerance = 1e-8)
   expect_equal(out[[3]], out[[1]], tolerance = 1e-8)
