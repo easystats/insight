@@ -147,11 +147,15 @@
   so they were too wide for models with a zero-inflation component. Models without a
   zero-inflation component returned no interval (#681).
 
-* `get_variance()` returns `NA` with a warning for the distribution-specific
-  variance of `glmmTMB` models with `compois()` family. The variance of this
-  distribution has no closed form. Before, the returned value was not an
-  estimate of this variance, which gave wrong values for R2 and ICC in the
-  *performance* package (#1127).
+* `get_variance()` computes the distribution-specific variance of `glmmTMB`
+  models with `compois()` family. The variance of the Conway-Maxwell-Poisson
+  distribution is computed numerically from the mean and the dispersion with
+  `glmmTMB::compois()$variance()`, and enters the log-normal approximation of
+  Nakagawa et al. (2017), `log(1 + Var(y) / mu^2)`. The result equals the
+  Poisson value for a dispersion of 1. Before, the returned value was the
+  dispersion parameter, which gave wrong values for R2 and ICC in the
+  *performance* package. Zero-inflated and truncated `compois()` models return
+  `NA` with a warning (#1127).
 
 * `get_data()` for `htest` objects returned `NULL` if a variable name in the
   test's data name contained "and" or "by", such as `brand` or `standby`. The

@@ -471,7 +471,7 @@ test_that("get_variance errors when performance is not installed, #928", {
   )
 })
 
-test_that("get_variance() returns NA for the compois family, #1127", {
+test_that("get_variance() computes the compois distribution variance, #1127", {
   skip_on_cran()
   skip_if_not_installed("glmmTMB")
   skip_if_not_installed("lme4")
@@ -483,9 +483,84 @@ test_that("get_variance() returns NA for the compois family, #1127", {
     family = glmmTMB::compois(),
     data = d
   ))
-  expect_warning(v <- get_variance(m), "`compois`", fixed = TRUE)
-  expect_true(is.na(v$var.distribution))
-  expect_silent(v <- get_variance(m, verbose = FALSE))
+  v <- get_variance(m, verbose = FALSE)
+  expect_false(is.na(v$var.distribution))
+  expect_gt(v$var.distribution, 0)
+
+  # independent check: Nakagawa et al. (2017), log(1 + Var(y) / mu^2), where
+  # Var(y) of the CMP distribution (mean mu, nu = 1 / sigma) is obtained by
+  # summing the probability mass function
+  cmp_var <- function(mu, nu) {
+    y <- 0:500
+    moments <- function(lambda) {
+      lw <- y * log(lambda) - nu * lgamma(y + 1)
+      w <- exp(lw - max(lw))
+      w <- w / sum(w)
+      c(sum(y * w), sum(y^2 * w))
+    }
+    lambda <- exp(uniroot(
+      function(l) log(moments(exp(l))[1]) - log(mu),
+      c(-10, 10),
+      tol = 1e-12
+    )$root)
+    mm <- moments(lambda)
+    mm[2] - mm[1]^2
+  }
+  mu0 <- exp(
+    unname(glmmTMB::fixef(null_model(m))$cond[1]) +
+      0.5 * unname(get_variance_random(null_model(m), verbose = FALSE))
+  )
+  nu <- 1 / sigma(m)
+  expect_equal(
+    unname(v$var.distribution),
+    log1p(cmp_var(mu0, nu) / mu0^2),
+    tolerance = 1e-4
+  )
+
+  # stored values from the validation script for #1127 (exact CMP variances)
+  expect_equal(
+    glmmTMB::compois()$variance(c(0.5, 2, 8, 30), 1 / 0.5),
+    c(0.5890, 3.0000, 14.8700, 58.9800),
+    tolerance = 1e-3
+  )
+  expect_equal(
+    vapply(c(0.5, 2, 8, 30), cmp_var, numeric(1), nu = 2),
+    c(0.3966, 1.1480, 4.1290, 15.1300),
+    tolerance = 1e-3
+  )
+
+  # dispersion 1 (sigma fixed to 1) is the Poisson distribution
+  m1 <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = glmmTMB::compois(),
+    start = list(betadisp = 0),
+    map = list(betadisp = factor(NA)),
+    data = d
+  ))
+  mp <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = stats::poisson(),
+    data = d
+  ))
+  expect_equal(
+    get_variance_distribution(m1, verbose = FALSE),
+    get_variance_distribution(mp, verbose = FALSE),
+    tolerance = 1e-3
+  )
+
+  # zero-inflated and truncated variants have no distribution variance
+  expect_warning(
+    v <- get_variance(
+      suppressWarnings(glmmTMB::glmmTMB(
+        y ~ x + (1 | g),
+        ziformula = ~1,
+        family = glmmTMB::compois(),
+        data = d
+      ))
+    ),
+    "`compois`",
+    fixed = TRUE
+  )
   expect_true(is.na(v$var.distribution))
 
   m <- suppressWarnings(glmmTMB::glmmTMB(
