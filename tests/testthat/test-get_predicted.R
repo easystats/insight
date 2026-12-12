@@ -963,3 +963,73 @@ test_that("get_predicted works with chisq.test", {
     )
   )
 })
+
+test_that("get_predicted() with ci and missing values in data", {
+  d <- mtcars
+  d$cyl <- factor(d$cyl)
+  m <- lm(mpg ~ wt + cyl, data = d)
+  nd <- data.frame(
+    wt = c(NA, 2, 3),
+    cyl = factor(c(4, 6, 8), levels = c(4, 6, 8)),
+    row.names = c("row-c", "row-a", "row-b")
+  )
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  ref <- stats::predict(m, nd, interval = "confidence", level = 0.9)
+  expect_equal(out$Predicted, unname(ref[, "fit"]), tolerance = 1e-8)
+  expect_equal(out$CI_low, unname(ref[, "lwr"]), tolerance = 1e-8)
+  expect_equal(out$CI_high, unname(ref[, "upr"]), tolerance = 1e-8)
+  nd$wt <- c(2, NA, 3)
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  expect_identical(is.na(out$SE), c(FALSE, TRUE, FALSE))
+  expect_identical(as.data.frame(get_predicted(m, newdata = nd, ci = 0.9)), out)
+
+  g <- glm(am ~ wt + cyl, family = binomial(), data = d)
+  out <- as.data.frame(get_predicted(g, newdata = nd, ci = 0.9))
+  expect_equal(
+    out$Predicted,
+    unname(stats::predict(g, newdata = nd, type = "response")),
+    tolerance = 1e-8
+  )
+  expect_true(all(is.na(out[2L, ])))
+  expect_true(all(is.finite(as.matrix(out[-2L, ]))))
+})
+
+test_that("get_predicted() keeps new-data rows for lmer confidence intervals", {
+  skip_if_not_installed("lme4")
+  model <- lme4::lmer(Reaction ~ Days + (1 | Subject), data = lme4::sleepstudy)
+  nd <- data.frame(
+    Days = c(NA, 8, NA, 0),
+    Subject = c("308", "309", "310", "330"),
+    row.names = c("row-d", "row-b", "row-a", "row-c"),
+    stringsAsFactors = FALSE
+  )
+  complete <- c(2L, 4L)
+  reference <- as.data.frame(get_predicted(model, data = nd[complete, ], ci = 0.9, include_random = FALSE))
+  out <- as.data.frame(get_predicted(model, data = nd, ci = 0.9, include_random = FALSE))
+
+  expect_identical(nrow(out), nrow(nd))
+  expect_true(all(is.na(out[-complete, ])))
+  expect_equal(
+    out$Predicted,
+    unname(stats::predict(model, newdata = nd, re.form = NA)),
+    tolerance = 1e-8
+  )
+  expect_equal(out[complete, ], reference, ignore_attr = TRUE)
+  expect_identical(
+    as.data.frame(get_predicted(model, newdata = nd, ci = 0.9, include_random = FALSE)),
+    out
+  )
+})
+
+test_that("get_predicted() keeps uncertainty missing when a predictor is all NA", {
+  nd <- data.frame(wt = c(NA_real_, NA_real_))
+  models <- list(
+    lm(mpg ~ wt, data = mtcars),
+    glm(am ~ wt, family = binomial(), data = mtcars)
+  )
+  for (model in models) {
+    out <- as.data.frame(get_predicted(model, data = nd, ci = 0.9))
+    expect_identical(nrow(out), nrow(nd))
+    expect_true(all(is.na(out)))
+  }
+})

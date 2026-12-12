@@ -50,6 +50,14 @@
 
 ## Changes
 
+* `get_predicted()` supports `predict = "prediction"` for `glmmTMB` and `mgcv`
+  GAM models (`gam`, `gamm`). Models with Gaussian family and identity link get
+  intervals from the squared standard error of the prediction plus the squared
+  residual standard deviation, as for `lm` and `merMod` models. Models with
+  binomial or Poisson family get quantiles of the response distribution, as for
+  `glm` and `merMod` models. Other families, and zero-inflated `glmmTMB`
+  models, still warn and return confidence intervals (#315).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
@@ -99,6 +107,10 @@
   not known, the name still shows `"CI"`.
 
 ## Bug fixes
+
+* `get_predicted()` with `ci` and a `data` argument that contains missing values
+  keeps those rows and returns `NA` for their predictions, standard errors, and
+  intervals. This includes mixed models fitted with *lme4*.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
