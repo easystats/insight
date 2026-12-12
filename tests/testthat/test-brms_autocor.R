@@ -15,7 +15,7 @@ for (i in 1:19) {
   W[i, i + 1] <- W[i + 1, i] <- 1
 }
 
-m_sar <- suppressWarnings(suppressMessages(brms::brm(
+m_sar <- suppressWarnings(suppressMessages(skip_if_fit_failed(brms::brm(
   y ~ x + sar(W),
   data = d_autocor,
   data2 = list(W = W),
@@ -23,7 +23,7 @@ m_sar <- suppressWarnings(suppressMessages(brms::brm(
   iter = 200,
   seed = 123,
   refresh = 0
-)))
+))))
 
 test_that("find_predictors and find_variables drop the sar() matrix", {
   expect_identical(find_predictors(m_sar), list(conditional = "x"))

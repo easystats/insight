@@ -93,7 +93,9 @@ test_that("model_info() recognizes bartisan survival models", {
     model_info_flags(m_lognormal),
     c("is_censored", "is_survival", "is_bayesian")
   )
-  m_lognormal_ls <- fit_survival(bartisan::lognormal_aft_ls())
+  # lognormal_aft_ls() is not exported by bartisan 0.1.0
+  skip_if_not("lognormal_aft_ls" %in% getNamespaceExports("bartisan"))
+  m_lognormal_ls <- fit_survival(getExportedValue("bartisan", "lognormal_aft_ls")())
   expect_setequal(
     model_info_flags(m_lognormal_ls),
     c("is_censored", "is_survival", "is_bayesian")
