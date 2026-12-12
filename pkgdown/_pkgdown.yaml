@@ -148,3 +148,18 @@ reference:
       - get_parameters.betareg
       - get_parameters.htest
       - get_parameters.blavaan
+
+articles:
+  - title: Articles
+    contents:
+      - display
+      - export
+      - insight
+      - newmodels
+      - overview
+
+  - title: From the easystats blog
+    navbar: ~
+    contents:
+      - articles/insight_whyshouldyou
+      - articles/insight_presentation
