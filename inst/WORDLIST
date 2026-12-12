@@ -170,6 +170,7 @@ mgcv
 mhurdle
 mira
 mjoint
+mlogit
 mmrm
 modelbased
 modelled
@@ -202,6 +203,7 @@ rms
 robustlmm
 rstan
 rstanarm
+saemix
 sampleSelection
 serp
 sjPlot
