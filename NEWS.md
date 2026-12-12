@@ -103,6 +103,13 @@
 
 ## Bug fixes
 
+* `get_predicted()` for `mblogit()` models (package *mclogit*) returned
+  log-odds instead of probabilities for `predict = "expectation"`, without the
+  reference category of the response and without standard errors. It now
+  returns the predicted probabilities of all response categories, with standard
+  errors and confidence intervals. `predict = "link"` and
+  `predict = "classification"` are also supported.
+
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.

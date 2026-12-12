@@ -95,3 +95,52 @@ test_that("find_statistic", {
   expect_identical(find_statistic(mod_mb), "z-statistic")
   expect_identical(find_statistic(mod_mc), "z-statistic")
 })
+
+
+test_that("get_predicted, mblogit", {
+  nd <- data.frame(mpg = c(15, 25), hp = c(150, 100))
+
+  # probabilities of all response categories, with SE and CI on the logit scale
+  pr <- predict(mod_mb, newdata = nd, type = "response", se.fit = TRUE)
+  out <- as.data.frame(get_predicted(mod_mb, data = nd, ci = 0.95))
+  out <- out[order(out$Response, out$Row), ]
+  expect_identical(out$Response, rep(c("3", "4", "5"), each = 2))
+  expect_equal(out$Predicted, as.vector(pr$fit), tolerance = 1e-8, ignore_attr = TRUE)
+  expect_equal(as.vector(tapply(out$Predicted, out$Row, sum)), c(1, 1), tolerance = 1e-8)
+  expect_equal(out$SE, as.vector(pr$se.fit), tolerance = 1e-8, ignore_attr = TRUE)
+  se_logit <- as.vector(pr$se.fit / (pr$fit * (1 - pr$fit)))
+  expect_equal(
+    out$CI_low,
+    plogis(qlogis(as.vector(pr$fit)) - qnorm(0.975) * se_logit),
+    tolerance = 1e-8,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    out$CI_high,
+    plogis(qlogis(as.vector(pr$fit)) + qnorm(0.975) * se_logit),
+    tolerance = 1e-8,
+    ignore_attr = TRUE
+  )
+  expect_true(all(out$CI_low > 0 & out$CI_high < 1))
+
+  # log-odds against the reference category
+  pr <- predict(mod_mb, newdata = nd, type = "link", se.fit = TRUE)
+  out <- as.data.frame(get_predicted(mod_mb, data = nd, predict = "link", ci = 0.95))
+  out <- out[order(out$Response, out$Row), ]
+  expect_identical(out$Response, rep(c("4", "5"), each = 2))
+  expect_equal(out$Predicted, as.vector(pr$fit), tolerance = 1e-8, ignore_attr = TRUE)
+  expect_equal(
+    out$CI_high,
+    as.vector(pr$fit + qnorm(0.975) * pr$se.fit),
+    tolerance = 1e-8,
+    ignore_attr = TRUE
+  )
+
+  # predicted response category
+  out <- get_predicted(mod_mb, data = nd, predict = "classification")
+  expect_identical(as.character(out), c("3", "4"))
+
+  # without data, predictions for the model data
+  out <- get_predicted(mod_mb)
+  expect_identical(nrow(out), 96L)
+})
