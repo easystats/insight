@@ -261,20 +261,8 @@ get_varcov.nestedLogit <- function(
 
 
 #' @export
-get_varcov.sdmTMB <- function(
-  x,
-  component = "all",
-  vcov = NULL,
-  verbose = TRUE,
-  ...
-) {
-  # robust covariance matrices are not supported, `stats::vcov()` would
-  # silently ignore the argument
-  if (!is.null(vcov)) {
-    format_error(
-      "The `vcov` argument is not supported for `sdmTMB` models."
-    )
-  }
+get_varcov.sdmTMB <- function(x, component = "all", verbose = TRUE, ...) {
+  .check_get_varcov_dots(x, ...)
 
   delta_comp <- isTRUE(x$family$delta)
   vc <- suppressWarnings(stats::vcov(x, complete = TRUE, ...))
@@ -433,6 +421,7 @@ get_varcov.glmx <- function(x, component = "all", verbose = TRUE, ...) {
 
 #' @export
 get_varcov.lavaan <- function(x, verbose = TRUE, ...) {
+  .check_get_varcov_dots(x, ...)
   check_if_installed("lavaan")
   .process_vcov(lavaan::vcov(x), verbose, ...)
 }

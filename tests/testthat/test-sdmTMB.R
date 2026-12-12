@@ -322,7 +322,14 @@ test_that("get_varcov, delta model with smooth", {
   )
 })
 
-test_that("get_varcov, vcov argument is not supported", {
-  expect_error(get_varcov(vc_m, vcov = "HC3"), regex = "not supported")
-  expect_error(get_varcov(vc_delta, vcov = "HC0"), regex = "not supported")
+test_that("sdmTMB: unsupported vcov argument warns", {
+  expect_warning(
+    vc <- get_varcov(vc_m, vcov = "HC3"),
+    regexp = "sdmTMB"
+  )
+  expect_identical(vc, get_varcov(vc_m))
+  expect_warning(
+    get_varcov(vc_delta, vcov = "HC0"),
+    regexp = "sdmTMB"
+  )
 })
