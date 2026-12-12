@@ -100,6 +100,19 @@
 
 ## Bug fixes
 
+* `get_variance()` (and hence `performance::r2_nakagawa()` and
+  `performance::icc()`) computes the distribution-specific variance for
+  further **glmmTMB** families (#889). Zero-inflated and hurdle models
+  (Poisson, nbinom1, nbinom2 and truncated families) use the mean and variance
+  of the full response. Before, zero-inflated Poisson models returned about
+  `log(2)` for a zero-inflation near zero, and truncated Poisson models ignored
+  the zero part. Beta-binomial models include the binomial variance and the
+  variance of the success probability, the generalized Poisson family uses
+  `Var(y) = sigma * mu`, and the log-normal family uses `log(1 + sigma^2 / mu^2)`,
+  because **glmmTMB** parameterizes its standard deviation on the data scale.
+  Truncated negative binomial (nbinom1) models are supported. R2 and ICC values
+  of these models change.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_data()` with `source = "mf"` now returns the variable name without

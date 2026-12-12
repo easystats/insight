@@ -425,12 +425,15 @@ test_that("distribution variance for betabinomial uses the model's link", {
   p <- 1 - exp(-exp(eta))
   d$y <- rbinom(300, d$n, rbeta(300, p * 10, (1 - p) * 10))
 
-  # expected value, with the inverse link stated independently of the model
+  # expected value, with the inverse link stated independently of the model:
+  # the binomial variance pi^2 / 6 / n of the cloglog link, plus the variance of
+  # the Beta(mu * phi, (1 - mu) * phi) success probability on the cloglog scale
+  # (delta method)
   expected_variance <- function(m, inverse_link) {
     b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
     mu <- inverse_link(b0)
     phi <- stats::sigma(m)
-    log1p(mu * (1 - mu) / (1 + phi) / mu^2)
+    pi^2 / 6 / 20 + mu * (1 - mu) / (1 + phi) / ((1 - mu) * log(1 - mu))^2
   }
 
   m_cloglog <- glmmTMB::glmmTMB(

@@ -41,17 +41,6 @@
     model_component <- "full"
   }
 
-  # sanity checks - distribution supported?
-  if (any(faminfo$family == "truncated_nbinom1")) {
-    if (verbose) {
-      format_warning(sprintf(
-        "Truncated negative binomial families are currently not supported by `%s`.",
-        name_fun
-      ))
-    }
-    return(NA)
-  }
-
   # sanity checks - distribution supported with requested component?
   if (
     (any(startsWith(faminfo$family, "truncated_")) ||
@@ -88,8 +77,9 @@
 
   # we also need necessary model information, like fixed and random effects,
   # variance-covariance matrix etc. for the null model
-  if (faminfo$is_linear && !faminfo$is_tweedie) {
-    # we don't need these for linear models
+  if (faminfo$is_linear && !faminfo$is_tweedie && !identical(faminfo$family, "lognormal")) {
+    # we don't need these for linear models. The log-normal family has a
+    # standard deviation on the data scale, so it needs the null model's mean
     me_info_null <- NULL
   } else {
     if (is.null(model_null)) {
@@ -445,34 +435,31 @@
   # Distribution-specific variance depends on the model-family
   # and the related link-function
 
-  if (faminfo$is_linear && !faminfo$is_tweedie) {
+  if (identical(faminfo$family, "lognormal")) {
+    # log-normal ----
+    # ---------------
+
+    resid.variance <- .variance_distributional(
+      model,
+      faminfo = faminfo,
+      sig = sig,
+      model_null = model_null,
+      revar_null = revar_null,
+      approx_method = approx_method,
+      name = name,
+      model_component = model_component,
+      verbose = verbose
+    )
+  } else if (faminfo$is_linear && !faminfo$is_tweedie) {
     # linear / Gaussian ----
     # ----------------------
 
     resid.variance <- sig^2
-  } else if (faminfo$is_betabinomial) {
-    # beta-binomial ----
-    # ------------------
-
-    resid.variance <- switch(
-      faminfo$link_function,
-      logit = ,
-      probit = ,
-      cloglog = ,
-      clogloglink = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        approx_method = approx_method,
-        name = name,
-        model_component = model_component,
-        verbose = verbose
-      ),
-      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
-    )
-  } else if (faminfo$is_binomial || (faminfo$is_ordinal && inherits(model, "glmmTMB"))) {
+  } else if (
+    faminfo$is_binomial ||
+      faminfo$is_betabinomial ||
+      (faminfo$is_ordinal && inherits(model, "glmmTMB"))
+  ) {
     # binomial / bernoulli / cumulative link  ----
     # -------------------------------------------
 
@@ -519,6 +506,19 @@
       ),
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
+
+    # the beta-binomial adds the variance of the beta-distributed success
+    # probability on the link scale to the binomial variance
+    if (isTRUE(faminfo$is_betabinomial)) {
+      resid.variance <- resid.variance +
+        .variance_betabinomial_overdispersion(
+          model,
+          model_null = model_null,
+          faminfo = faminfo,
+          phi = sig,
+          verbose = verbose
+        )
+    }
   } else if (faminfo$is_tweedie) {
     # Tweedie  ----
     # -------------
@@ -714,6 +714,10 @@
       nbinom12 = ,
       negbinomial = ,
       tweedie = ,
+      lognormal = ,
+      truncated_poisson = ,
+      truncated_nbinom1 = ,
+      truncated_nbinom2 = ,
       `negative binomial` = exp(mu + 0.5 * as.vector(revar_null)),
       # all other models
       link_inverse(model)(mu)
@@ -730,144 +734,17 @@
   # families below again.
   # ------------------------------------------------------------------
 
-  cvsquared <- tryCatch(
-    {
-      if (faminfo$link_function == "tweedie") {
-        # Tweedie models ------------------------------------------------------
-        # ---------------------------------------------------------------------
-        dispersion_param <- .variance_family_tweedie(model, mu, sig)
-      } else if (
-        identical(model_component, "full") &&
-          (faminfo$is_zero_inflated || faminfo$is_hurdle)
-      ) {
-        # Zero Inflated models ------------------------------------------------
-        # ---------------------------------------------------------------------
-        dispersion_param <- switch(
-          faminfo$family,
-
-          # (zero-inflated) poisson ----
-          # ----------------------------
-          poisson = ,
-          `zero-inflated poisson` = .variance_family_poisson(model, mu, faminfo),
-
-          # (zero-inflated) negative binomial ----
-          # --------------------------------------
-          genpois = ,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          `negative binomial` = ,
-          `zero-inflated negative binomial` = .variance_family_nbinom(
-            model,
-            mu,
-            sig,
-            faminfo
-          ),
-
-          # hurdle and Gamma ----
-          # -------------------------
-          gamma = ,
-          Gamma = ,
-          `hurdle poisson` = ,
-          truncated_poisson = stats::family(model)$variance(mu),
-          truncated_nbinom2 = stats::family(model)$variance(mu, sig),
-
-          # others ----
-          # -----------
-          sig
-        )
-      } else {
-        # All other families (or conditional model only) ------------------
-        # -----------------------------------------------------------------
-        dispersion_param <- switch(
-          faminfo$family,
-
-          # (compoised) poisson ----
-          # ------------------------
-          poisson = 1,
-          `zero-inflated poisson` = 1,
-
-          # Gamma, exponential ----
-          # -----------------------
-          gamma = ,
-          Gamma = stats::family(model)$variance(sig),
-
-          # negative binomial ----
-          # --------------------------------------
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          quasipoisson = ,
-          negbinomial = ,
-          `negative binomial` = ,
-          genpois = ,
-          `zero-inflated negative binomial` = sig,
-
-          # beta-alike ----
-          # ---------------
-          beta = .variance_family_beta(model, mu, sig),
-          ordbeta = .variance_family_orderedbeta(model, mu, sig),
-          betabinomial = .variance_family_betabinom(model, mu, sig),
-
-          ## TODO: check alternatives, but probably less accurate
-          # betabinomial = .variance_family_beta(model, mu, sig),
-          # betabinomial = stats::family(model)$variance(mu, sig),
-
-          # tweed distributions ----
-          # ------------------------
-          tweedie = .variance_family_tweedie(model, mu, sig),
-
-          # default variance for non-captured distributions ----
-          # ----------------------------------------------------
-          .variance_family_default(model, mu, verbose)
-        )
-      }
-
-      if (dispersion_param < 0 && isTRUE(verbose)) {
-        format_warning(
-          "Model's distribution-specific variance is negative. Results are not reliable."
-        )
-      }
-
-      # now compute cvsquared -------------------------------------------
-
-      # for cpglmm with tweedie link, the model is not of tweedie family,
-      # only the link function is tweedie
-      if (faminfo$link_function == "tweedie") {
-        dispersion_param
-      } else if (identical(approx_method, "trigamma")) {
-        switch(
-          faminfo$family,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          genpois = ,
-          `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
-          poisson = ,
-          quasipoisson = mu / dispersion_param,
-          dispersion_param / mu^2
-        )
-      } else {
-        switch(
-          faminfo$family,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          genpois = ,
-          `negative binomial` = (1 / mu) + (1 / dispersion_param),
-          poisson = ,
-          quasipoisson = dispersion_param / mu,
-          dispersion_param / mu^2
-        )
-      }
-    },
+  # for some glmmTMB families, the squared coefficient of variation of the
+  # response is computed directly, see ".variance_cv2_glmmTMB()"
+  cv2_direct <- tryCatch(
+    .variance_cv2_glmmTMB(
+      model,
+      model_null = model_null,
+      faminfo = faminfo,
+      mu = mu,
+      sig = sig,
+      model_component = model_component
+    ),
     error = function(e) {
       if (verbose) {
         format_warning(
@@ -879,11 +756,283 @@
     }
   )
 
+  cvsquared <- if (!is.null(cv2_direct)) {
+    # for the trigamma approximation, we need the inverse
+    if (identical(approx_method, "trigamma")) 1 / cv2_direct else cv2_direct
+  } else {
+    tryCatch(
+      {
+        if (faminfo$link_function == "tweedie") {
+          # Tweedie models ------------------------------------------------------
+          # ---------------------------------------------------------------------
+          dispersion_param <- .variance_family_tweedie(model, mu, sig)
+        } else if (
+          identical(model_component, "full") &&
+            (faminfo$is_zero_inflated || faminfo$is_hurdle)
+        ) {
+          # Zero Inflated models ------------------------------------------------
+          # ---------------------------------------------------------------------
+          dispersion_param <- switch(
+            faminfo$family,
+
+            # (zero-inflated) poisson ----
+            # ----------------------------
+            poisson = ,
+            `zero-inflated poisson` = .variance_family_poisson(model, mu, faminfo),
+
+            # (zero-inflated) negative binomial ----
+            # --------------------------------------
+            genpois = ,
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            negbinomial = ,
+            `negative binomial` = ,
+            `zero-inflated negative binomial` = .variance_family_nbinom(
+              model,
+              mu,
+              sig,
+              faminfo
+            ),
+
+            # hurdle and Gamma ----
+            # -------------------------
+            gamma = ,
+            Gamma = ,
+            `hurdle poisson` = ,
+            truncated_poisson = stats::family(model)$variance(mu),
+            truncated_nbinom2 = stats::family(model)$variance(mu, sig),
+
+            # others ----
+            # -----------
+            sig
+          )
+        } else {
+          # All other families (or conditional model only) ------------------
+          # -----------------------------------------------------------------
+          dispersion_param <- switch(
+            faminfo$family,
+
+            # (compoised) poisson ----
+            # ------------------------
+            poisson = 1,
+            `zero-inflated poisson` = 1,
+
+            # Gamma, exponential ----
+            # -----------------------
+            gamma = ,
+            Gamma = stats::family(model)$variance(sig),
+
+            # negative binomial ----
+            # --------------------------------------
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            quasipoisson = ,
+            negbinomial = ,
+            `negative binomial` = ,
+            genpois = ,
+            `zero-inflated negative binomial` = sig,
+
+            # beta-alike ----
+            # ---------------
+            beta = .variance_family_beta(model, mu, sig),
+            ordbeta = .variance_family_orderedbeta(model, mu, sig),
+            betabinomial = .variance_family_betabinom(model, mu, sig),
+
+            ## TODO: check alternatives, but probably less accurate
+            # betabinomial = .variance_family_beta(model, mu, sig),
+            # betabinomial = stats::family(model)$variance(mu, sig),
+
+            # tweed distributions ----
+            # ------------------------
+            tweedie = .variance_family_tweedie(model, mu, sig),
+
+            # default variance for non-captured distributions ----
+            # ----------------------------------------------------
+            .variance_family_default(model, mu, verbose)
+          )
+        }
+
+        if (dispersion_param < 0 && isTRUE(verbose)) {
+          format_warning(
+            "Model's distribution-specific variance is negative. Results are not reliable."
+          )
+        }
+
+        # now compute cvsquared -------------------------------------------
+
+        # for cpglmm with tweedie link, the model is not of tweedie family,
+        # only the link function is tweedie
+        if (faminfo$link_function == "tweedie") {
+          dispersion_param
+        } else if (identical(approx_method, "trigamma")) {
+          switch(
+            faminfo$family,
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            negbinomial = ,
+            genpois = ,
+            `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
+            poisson = ,
+            quasipoisson = mu / dispersion_param,
+            dispersion_param / mu^2
+          )
+        } else {
+          switch(
+            faminfo$family,
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            negbinomial = ,
+            genpois = ,
+            `negative binomial` = (1 / mu) + (1 / dispersion_param),
+            poisson = ,
+            quasipoisson = dispersion_param / mu,
+            dispersion_param / mu^2
+          )
+        }
+      },
+      error = function(e) {
+        if (verbose) {
+          format_warning(
+            "Can't calculate model's distribution-specific variance. Results are not reliable.",
+            paste("The following error occured: ", e$message)
+          )
+        }
+        0
+      }
+    )
+  }
+
   switch(
     approx_method,
     delta = cvsquared,
     trigamma = trigamma(cvsquared),
     log1p(cvsquared)
+  )
+}
+
+
+# Squared coefficient of variation, Var(y) / E(y)^2, of the response of some
+# glmmTMB families, evaluated at the mean "mu" of the null model (as in
+# Nakagawa et al. 2017 for Poisson and negative binomial models). Returns NULL
+# for all other models and families.
+#
+# - lognormal: glmmTMB parameterizes the mean and the standard deviation on the
+#   data scale, so Var(y) = sigma^2. On the log scale, log(1 + sigma^2 / mu^2)
+#   is the variance of the latent normal distribution.
+# - genpois: Var(y) = sigma * mu (?glmmTMB::family_glmmTMB).
+# - zero-inflated and hurdle count models (full model): with P(y = 0) = p, and
+#   mean m and variance v of the conditional (untruncated or zero-truncated)
+#   distribution, E(y) = (1 - p) * m and Var(y) = (1 - p) * v + p * (1 - p) * m^2.
+#   For the Poisson and the negative binomial family, this is the variance of
+#   Zuur et al. (2012) for zero-inflated models.
+# -----------------------------------------------------------------------------
+.variance_cv2_glmmTMB <- function(model, model_null, faminfo, mu, sig, model_component) {
+  if (!inherits(model, "glmmTMB")) {
+    return(NULL)
+  }
+  fam <- faminfo$family
+  is_full <- identical(model_component, "full")
+  has_zero_part <- is_full && (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+
+  if (identical(fam, "lognormal")) {
+    return(sig^2 / mu^2)
+  }
+  if (identical(fam, "genpois") && !has_zero_part) {
+    return(sig / mu)
+  }
+  if (!has_zero_part) {
+    return(NULL)
+  }
+
+  # variance and probability of a zero of the untruncated distribution
+  untruncated <- switch(
+    fam,
+    poisson = ,
+    truncated_poisson = list(v = mu, p0 = exp(-mu)),
+    nbinom2 = ,
+    truncated_nbinom2 = list(v = mu * (1 + mu / sig), p0 = (1 + mu / sig)^-sig),
+    nbinom1 = ,
+    truncated_nbinom1 = list(v = mu * (1 + sig), p0 = (1 + sig)^(-mu / sig)),
+    genpois = list(v = mu * sig, p0 = NA_real_)
+  )
+  if (is.null(untruncated)) {
+    return(NULL)
+  }
+
+  # mean and variance of the conditional distribution
+  if (startsWith(fam, "truncated_")) {
+    moments <- .moments_zero_truncated(mu, untruncated$v, untruncated$p0)
+    m <- moments$mean
+    v <- moments$variance
+  } else {
+    m <- mu
+    v <- untruncated$v
+  }
+
+  # probability of a zero from the zero-part of the null model. Random effects
+  # in the zero-part are ignored
+  zi_intercept <- .collapse_zi(lme4::fixef(model_null))
+  p <- if (length(zi_intercept) > 0) stats::plogis(unname(zi_intercept[1])) else 0
+
+  (v / m^2 + p) / (1 - p)
+}
+
+
+# Mean and variance of a zero-truncated distribution, given the mean "mu",
+# the variance "v" and the probability of a zero "p0" of the untruncated
+# distribution: E(y | y > 0) = mu / (1 - p0) and
+# E(y^2 | y > 0) = (v + mu^2) / (1 - p0).
+# -----------------------------------------------------------------------------
+.moments_zero_truncated <- function(mu, v, p0) {
+  m <- mu / (1 - p0)
+  list(mean = m, variance = (v + mu^2) / (1 - p0) - m^2)
+}
+
+
+# Variance of the beta-distributed success probability of beta-binomial models
+# on the link scale, evaluated at the mean of the null model. The success
+# probability has mean mu and variance mu * (1 - mu) / (1 + phi), i.e. it
+# follows a Beta(mu * phi, (1 - mu) * phi) distribution. For the logit link,
+# the variance of the log-odds is trigamma(mu * phi) + trigamma((1 - mu) * phi).
+# For other links, we use the delta method.
+# -----------------------------------------------------------------------------
+.variance_betabinomial_overdispersion <- function(
+  model,
+  model_null,
+  faminfo,
+  phi,
+  verbose = TRUE
+) {
+  b0 <- .safe(as.numeric(.collapse_cond(lme4::fixef(model_null))))
+  if (is.null(b0) || length(b0) != 1 || is.na(b0)) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Results are not reliable.",
+        paste(
+          "A reason can be that the null model could not be computed manually.",
+          "Try to fit the null model manually and pass it to `null_model`."
+        )
+      )
+    }
+    return(NA_real_)
+  }
+  mu <- link_inverse(model)(b0)
+  var_p <- mu * (1 - mu) / (1 + phi)
+  switch(
+    faminfo$link_function,
+    logit = trigamma(mu * phi) + trigamma((1 - mu) * phi),
+    probit = var_p / stats::dnorm(stats::qnorm(mu))^2,
+    cloglog = ,
+    clogloglink = var_p / ((1 - mu) * log(1 - mu))^2,
+    NA_real_
   )
 }
 
