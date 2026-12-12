@@ -107,6 +107,13 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
+* `get_predicted()` for *glmmTMB* models with truncated families (for example
+  `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
+  intervals from the standard errors of `predict(type = "response")`. Before,
+  the intervals came from simulations that used the mean without truncation,
+  so they were too wide for models with a zero-inflation component. Models without a
+  zero-inflation component returned no interval (#681).
+
 * `get_variance()` returns `NA` with a warning for the distribution-specific
   variance of `glmmTMB` models with `compois()` family. The variance of this
   distribution has no closed form. Before, the returned value was not an
