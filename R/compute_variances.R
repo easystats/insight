@@ -85,7 +85,10 @@
   ) {
     if (verbose) {
       format_alert(
-        "The distribution-specific variance of zero-inflated and hurdle `brms` models is not available. Returning `NULL` instead."
+        paste(
+          "The distribution-specific variance of zero-inflated and hurdle",
+          "`brms` models is not available. Returning `NULL` instead."
+        )
       )
     }
     return(NULL)
