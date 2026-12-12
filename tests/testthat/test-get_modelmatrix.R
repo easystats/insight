@@ -67,7 +67,9 @@ test_that("get_modelmatrix - ivreg", {
   x <- ivreg::ivreg(Q ~ P + D | D + F + A, data = d_kmenta)
 
   out1 <- get_modelmatrix(x)
-  out2 <- model.matrix(x, data = d_kmenta)
+  # not `model.matrix(x)`: AER registers its own method for ivreg objects,
+  # which masks the method of ivreg when AER is loaded later
+  out2 <- model.matrix(terms(x), data = d_kmenta)
   expect_equal(out1, out2, tolerance = 1e-3, ignore_attr = TRUE)
 
   out1 <- get_modelmatrix(x, data = get_datagrid(x, by = "P"))
