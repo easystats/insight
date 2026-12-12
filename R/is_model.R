@@ -103,7 +103,7 @@ is_regression_model <- function(x) {
     "heavyLme", "HLfit", "htest", "hurdle", "hglm",
 
     # i --------------------
-    "ivFixed", "iv_robust", "ivreg", "ivprobit",
+    "inla", "ivFixed", "iv_robust", "ivreg", "ivprobit",
 
     # j --------------------
     "joint",

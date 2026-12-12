@@ -152,6 +152,7 @@ Suggests:
     gt,
     httptest2,
     httr2,
+    INLA,
     interp,
     ivreg,
     JM,
@@ -243,6 +244,7 @@ Suggests:
     WeightIt,
     withr,
     workflows
+Additional_repositories: https://inla.r-inla-download.org/R/stable
 VignetteBuilder:
     knitr
 Encoding: UTF-8
