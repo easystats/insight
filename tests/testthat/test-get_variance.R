@@ -496,3 +496,47 @@ test_that("get_variance() returns NA for the compois family, #1127", {
   expect_warning(v <- get_variance(m), "`truncated_compois`", fixed = TRUE)
   expect_true(is.na(v$var.distribution))
 })
+
+test_that("distribution variance for logit betabinomial is the variance of the latent log-odds, #291", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(291)
+  ng <- 100
+  s2 <- 0.25
+  phi <- 20
+  b0 <- -0.5
+  d <- data.frame(g = factor(rep(seq_len(ng), each = 100)), n = 20)
+  mu <- stats::plogis(b0 + rnorm(ng, 0, sqrt(s2))[d$g])
+  d$y <- rbinom(nrow(d), d$n, rbeta(nrow(d), mu * phi, (1 - mu) * phi))
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    cbind(y, n - y) ~ 1 + (1 | g),
+    data = d,
+    family = glmmTMB::betabinomial()
+  ))
+  out <- get_variance_distribution(m, verbose = FALSE)
+
+  # The log-odds of a Beta(a, b) variate have variance trigamma(a) + trigamma(b),
+  # with a = mu * phi, b = (1 - mu) * phi (glmmTMB parameterisation).
+  # True value: average of this variance over the random intercept
+  # distribution. The simulation study in #291 (phi = 20, random intercept
+  # variance 0.25) gives an average estimate 7% below this value, so the
+  # test allows 15%.
+  true_variance <- stats::integrate(
+    function(b) {
+      mu <- stats::plogis(b0 + b)
+      (trigamma(mu * phi) + trigamma((1 - mu) * phi)) * stats::dnorm(b, 0, sqrt(s2))
+    },
+    -8 * sqrt(s2),
+    8 * sqrt(s2)
+  )$value
+  expect_equal(out, true_variance, tolerance = 0.15, ignore_attr = TRUE)
+
+  # formula check, with the mean of the null model
+  phi_hat <- stats::sigma(m)
+  mu_null <- stats::plogis(unname(glmmTMB::fixef(m)$cond))
+  expect_equal(
+    out,
+    trigamma(mu_null * phi_hat) + trigamma((1 - mu_null) * phi_hat),
+    tolerance = 0.02,
+    ignore_attr = TRUE
+  )
+})

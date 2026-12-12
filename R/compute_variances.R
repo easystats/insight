@@ -454,24 +454,36 @@
     # beta-binomial ----
     # ------------------
 
-    resid.variance <- switch(
-      faminfo$link_function,
-      logit = ,
-      probit = ,
-      cloglog = ,
-      clogloglink = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        approx_method = approx_method,
-        name = name,
-        model_component = model_component,
-        verbose = verbose
-      ),
-      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
-    )
+    # glmmTMB (logit link): the latent log-odds of a Beta(mu * phi,
+    # (1 - mu) * phi) variate have variance trigamma(mu * phi) +
+    # trigamma((1 - mu) * phi), validated by simulation, see #291
+    pmean <- NULL
+    if (inherits(model, "glmmTMB") && identical(faminfo$link_function, "logit") && !is.null(model_null)) {
+      pmean <- .obs_level_variance(model_null, revar_null)
+    }
+
+    if (!is.null(pmean) && is.finite(pmean) && is.finite(sig)) {
+      resid.variance <- trigamma(pmean * sig) + trigamma((1 - pmean) * sig)
+    } else {
+      resid.variance <- switch(
+        faminfo$link_function,
+        logit = ,
+        probit = ,
+        cloglog = ,
+        clogloglink = .variance_distributional(
+          model,
+          faminfo = faminfo,
+          sig = sig,
+          model_null = model_null,
+          revar_null = revar_null,
+          approx_method = approx_method,
+          name = name,
+          model_component = model_component,
+          verbose = verbose
+        ),
+        .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+      )
+    }
   } else if (faminfo$is_binomial || (faminfo$is_ordinal && inherits(model, "glmmTMB"))) {
     # binomial / bernoulli / cumulative link  ----
     # -------------------------------------------

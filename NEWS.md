@@ -116,6 +116,13 @@
 
 ## Bug fixes
 
+* `get_variance()` and `get_variance_distribution()` for *glmmTMB* beta-binomial
+  models with logit link use the variance of the latent log-odds,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)`. Before, the variance of the
+  proportion was passed through a log-normal approximation, which was 3 to 9
+  times too small in a simulation study. `performance::icc()` and
+  `performance::r2_nakagawa()` change accordingly (#291).
+
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
