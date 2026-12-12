@@ -218,13 +218,13 @@ test_that("find_algorithm", {
 })
 
 test_that("get_variance", {
-  expect_warning(expect_null(get_variance(m1)))
-  expect_warning(expect_null(get_variance_dispersion(m1)))
-  expect_warning(expect_null(get_variance_distribution(m1)))
-  expect_warning(expect_null(get_variance_fixed(m1)))
-  expect_warning(expect_null(get_variance_intercept(m1)))
-  expect_warning(expect_null(get_variance_random(m1)))
-  expect_warning(expect_null(get_variance_residual(m1)))
+  expect_warning(expect_null(get_variance(m1)), regexp = "supported")
+  expect_warning(expect_null(get_variance_dispersion(m1)), regexp = "supported")
+  expect_warning(expect_null(get_variance_distribution(m1)), regexp = "supported")
+  expect_warning(expect_null(get_variance_fixed(m1)), regexp = "supported")
+  expect_warning(expect_null(get_variance_intercept(m1)), regexp = "supported")
+  expect_warning(expect_null(get_variance_random(m1)), regexp = "supported")
+  expect_warning(expect_null(get_variance_residual(m1)), regexp = "supported")
 })
 
 test_that("is_model", {

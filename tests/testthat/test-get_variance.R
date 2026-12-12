@@ -408,7 +408,7 @@ test_that("fixed effects variance for rank-deficient models, #765", {
       start = list(theta = 3),
       control = glmmTMB::glmmTMBControl(rank_check = "adjust")
     )
-  })
+  }, regexp = "dropping columns")
   out <- get_variance_fixed(mod_TMB)
   expect_equal(out, 627.04511567, tolerance = 1e-4, ignore_attr = TRUE)
 })

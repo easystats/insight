@@ -35,7 +35,7 @@ test_that("find_random", {
 })
 
 test_that("get_random", {
-  expect_warning(get_random(m1))
+  expect_warning(get_random(m1), regexp = "random effects")
 })
 
 test_that("find_response", {
@@ -143,7 +143,7 @@ test_that("is_multivariate", {
 })
 
 test_that("find_algorithm", {
-  expect_warning(find_algorithm(m1))
+  expect_warning(find_algorithm(m1), regexp = "supported")
 })
 
 test_that("find_statistic", {
