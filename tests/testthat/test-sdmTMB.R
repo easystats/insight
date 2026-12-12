@@ -140,6 +140,30 @@ test_that("find_predictors", {
 })
 
 
+test_that("find_predictors, time column passed through a variable", {
+  time_col <- "year"
+  mesh_sim <- sdmTMB::make_mesh(sim_dat, xy_cols = c("X", "Y"), cutoff = 0.1)
+  m_time <- sdmTMB::sdmTMB(
+    observed ~ 1 + b1 + b2,
+    data = sim_dat,
+    mesh = mesh_sim,
+    time = time_col
+  )
+  expect_true(is.name(m_time$call$time))
+  expect_identical(
+    find_predictors(m_time),
+    list(conditional = c("b1", "b2"), time = "year")
+  )
+  expect_identical(
+    find_variables(m_time, flatten = TRUE),
+    c("observed", "b1", "b2", "year")
+  )
+  # without the time variable, get_data() warns and falls back to the model frame
+  out <- expect_silent(get_data(m_time))
+  expect_named(out, c("observed", "b1", "b2", "year"), ignore.order = TRUE)
+})
+
+
 test_that("find_response", {
   expect_identical(find_response(m1), "observed")
   expect_identical(find_response(m2), "count")

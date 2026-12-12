@@ -232,6 +232,11 @@
   function, such as `q`. If `get_data()` cannot find such a series, it now
   returns `NULL` instead of that function.
 
+* `find_predictors()`, `find_variables()` and `get_data()` work for *sdmTMB*
+  models whose time column was passed through a variable, as in
+  `time = time_col`. `find_predictors()` read the time variable from the model
+  call, which holds the symbol `time_col` in that case.
+
 # insight 1.7.0
 
 ## Changes
