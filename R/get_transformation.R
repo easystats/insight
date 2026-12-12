@@ -66,84 +66,28 @@ get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
     return(NULL)
   }
 
-  # init
-  out <- NULL
-
-  if (transform_fun == "identity") {
-    out <- list(transformation = function(x) x, inverse = function(x) x)
-  } else if (transform_fun == "log") {
-    out <- list(transformation = log, inverse = exp)
-  } else if (transform_fun %in% c("log1p", "log(x+1)")) {
-    out <- list(transformation = log1p, inverse = expm1)
-  } else if (transform_fun == "log10") {
-    out <- list(transformation = log10, inverse = function(x) 10^x)
-  } else if (transform_fun == "log2") {
-    out <- list(transformation = log2, inverse = function(x) 2^x)
-  } else if (startsWith(transform_fun, "log(x,base=")) {
-    base_value <- gsub("log\\(x,base=(\\d+)\\)", "\\1", transform_fun)
-    out <- list(
-      transformation = eval(parse(
-        text = paste0("function(x) log(x,base=", base_value, ")")
-      )),
-      inverse = eval(parse(text = paste0("function(x) ", base_value, "^x")))
-    )
-  } else if (transform_fun == "exp") {
-    out <- list(transformation = exp, inverse = log)
-  } else if (transform_fun == "sqrt") {
-    out <- list(transformation = sqrt, inverse = function(x) x^2)
-  } else if (transform_fun == "inverse") {
-    out <- list(transformation = function(x) 1 / x, inverse = function(x) x^-1)
-  } else if (transform_fun == "scale") {
-    denominator <- .extract_scale_denominator(model)
-    out <- list(
-      transformation = eval(parse(
-        text = paste0("function(x) x / ", as.character(denominator))
-      )), # nolint
-      inverse = eval(parse(text = paste0("function(x) x * ", as.character(denominator))))
-    )
-  } else if (transform_fun == "box-cox") {
-    denominator <- .extract_scale_denominator(model)
-    out <- list(
-      transformation = eval(parse(
-        text = paste0(
-          "function(x) (x^",
-          as.character(denominator),
-          "-1) / ",
-          as.character(denominator)
-        )
-      )), # nolint
-      inverse = eval(parse(
-        text = paste0(
-          "function(x) exp(log(1 + ",
-          as.character(denominator),
-          " * x) / ",
-          as.character(denominator),
-          ")"
-        )
-      )) # nolint
-    )
-  } else if (transform_fun == "power") {
-    trans_power <- .extract_power_transformation(model)
-    # trans_power == 0 is an invalid transformation - power to 0 *always*
-    # returns 1, independent from the input-values
-    if (!is.null(trans_power) && trans_power != 0) {
-      out <- list(
-        transformation = eval(parse(
-          text = paste0("function(x) x^", as.character(trans_power))
-        )), # nolint
-        inverse = eval(parse(
-          text = paste0("function(x) x^(", as.character(trans_power), "^-1)")
-        ))
-      )
-    }
-  } else if (transform_fun == "expm1") {
-    out <- list(transformation = expm1, inverse = log1p)
-  } else if (transform_fun == "log-log") {
-    out <- list(
+  out <- switch(transform_fun,
+    identity = list(transformation = function(x) x, inverse = function(x) x),
+    log = list(transformation = log, inverse = exp),
+    log1p = ,
+    "log(x+1)" = list(transformation = log1p, inverse = expm1),
+    log10 = list(transformation = log10, inverse = function(x) 10^x),
+    log2 = list(transformation = log2, inverse = function(x) 2^x),
+    exp = list(transformation = exp, inverse = log),
+    sqrt = list(transformation = sqrt, inverse = function(x) x^2),
+    inverse = list(transformation = function(x) 1 / x, inverse = function(x) x^-1),
+    scale = .get_scale_transformation(model),
+    "box-cox" = .get_boxcox_transformation(model),
+    power = .get_power_transformation(model),
+    expm1 = list(transformation = expm1, inverse = log1p),
+    "log-log" = list(
       transformation = function(x) log(log(x)),
       inverse = function(x) exp(exp(x))
-    )
-  }
+    ),
+    if (startsWith(transform_fun, "log(x,base=")) {
+      .get_log_base_transformation(transform_fun)
+    }
+  )
 
   # warn if no transformation could be identified
   if (verbose && is.null(out)) {
@@ -157,6 +101,70 @@ get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
   }
 
   out
+}
+
+
+
+.get_log_base_transformation <- function(transform_fun) {
+  base_value <- gsub("log\\(x,base=(\\d+)\\)", "\\1", transform_fun)
+  list(
+    transformation = eval(parse(
+      text = paste0("function(x) log(x,base=", base_value, ")")
+    )),
+    inverse = eval(parse(text = paste0("function(x) ", base_value, "^x")))
+  )
+}
+
+
+.get_scale_transformation <- function(model) {
+  denominator <- .extract_scale_denominator(model)
+  list(
+    transformation = eval(parse(
+      text = paste0("function(x) x / ", as.character(denominator))
+    )), # nolint
+    inverse = eval(parse(text = paste0("function(x) x * ", as.character(denominator))))
+  )
+}
+
+
+.get_boxcox_transformation <- function(model) {
+  denominator <- .extract_scale_denominator(model)
+  list(
+    transformation = eval(parse(
+      text = paste0(
+        "function(x) (x^",
+        as.character(denominator),
+        "-1) / ",
+        as.character(denominator)
+      )
+    )), # nolint
+    inverse = eval(parse(
+      text = paste0(
+        "function(x) exp(log(1 + ",
+        as.character(denominator),
+        " * x) / ",
+        as.character(denominator),
+        ")"
+      )
+    )) # nolint
+  )
+}
+
+
+.get_power_transformation <- function(model) {
+  trans_power <- .extract_power_transformation(model)
+  # trans_power == 0 is an invalid transformation - power to 0 *always*
+  # returns 1, independent from the input-values
+  if (!is.null(trans_power) && trans_power != 0) {
+    list(
+      transformation = eval(parse(
+        text = paste0("function(x) x^", as.character(trans_power))
+      )), # nolint
+      inverse = eval(parse(
+        text = paste0("function(x) x^(", as.character(trans_power), "^-1)")
+      ))
+    )
+  }
 }
 
 

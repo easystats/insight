@@ -13,6 +13,7 @@
 \alias{get_variance_slope}
 \alias{get_correlation_slope_intercept}
 \alias{get_correlation_slopes}
+\alias{get_variance.HLfit}
 \title{Get variance components from random effects models}
 \usage{
 get_variance(x, ...)
@@ -55,6 +56,15 @@ get_variance_slope(x, verbose = TRUE, ...)
 get_correlation_slope_intercept(x, verbose = TRUE, ...)
 
 get_correlation_slopes(x, verbose = TRUE, ...)
+
+\method{get_variance}{HLfit}(
+  x,
+  component = "all",
+  null_model = NULL,
+  approximation = "lognormal",
+  verbose = TRUE,
+  ...
+)
 }
 \arguments{
 \item{x}{A mixed effects model.}
