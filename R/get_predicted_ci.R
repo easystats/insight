@@ -170,12 +170,15 @@ get_predicted_ci.default <- function(
   }
 
   # Analytical solution
+  ci_type <- .get_predicted_pi_fallback(x, ci_type, se, vcov, verbose)
+
   # 1. Find appropriate interval function
   if (!is.null(se)) {
     ci_function <- .get_predicted_se_to_ci
   } else if (
     ci_type == "confidence" ||
       identical(get_family(x)$family, "gaussian") ||
+      isTRUE(.safe(model_info(x, verbose = FALSE)$is_linear)) ||
       (!is.null(vcov) && is.matrix(vcov))
   ) {
     # gaussian or CI
@@ -710,7 +713,7 @@ get_predicted_ci.nlme <- function(
 
 # Get PI ------------------------------------------------------------------
 
-.get_predicted_pi_glm <- function(x, predictions, ci = 0.95, ...) {
+.get_predicted_pi_glm <- function(x, predictions, ci = 0.95, data = NULL, verbose = TRUE, ...) {
   info <- model_info(x)
   linkfun <- link_function(x)
   linkinv <- link_inverse(x)
@@ -719,18 +722,96 @@ get_predicted_ci.nlme <- function(
 
   if (info$is_binomial) {
     p <- linkinv(predictions)
-    ci_low <- stats::qbinom(prob[1], size = 1, prob = p)
-    ci_high <- stats::qbinom(prob[2], size = 1, prob = p)
+    size <- .get_predicted_binomial_size(x, length(predictions), data, verbose)
+    # quantiles of the number of successes, divided by the number of trials,
+    # so that they are on the scale of the predicted probabilities
+    ci_low <- stats::qbinom(prob[1], size = size, prob = p) / size
+    ci_high <- stats::qbinom(prob[2], size = size, prob = p) / size
   } else if (info$is_poisson) {
     rate <- linkinv(predictions)
     ci_low <- stats::qpois(prob[1], lambda = rate)
     ci_high <- stats::qpois(prob[2], lambda = rate)
+  } else {
+    # Gamma: variance is `dispersion * mean^2`, so shape is `1 / dispersion`
+    # and scale is `mean * dispersion`
+    mu <- linkinv(predictions)
+    dispersion <- get_dispersion(x, verbose = FALSE)
+    ci_low <- stats::qgamma(prob[1], shape = 1 / dispersion, scale = mu * dispersion)
+    ci_high <- stats::qgamma(prob[2], shape = 1 / dispersion, scale = mu * dispersion)
   }
 
   data.frame(
     CI_low = linkfun(ci_low),
     CI_high = linkfun(ci_high)
   )
+}
+
+
+# prediction intervals are available for gaussian, binomial, Poisson and Gamma
+# models. For other families, we return confidence intervals and warn.
+.get_predicted_pi_fallback <- function(x, ci_type, se = NULL, vcov = NULL, verbose = TRUE) {
+  if (
+    ci_type != "prediction" ||
+      !is.null(se) ||
+      (!is.null(vcov) && is.matrix(vcov)) ||
+      .get_predicted_pi_glm_family(x) ||
+      isTRUE(.safe(model_info(x, verbose = FALSE)$is_linear))
+  ) {
+    return(ci_type)
+  }
+  if (verbose) {
+    family_name <- .safe(get_family(x)$family)
+    if (is.null(family_name)) {
+      family_name <- class(x)[1]
+    }
+    format_warning(
+      paste0(
+        "Prediction intervals are not available for models with family `",
+        family_name,
+        "`."
+      ),
+      "Returning confidence intervals."
+    )
+  }
+  "confidence"
+}
+
+
+.get_predicted_pi_glm_family <- function(x) {
+  family_name <- .safe(get_family(x)$family)
+  isTRUE(family_name %in% c("gaussian", "binomial", "quasibinomial", "poisson", "quasipoisson", "Gamma"))
+}
+
+
+# Number of trials of binomial models. This is 1 for binary responses. For
+# `cbind(successes, failures)` responses, it is the sum of both columns of
+# `data`, and for proportions with prior weights, it is the weights. If the
+# number of trials is not available in `data`, we use 1 and warn.
+.get_predicted_binomial_size <- function(x, n, data = NULL, verbose = TRUE) {
+  lhs <- .safe(stats::formula(x)[[2]])
+  size <- NULL
+  if (!is.null(lhs) && inherits(data, "data.frame")) {
+    if (is.call(lhs) && identical(as.character(lhs[[1]]), "cbind")) {
+      size <- .safe(rowSums(as.matrix(eval(lhs, data, environment(stats::formula(x))))))
+    } else if (all(all.vars(lhs) %in% names(data))) {
+      prior_weights <- .safe(as.numeric(stats::weights(x, type = "prior")))
+      if (length(prior_weights) == n) {
+        size <- prior_weights
+      }
+    }
+  }
+  if (length(size) == n && !anyNA(size) && all(size > 0)) {
+    return(size)
+  }
+  aggregated <- (!is.null(lhs) && is.call(lhs) && identical(as.character(lhs[[1]]), "cbind")) ||
+    isTRUE(any(.safe(stats::weights(x, type = "prior")) != 1))
+  if (aggregated && isTRUE(verbose)) {
+    format_warning(
+      "The number of trials of the binomial response is not available in `data`.",
+      "Prediction intervals assume one trial per observation."
+    )
+  }
+  1
 }
 
 
