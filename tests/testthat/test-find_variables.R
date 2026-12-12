@@ -18,3 +18,15 @@ test_that("`find_variables` works with `mgcv::gam`", {
   expect_identical(f_b1, results)
   expect_identical(f_b2, c(results, list(scale = "x3")))
 })
+
+test_that("find_variables - variables of smooth terms, Issue #553", {
+  skip_if_not_installed("mgcv")
+  set.seed(2)
+  dat <- mgcv::gamSim(1, n = 100, dist = "normal", scale = 2, verbose = FALSE)
+  m <- mgcv::gam(y ~ s(x0) + te(x1, x2) + s(x3), data = dat)
+  expect_identical(
+    find_variables(m, flatten = TRUE),
+    c("y", "x0", "x1", "x2", "x3")
+  )
+  expect_identical(find_smooth(m, flatten = TRUE), c("s(x0)", "te(x1, x2)", "s(x3)"))
+})
