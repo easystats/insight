@@ -67,6 +67,19 @@
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
 
+* `get_predicted()` for `glmmTMB` models with gaussian family and identity link
+  now supports `predict = "prediction"` and returns prediction intervals. The
+  standard error is the square root of the squared standard error of the
+  fixed-effects prediction plus the squared residual standard deviation. The
+  first term comes from the fixed-effects covariance matrix, as for `lme4`
+  models. With `include_random = TRUE`, the first term is the conditional
+  standard error returned by `predict()` of *glmmTMB*. The second term varies
+  by row with `dispformula`. Other families still warn and return confidence
+  intervals (easystats/modelbased#137).
+
+* `get_predicted()` no longer fails when `include_random` is a formula such as
+  `~0`. For `glmmTMB` models, `~0` is treated like `include_random = FALSE`.
+
 * `get_residuals()` returns response residuals for binary models from
   `rms::lrm()`, also when the model was fit without `y = TRUE`.
 
@@ -113,6 +126,13 @@
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
+
+* `get_predicted()` for `glmmTMB` models fitted with `REML = TRUE` returned too
+  small standard errors and confidence intervals for population-level
+  predictions (`include_random = FALSE`), because `predict(se.fit = TRUE)` of
+  *glmmTMB* does not match the fixed-effects covariance matrix for REML fits.
+  The standard errors are now computed from the covariance matrix, as for
+  `lme4` models and for ML fits (easystats/modelbased#137).
 
 * `clean_parameters()` returns a `Response` column for **brms** models with
   `categorical()` or `multinomial()` family. The column holds the response

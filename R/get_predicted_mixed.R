@@ -312,8 +312,16 @@ get_predicted.glmmTMB <- function(
     }
   }
 
-  # validation checks
-  if (!is.null(predict) && predict %in% c("prediction", "predicted", "classification")) {
+  # validation checks. Prediction intervals are available for the gaussian
+  # family with identity link, where the variance of a new observation is the
+  # variance of the prediction plus the residual variance. For other families,
+  # we fall back to confidence intervals.
+  gaussian_pi <- .is_glmmtmb_gaussian_identity(x)
+  if (
+    !is.null(predict) &&
+      predict %in% c("prediction", "predicted", "classification") &&
+      !(gaussian_pi && predict %in% c("prediction", "predicted"))
+  ) {
     predict <- "expectation"
     if (verbose) {
       format_warning(
@@ -323,7 +331,7 @@ get_predicted.glmmTMB <- function(
     }
   }
 
-  # TODO: prediction intervals
+  # TODO: prediction intervals for other families
   # https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions
 
   # Sanitize input
@@ -414,11 +422,33 @@ get_predicted.glmmTMB <- function(
 
     out <- list(predictions = predictions, ci_data = ci_data)
   } else {
-    # 2. step: confidence intervals
+    # 2. step: confidence or prediction intervals
+    se <- rez$se.fit
+    prediction_interval <- gaussian_pi && identical(my_args$ci_type, "prediction")
+    # For REML fits, `predict(se.fit = TRUE, re.form = NA)` of glmmTMB returns
+    # standard errors that differ from the ones of the fixed-effects vcov (for
+    # ML fits, they are identical; glmmTMB issues #983 and #1143). We use the
+    # vcov for population-level predictions on the link scale. Standard errors
+    # of conditional predictions (`re.form = NULL`) are close to the ones of ML
+    # fits, so we keep them, also for prediction intervals.
+    population_level <- .is_re_form_none(my_args$re.form)
+    reml_population <- isTRUE(x$modelInfo$REML) &&
+      population_level &&
+      (identical(my_args$type, "link") || gaussian_pi)
+    if (reml_population || (prediction_interval && population_level)) {
+      se_fixed <- .safe(.glmmtmb_fixed_se(x, data = my_args$data))
+      if (!is.null(se_fixed) && length(se_fixed) == length(se)) {
+        se <- se_fixed
+      }
+    }
+    if (prediction_interval) {
+      # add the residual variance to the variance of the prediction
+      se <- sqrt(se^2 + .glmmtmb_sigma(x, data = my_args$data, re.form = my_args$re.form)^2)
+    }
     ci_data <- .get_predicted_se_to_ci(
       x,
       predictions = predictions,
-      se = rez$se.fit,
+      se = se,
       ci = ci,
       verbose = verbose,
       ...
@@ -437,6 +467,69 @@ get_predicted.glmmTMB <- function(
 
   # 4. step: final preparation
   .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
+}
+
+
+# `re.form = NA` and `re.form = ~0` both request population-level predictions
+.is_re_form_none <- function(re.form) {
+  identical(re.form, NA) ||
+    (inherits(re.form, "formula") && identical(format(re.form), "~0"))
+}
+
+
+# gaussian family with identity link
+.is_glmmtmb_gaussian_identity <- function(x) {
+  model_family <- x$modelInfo$family
+  identical(model_family$family, "gaussian") &&
+    identical(model_family$link, "identity") &&
+    !isTRUE(model_info(x, verbose = FALSE)$is_zero_inflated)
+}
+
+
+# Standard errors of the fixed-effects predictions, sqrt(diag(X V X')), with
+# the conditional-model vcov, as for lme4 models. The terms carry the "predvars"
+# attribute, so transformed predictors like `poly(x, 2)` or `log(x)` are
+# evaluated on `data` with the coefficients of the fitted model.
+.glmmtmb_fixed_se <- function(x, data) {
+  tt <- stats::delete.response(
+    stats::terms(x, component = "cond", fixed.only = TRUE)
+  )
+  # keep missing values, so that each row of `data` gets a standard error
+  mf <- stats::model.frame(
+    tt,
+    data,
+    na.action = stats::na.pass,
+    xlev = stats::.getXlevels(tt, stats::model.frame(x))
+  )
+  mm <- stats::model.matrix(
+    tt,
+    mf,
+    contrasts.arg = attr(stats::model.matrix(x), "contrasts")
+  )
+  vcovmat <- stats::vcov(x)$cond
+  sqrt(rowSums((mm %*% vcovmat) * mm))
+}
+
+
+# Residual standard deviation of each observation. This is one value, unless
+# the model has a dispersion formula, where `predict(type = "disp")` returns
+# the standard deviation for each row of `data`.
+.glmmtmb_sigma <- function(x, data = NULL, re.form = NULL) {
+  resid_sd <- .safe(as.numeric(stats::predict(
+    x,
+    newdata = data,
+    type = "disp",
+    re.form = re.form,
+    allow.new.levels = TRUE
+  )))
+  if (is.null(resid_sd) || anyNA(resid_sd)) {
+    resid_sd <- get_sigma(x, verbose = FALSE)
+  }
+  # keep the length of the output if the residual SD is unavailable
+  if (!length(resid_sd) || anyNA(resid_sd)) {
+    resid_sd <- NA_real_
+  }
+  resid_sd
 }
 
 
