@@ -361,6 +361,29 @@ get_data <- function(x, ...) {
 
 #' @rdname get_data
 #' @export
+get_data.segmented <- function(x, source = "environment", verbose = TRUE, ...) {
+  # `segmented()` adds helper terms (difference and gradient terms) to the
+  # model frame, which are no variables of the original data
+  helper_terms <- unlist(x$nameUV[c("U", "V")], use.names = FALSE)
+  model_data <- NULL
+  if (source == "environment" && !is.null(x$orig.call$data)) {
+    # the call of the segmented model refers to the original model, so we
+    # take the data from the call of the original model
+    model_data <- .safe(eval(x$orig.call$data, environment(stats::formula(x))))
+    if (!is.null(model_data)) {
+      vars <- all.vars(find_formula(x, verbose = FALSE)$conditional)
+      model_data <- .safe(model_data[, intersect(colnames(model_data), vars), drop = FALSE])
+    }
+  }
+  if (is.null(model_data)) {
+    model_data <- as.data.frame(x$model, stringsAsFactors = FALSE)
+    model_data <- model_data[, setdiff(colnames(model_data), helper_terms), drop = FALSE]
+  }
+  .prepare_get_data(x, stats::na.omit(model_data), verbose = verbose)
+}
+
+
+#' @export
 get_data.default <- function(x, source = "environment", verbose = TRUE, ...) {
   if (inherits(x, "list") && object_has_names(x, "gam")) {
     x <- x$gam

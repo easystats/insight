@@ -261,6 +261,33 @@ test_that("null_model with nested-parenthesis offset, glmmTMB", {
 })
 
 
+test_that("null_model, DirichletRegModel", {
+  skip_if_not_installed("DirichletReg")
+  data(ArcticLake, package = "DirichletReg")
+  ArcticLake$Y <- suppressWarnings(DirichletReg::DR_data(ArcticLake[, 1:3]))
+  m_common <- DirichletReg::DirichReg(Y ~ depth, ArcticLake, model = "common")
+  m_alt <- DirichletReg::DirichReg(Y ~ depth | depth, ArcticLake, model = "alternative")
+
+  # intercept-only mean model for all components
+  null_common <- DirichletReg::DirichReg(Y ~ 1, ArcticLake, model = "common")
+  expect_equal(
+    as.numeric(get_loglikelihood(null_model(m_common))),
+    as.numeric(logLik(null_common)),
+    tolerance = 1e-4
+  )
+
+  # the precision model is kept
+  null_alt <- DirichletReg::DirichReg(Y ~ 1 | depth, ArcticLake, model = "alternative")
+  nm_alt <- null_model(m_alt)
+  expect_identical(nm_alt$parametrization, "alternative")
+  expect_equal(
+    as.numeric(get_loglikelihood(nm_alt)),
+    as.numeric(logLik(null_alt)),
+    tolerance = 1e-4
+  )
+})
+
+
 skip_if_not_installed("MASS")
 skip_if_not_installed("withr")
 withr::with_options(
