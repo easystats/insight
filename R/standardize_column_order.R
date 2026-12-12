@@ -68,6 +68,26 @@ standardize_column_order.data.frame <- standardize_column_order.parameters_model
 standardize_column_order.parameters_distribution <- standardize_column_order.parameters_model
 
 
+#' @export
+standardize_column_order.compare_performance <- function(data, ...) {
+  # weights and Bayes factors directly follow the criterion they belong to
+  data <- .move_column_after(data, "BF", "BIC")
+  for (ic in c("AIC", "BIC", "AICc", "WAIC", "LOOIC")) {
+    data <- .move_column_after(data, paste0(ic, "_wt"), ic)
+  }
+  data
+}
+
+.move_column_after <- function(data, column, after) {
+  if (!all(c(column, after) %in% names(data))) {
+    return(data)
+  }
+  nms <- setdiff(names(data), column)
+  nms <- append(nms, column, after = match(after, nms))
+  data[nms]
+}
+
+
 # column definitions ---------------------------------------------------------
 
 # here we should have all valid column names that are used or defined across
