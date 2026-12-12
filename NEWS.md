@@ -50,6 +50,12 @@
 
 ## Changes
 
+* `get_predicted()` for `metafor::rma()` models works without `data` and uses
+  the moderators (and scale variables) of `data` for new predictions. Before,
+  `data` was ignored and calls without `data` failed. `predict = "blup"` returns
+  the BLUPs of the studies in the model, and errors for new `data`, which
+  metafor cannot predict. The `ci` argument sets the confidence level (#726).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence

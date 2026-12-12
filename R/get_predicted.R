@@ -799,91 +799,52 @@ get_predicted.rma <- function(
   transf_args = NULL,
   ...
 ) {
-  my_args <- .get_predicted_args(x, data = data, predict = predict, verbose = TRUE, ...)
-
-  has_scale_model <- inherits(x, "rma.ls")
+  predict <- match.arg(predict, c("expectation", "link", "prediction", "blup"))
+  level <- if (is.null(ci)) x$level else 100 * ci
   # TODO: Handle tau2.levels and gamma2.levels arguments for rma.mv()
 
-  # metafor requires data for predict to be a model matrix (with no intercept)
+  # metafor requires new data for predict to be a model matrix (with no
+  # intercept), and returns a single row for intercept-only models
+  args <- list(object = x, transf = transf, targs = transf_args)
   if (!is.null(data)) {
-    newmods <- .create_newmods_rma(x, data)
-    if (has_scale_model) {
-      newscale <- .create_newscale_rma(x, data)
+    args$newmods <- .create_newmods_rma(x, data)
+    if (inherits(x, "rma.ls")) {
+      args$newscale <- .create_newscale_rma(x, data)
     }
   }
 
-  if (predict %in% c("link", "expectation", "prediction")) {
+  if (predict == "blup") {
+    # BLUPs exist for the studies in the model only. metafor::blup() cannot
+    # make predictions for new moderator values.
     if (!is.null(data)) {
-      out <- .safe(stats::predict(x, transf = transf, targs = transf_args))
-    } else if (has_scale_model) {
-      out <- .safe(stats::predict(
-        x,
-        newmods = newmods,
-        newscale = newscale,
-        transf = transf,
-        targs = transf_args
-      ))
-    } else {
-      out <- .safe(stats::predict(
-        x,
-        newmods = newmods,
-        transf = transf,
-        targs = transf_args
-      ))
-    }
-    if (predict == "prediction") {
-      out <- stats::setNames(
-        as.data.frame(out)[, c("pred", "se", "pi.lb", "pi.ub")],
-        c("Predicted", "SE", "CI_low", "CI_high")
-      )
-    } else {
-      out <- stats::setNames(
-        as.data.frame(out)[, c("pred", "se", "ci.lb", "ci.ub")],
-        c("Predicted", "SE", "CI_low", "CI_high")
+      format_error(
+        "`predict = \"blup\"` is only available for the studies in the model. Please use `data = NULL`."
       )
     }
-  } else if (predict == "blup") {
-    if (!is.null(data)) {
-      check_if_installed("metafor")
-      out <- .safe(metafor::blup(x, transf = transf, targs = transf_args))
-    } else if (has_scale_model) {
-      # TODO: Remove this helper function if metafor adds support for newmods/newscale in metafor::blup()
-      out <- .safe(
-        .get_blup_rma(
-          x,
-          ci = ci,
-          newmods = newmods,
-          newscale = newscale,
-          transf = transf,
-          targs = transf_args
-        )
-      )
-    } else {
-      # TODO: Remove this helper function if metafor adds support for newmods in metafor::blup()
-      out <- .safe(.get_blup_rma(
-        x,
-        ci = ci,
-        newmods = newmods,
-        transf = transf,
-        targs = transf_args
-      ))
-    }
-    out <- stats::setNames(as.data.frame(out), c("Predicted", "SE", "CI_low", "CI_high"))
+    check_if_installed("metafor")
+    names(args)[1] <- "x"
+    out <- do.call(metafor::blup, c(args, list(level = level)))
+    out <- as.data.frame(out)[, c("pred", "se", "pi.lb", "pi.ub")]
   } else {
-    format_error(
-      "`predict` must be one of 'link', 'expectation', 'prediction', or 'blup'."
-    )
-  }
-
-  if (!is.null(out)) {
-    # Handle single-row output from intercept-only models
-    if (nrow(out) == 1) {
-      out <- do.call(rbind, lapply(seq_along(x$slab), function(i) out))
+    out <- as.data.frame(do.call(stats::predict, c(args, list(level = level))))
+    if (predict == "prediction") {
+      out <- out[, c("pred", "se", "pi.lb", "pi.ub")]
+    } else {
+      out <- out[, c("pred", "se", "ci.lb", "ci.ub")]
     }
-    out <- .get_predicted_out(out, my_args = list(data = data))
+  }
+  out <- stats::setNames(out, c("Predicted", "SE", "CI_low", "CI_high"))
+  rownames(out) <- NULL
+
+  # intercept-only models return one row. Repeat it for each study, or for
+  # each row of the new data
+  if (nrow(out) == 1L) {
+    n_rep <- if (is.null(data)) x$k.all else nrow(data)
+    out <- out[rep(1L, n_rep), , drop = FALSE]
+    rownames(out) <- NULL
   }
 
-  out
+  .get_predicted_out(out, my_args = list(data = data))
 }
 
 
@@ -1414,14 +1375,36 @@ get_predicted.phylolm <- function(
 
 # -------------------------------------------------------------------------
 
-.create_newmods_rma <- function(x, data, ...) {}
+# model matrix without intercept for the moderators (`newmods`) or the scale
+# variables (`newscale`) of `metafor::rma()` models, built from new data
+.create_newmods_rma <- function(x, data, ...) {
+  .rma_model_matrix(x, data, x$formula.mods)
+}
 
-.create_newscale_rma <- function(x, data, ...) {}
+.create_newscale_rma <- function(x, data, ...) {
+  .rma_model_matrix(x, data, x$formula.scale)
+}
 
-.get_blup_rma <- function(x, data, ci = NULL, ...) {
-  if (is.element(x$test, c("knha", "adhoc", "t"))) {
-    crit <- stats::qt(ci / 2, df = x$ddf, lower.tail = FALSE)
-  } else {
-    crit <- stats::qnorm(ci / 2, lower.tail = FALSE)
+.rma_model_matrix <- function(x, data, f) {
+  if (is.null(f)) {
+    return(NULL)
   }
+  # factor levels of the original data, so contrasts match the model
+  orig <- x$data
+  if (is.null(orig)) {
+    orig <- get_data(x, verbose = FALSE)
+  }
+  mf_orig <- stats::model.frame(f, data = orig, na.action = stats::na.pass)
+  # Keep fitted terms for transformations such as poly() and splines.
+  tt <- stats::terms(mf_orig)
+  xlev <- stats::.getXlevels(tt, mf_orig)
+  mf_new <- stats::model.frame(
+    tt,
+    data = as.data.frame(data),
+    xlev = xlev,
+    na.action = stats::na.pass
+  )
+  mm <- stats::model.matrix(tt, mf_new)
+  mm <- mm[, colnames(mm) != "(Intercept)", drop = FALSE]
+  if (ncol(mm) == 0L) NULL else unname(mm)
 }

@@ -56,3 +56,74 @@ test_that("get_data, modelframe", {
     ignore_attr = TRUE
   )
 })
+
+test_that("get_predicted, rma", {
+  dat <- metafor::escalc(
+    measure = "RR",
+    ai = tpos,
+    bi = tneg,
+    ci = cpos,
+    di = cneg,
+    data = metadat::dat.bcg
+  )
+  m0 <- metafor::rma(yi, vi, data = dat)
+  m1 <- metafor::rma(yi, vi, mods = ~ factor(alloc) + ablat, data = dat)
+  ms <- metafor::rma(yi, vi, mods = ~ablat, scale = ~year, data = dat)
+  nd <- data.frame(
+    alloc = c("random", "alternate", "systematic"),
+    ablat = c(10, 30, 50),
+    year = c(1950, 1960, 1970)
+  )
+  cols <- c("Predicted", "SE", "CI_low", "CI_high")
+
+  # without data: one row per study, also for intercept-only models
+  for (m in list(m0, m1, ms)) {
+    for (p in c("expectation", "prediction", "blup")) {
+      out <- as.data.frame(get_predicted(m, predict = p))
+      expect_identical(nrow(out), 13L)
+      expect_named(out, cols, ignore.order = TRUE)
+    }
+  }
+  expect_equal(
+    as.data.frame(get_predicted(m1))$Predicted,
+    as.vector(stats::fitted(m1)),
+    tolerance = 1e-6,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    as.data.frame(get_predicted(m0, predict = "blup"))$Predicted,
+    as.vector(metafor::blup(m0)$pred),
+    tolerance = 1e-6,
+    ignore_attr = TRUE
+  )
+
+  # with new data: uses the moderators
+  out <- as.data.frame(get_predicted(m1, data = nd))
+  ref <- stats::predict(
+    m1,
+    newmods = stats::model.matrix(
+      ~ factor(alloc) + ablat,
+      data = data.frame(
+        alloc = factor(nd$alloc, levels = levels(factor(dat$alloc))),
+        ablat = nd$ablat
+      )
+    )[, -1]
+  )
+  expect_identical(nrow(out), 3L)
+  expect_equal(out$Predicted, as.vector(ref$pred), tolerance = 1e-6)
+  expect_equal(out$CI_low, as.vector(ref$ci.lb), tolerance = 1e-6)
+
+  mp <- metafor::rma(yi, vi, mods = ~poly(ablat, 2), data = dat)
+  newmods <- stats::predict(stats::poly(dat$ablat, 2), newdata = nd$ablat)
+  ref <- stats::predict(mp, newmods = unname(newmods))
+  out <- as.data.frame(get_predicted(mp, data = nd))
+  expect_equal(out$Predicted, as.vector(ref$pred), tolerance = 1e-6)
+
+  out <- as.data.frame(get_predicted(ms, data = nd, predict = "prediction"))
+  ref <- stats::predict(ms, newmods = nd$ablat, newscale = nd$year)
+  expect_equal(out$Predicted, as.vector(ref$pred), tolerance = 1e-6)
+  expect_equal(out$CI_low, as.vector(ref$pi.lb), tolerance = 1e-6)
+
+  expect_identical(nrow(as.data.frame(get_predicted(m0, data = nd))), 3L)
+  expect_error(get_predicted(m1, data = nd, predict = "blup"), regex = "only available")
+})
