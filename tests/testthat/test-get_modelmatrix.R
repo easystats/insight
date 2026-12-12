@@ -462,11 +462,6 @@ test_that("get_modelmatrix - brmsfit, special terms give their variables", {
     "me(z, sdx) + Days" = c("(Intercept)", "z", "sdx", "Days"),
     "s(Days) + grp" = c("(Intercept)", "Days", "grpb", "grpc"),
     "gp(Days) + grp" = c("(Intercept)", "Days", "grpb", "grpc"),
-    "Days + ar(time = Days, gr = Subject)" = c(
-      "(Intercept)",
-      "Days",
-      paste0("Subject", levels(d_sleep$Subject)[-1])
-    ),
     "mo(ord) + Days * grp" = c(
       "(Intercept)",
       "ord.L",
@@ -485,6 +480,68 @@ test_that("get_modelmatrix - brmsfit, special terms give their variables", {
     # brm() finds me() only when brms is attached
     m <- withr::with_package("brms", brms_rhs_fit(i, d_sleep))
     expect_identical(colnames(get_modelmatrix(m)), expected[[i]], info = i)
+  }
+})
+
+test_that("get_modelmatrix - brmsfit, autocorrelation terms have no columns, Issue #1307", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  skip_if_not_installed("withr")
+  d_sleep <- brms_sleep_data()
+  rhs <- c(
+    "Days + ar(time = Days, gr = Subject)",
+    "Days * grp + arma(time = Days, gr = Subject)",
+    "Days + cosy(time = Days, gr = Subject) + z",
+    "Days + ar(p = 2)",
+    "ma(time = Days, gr = Subject) + Days"
+  )
+  for (i in rhs) {
+    m <- withr::with_package("brms", brms_rhs_fit(i, d_sleep))
+    expect_modelmatrix(get_modelmatrix(m), standata_x(m), info = i)
+  }
+  # a variable with the name of an autocorrelation term is kept
+  d_sleep$ar <- d_sleep$z
+  m <- withr::with_package("brms", brms_rhs_fit("Days + ar", d_sleep))
+  expect_identical(colnames(get_modelmatrix(m)), c("(Intercept)", "Days", "ar"))
+})
+
+test_that("get_modelmatrix - brmsfit, position of Intercept, Issue #1307", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  d_sleep <- brms_sleep_data()
+  rhs <- c(
+    "0 + Days + Intercept + z",
+    "0 + z + Intercept * Days",
+    "0 + Intercept:Days + z",
+    "0 + Days:Intercept + grp",
+    "0 + Days * grp + Intercept",
+    "0 + Intercept"
+  )
+  for (i in rhs) {
+    m <- brms_rhs_fit(i, d_sleep)
+    expect_modelmatrix(get_modelmatrix(m), standata_x(m), info = i)
+  }
+  m <- brms_rhs_fit("0 + Days + Intercept + z", d_sleep)
+  expect_identical(colnames(get_modelmatrix(m)), c("Days", "(Intercept)", "z"))
+  m <- brms_rhs_fit("0 + z + Intercept * Days", d_sleep)
+  expect_identical(
+    colnames(get_modelmatrix(m)),
+    c("z", "(Intercept)", "Days", "Intercept:Days")
+  )
+})
+
+test_that("get_modelmatrix - brmsfit, position of Intercept, new data, Issue #1307", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  d_sleep <- brms_sleep_data()
+  nd <- d_sleep[d_sleep$grp != "c" & d_sleep$Days < 5, ]
+  for (i in c("0 + Days + Intercept + z", "0 + Intercept:Days + grp")) {
+    m <- brms_rhs_fit(i, d_sleep)
+    expect_modelmatrix(
+      get_modelmatrix(m, data = nd),
+      standata_x(m, newdata = nd),
+      info = i
+    )
   }
 })
 

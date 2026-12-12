@@ -378,6 +378,21 @@ get_modelmatrix.brmsfit <- function(x, ...) {
   } else {
     intercept <- has_intercept(x, verbose = FALSE)
     predictors <- .brms_fixed_terms(stats::as.formula(paste0("~", formula_rhs)))
+    dots <- list(...)
+    # `Intercept` in a formula like `0 + x + Intercept + z` is a variable of
+    # ones, so that it is a column at its position in the formula, as in brms.
+    # brms codes factors as in a model with an intercept, so we build the
+    # matrix with an intercept and drop that column.
+    intercept_variable <- "Intercept" %in% all.vars(stats::reformulate(predictors))
+    if (intercept_variable) {
+      intercept <- TRUE
+      if (!"Intercept" %in% names(model_data)) {
+        model_data$Intercept <- 1
+      }
+      if (!is.null(dots$data) && !"Intercept" %in% names(dots$data)) {
+        dots$data$Intercept <- 1
+      }
+    }
     if (length(predictors)) {
       # terms from a model frame keep the basis of poly() or scale(), which
       # is needed for new data
@@ -401,17 +416,26 @@ get_modelmatrix.brmsfit <- function(x, ...) {
         attr,
         which = "contrasts"
       ))
-      mm <- .modelmatrix_model_contrasts(
-        object = attr(model_frame, "terms"),
-        model_data = model_data,
-        model_contrasts = model_contrasts,
-        ...
+      mm <- do.call(
+        .modelmatrix_model_contrasts,
+        c(
+          list(
+            object = attr(model_frame, "terms"),
+            model_data = model_data,
+            model_contrasts = model_contrasts
+          ),
+          dots
+        )
       )
       # brms names the coefficients after the columns of its model matrix,
       # with special characters replaced, e.g. "logBase" for `log(Base)`. We
       # keep "(Intercept)", which brms renames to "Intercept".
-      not_intercept <- colnames(mm) != "(Intercept)"
+      not_intercept <- !colnames(mm) %in% c("(Intercept)", "Intercept")
       colnames(mm)[not_intercept] <- .brms_rename(colnames(mm)[not_intercept])
+      if (intercept_variable) {
+        mm <- mm[, colnames(mm) != "(Intercept)", drop = FALSE]
+      }
+      colnames(mm)[colnames(mm) == "Intercept"] <- "(Intercept)"
       mm
     } else if (intercept) {
       matrix(1, nrow = nrow(model_data), dimnames = list(NULL, "(Intercept)"))
@@ -441,26 +465,23 @@ get_modelmatrix.brmsfit <- function(x, ...) {
     "gp",
     "cs",
     "cse",
-    "mmc",
-    "arma",
-    "ar",
-    "ma",
-    "cosy",
-    "unstr",
-    "sar",
-    "car",
-    "fcor"
+    "mmc"
   )
+  # autocorrelation terms have no columns in the model matrix of brms
+  autocor <- c("arma", "ar", "ma", "cosy", "unstr", "sar", "car", "fcor")
   # a function call, not a variable that has the name of a function
-  specials_pattern <- paste0(
-    "(^|[^[:alnum:]._])(",
-    paste(specials, collapse = "|"),
-    ")\\("
-  )
+  make_pattern <- function(i) {
+    paste0("(^|[^[:alnum:]._])(", paste(i, collapse = "|"), ")\\(")
+  }
+  specials_pattern <- make_pattern(specials)
+  autocor_pattern <- make_pattern(autocor)
   term_labels <- attr(stats::terms(f), "term.labels")
   out <- lapply(term_labels, function(i) {
+    if (grepl(autocor_pattern, i)) {
+      return(character(0))
+    }
     term_vars <- all.vars(str2lang(i))
-    if (grepl(specials_pattern, i) || "Intercept" %in% term_vars) {
+    if (grepl(specials_pattern, i)) {
       term_vars <- setdiff(term_vars, "Intercept")
       vapply(
         term_vars,
