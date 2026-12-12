@@ -24,11 +24,10 @@ test_that("glmmTMB, truncated_poisson", {
 
   # full model
   out <- performance::r2_nakagawa(m)
-  expect_equal(out$R2_conditional, 0.6116589, tolerance = 1e-4, ignore_attr = TRUE)
-  expect_equal(out$R2_marginal, 0.5411228, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_conditional, 0.2839070, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_marginal, 0.2511671, tolerance = 1e-4, ignore_attr = TRUE)
 
-  out1 <- suppressWarnings(MuMIn::r.squaredGLMM(m))
-  # matches delta values
-  expect_equal(out1[1, "R2m"], out$R2_marginal, ignore_attr = TRUE, tolerance = 1e-4)
-  expect_equal(out1[1, "R2c"], out$R2_conditional, ignore_attr = TRUE, tolerance = 1e-4)
+  # MuMIn ignores the zero part of hurdle models, so the values of the full
+  # model are not comparable. The value of the full model is validated in
+  # "test-get_variance_glmmTMB_families.R".
 })
