@@ -76,7 +76,12 @@ standard errors is returned.}
 }
 \value{
 A data frame with the model's parameter names and the related test
-statistic.
+statistic. For most models, the attribute \code{"statistic"} contains the name
+of the test statistic (see \code{\link[=find_statistic]{find_statistic()}}). For models of class
+\code{gam} and \code{scam}, whose parametric and smooth terms have different test
+statistics, the attribute \code{"statistic_type"} is a character vector with the
+name of the statistic (\code{"t"}, \code{"z"}, \code{"F"} or \code{"Chi2"}) for each parameter,
+named by the parameter.
 }
 \description{
 Returns the statistic (\emph{t}, \code{z}, ...) for model

@@ -57,6 +57,12 @@
 * `format_value()` is about twice as fast for large numeric vectors, because the
   scientific format is only evaluated for the values that need it.
 
+* `get_statistic()` for `mgcv::gam()` and `scam::scam()` models stores the name of
+  the test statistic of each parameter (`"t"`, `"z"`, `"F"` or `"Chi2"`) in the
+  new attribute `statistic_type`, because parametric and smooth terms have
+  different statistics. For `scam::scam()` fits, it also returns the statistic
+  values from the model summary (#135).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
