@@ -139,3 +139,96 @@ test_that("REML standard errors are used for transformed predictors", {
     expect_true(all(out_tmb$SE > se_predict))
   }
 })
+
+test_that("prediction intervals with include_random = TRUE use the conditional SE", {
+  data(sleepstudy, package = "lme4")
+  nd <- sleepstudy[c(1, 11, 21, 31), c("Days", "Subject")]
+  for (reml in c(TRUE, FALSE)) {
+    m <- glmmTMB::glmmTMB(
+      Reaction ~ Days + (1 | Subject),
+      data = sleepstudy,
+      REML = reml
+    )
+    out <- as.data.frame(get_predicted(
+      m,
+      data = nd,
+      predict = "prediction",
+      include_random = TRUE,
+      ci = 0.95
+    ))
+    # reference: se.fit directly from glmmTMB plus the residual variance
+    pr <- stats::predict(m, newdata = nd, se.fit = TRUE, re.form = NULL)
+    se <- sqrt(pr$se.fit^2 + sigma(m)^2)
+    expect_equal(out$SE, unname(se), tolerance = 1e-4, info = paste("REML =", reml))
+    expect_equal(
+      out$CI_high - out$CI_low,
+      unname(2 * stats::qnorm(0.975) * se),
+      tolerance = 1e-4,
+      info = paste("REML =", reml)
+    )
+  }
+})
+
+test_that("re.form = ~0 is handled like re.form = NA for prediction intervals", {
+  data(sleepstudy, package = "lme4")
+  m <- glmmTMB::glmmTMB(
+    Reaction ~ Days + (1 | Subject),
+    data = sleepstudy,
+    REML = TRUE
+  )
+  nd <- data.frame(Days = 0:3)
+  out <- lapply(list(FALSE, NA, ~0), function(re) {
+    as.data.frame(get_predicted(
+      m,
+      data = nd,
+      predict = "prediction",
+      include_random = re,
+      ci = 0.95
+    ))
+  })
+  expect_equal(out[[2]], out[[1]], tolerance = 1e-8)
+  expect_equal(out[[3]], out[[1]], tolerance = 1e-8)
+  X <- cbind(1, nd$Days)
+  se <- sqrt(rowSums((X %*% stats::vcov(m)$cond) * X) + sigma(m)^2)
+  expect_equal(out[[3]]$SE, se, tolerance = 1e-4)
+})
+
+test_that("fixed-effects SE keep one row per row of new data with missing values", {
+  data(sleepstudy, package = "lme4")
+  m <- glmmTMB::glmmTMB(
+    Reaction ~ Days + (1 | Subject),
+    data = sleepstudy,
+    REML = TRUE
+  )
+  nd <- data.frame(Days = c(0, NA, 5, 9))
+  se_fixed <- insight:::.glmmtmb_fixed_se(m, nd)
+  expect_length(se_fixed, 4)
+  expect_identical(unname(is.na(se_fixed)), c(FALSE, TRUE, FALSE, FALSE))
+})
+
+test_that("a factor that only appears in the random effects gives no warning", {
+  data(sleepstudy, package = "lme4")
+  sleepstudy$Subject <- factor(sleepstudy$Subject)
+  sleepstudy$grp <- factor(rep(c("a", "b"), length.out = nrow(sleepstudy)))
+  m <- glmmTMB::glmmTMB(
+    Reaction ~ Days + grp + (1 | Subject),
+    data = sleepstudy,
+    contrasts = list(grp = "contr.sum")
+  )
+  nd <- data.frame(Days = 0:1, grp = c("a", "b"))
+  expect_no_warning(se <- insight:::.glmmtmb_fixed_se(m, nd))
+  X <- cbind(1, nd$Days, c(1, -1))
+  expect_equal(unname(se), sqrt(rowSums((X %*% stats::vcov(m)$cond) * X)), tolerance = 1e-6)
+})
+
+test_that(".glmmtmb_sigma() keeps the length if no residual SD is available", {
+  m <- glmmTMB::glmmTMB(mpg ~ hp, data = mtcars)
+  testthat::local_mocked_bindings(
+    .safe = function(...) NULL,
+    get_sigma = function(...) NULL
+  )
+  out <- insight:::.glmmtmb_sigma(m, data = mtcars[1:3, ])
+  expect_length(out, 1)
+  expect_true(is.na(out))
+  expect_length(sqrt(rep(0.1, 3)^2 + out^2), 3)
+})

@@ -430,11 +430,12 @@ get_predicted.glmmTMB <- function(
     # ML fits, they are identical; glmmTMB issues #983 and #1143). We use the
     # vcov for population-level predictions on the link scale. Standard errors
     # of conditional predictions (`re.form = NULL`) are close to the ones of ML
-    # fits, so we keep them.
+    # fits, so we keep them, also for prediction intervals.
+    population_level <- .is_re_form_none(my_args$re.form)
     reml_population <- isTRUE(x$modelInfo$REML) &&
-      identical(my_args$re.form, NA) &&
+      population_level &&
       (identical(my_args$type, "link") || gaussian_pi)
-    if (prediction_interval || reml_population) {
+    if (reml_population || (prediction_interval && population_level)) {
       se_fixed <- .safe(.glmmtmb_fixed_se(x, data = my_args$data))
       if (!is.null(se_fixed) && length(se_fixed) == length(se)) {
         se <- se_fixed
@@ -469,6 +470,13 @@ get_predicted.glmmTMB <- function(
 }
 
 
+# `re.form = NA` and `re.form = ~0` both request population-level predictions
+.is_re_form_none <- function(re.form) {
+  identical(re.form, NA) ||
+    (inherits(re.form, "formula") && identical(format(re.form), "~0"))
+}
+
+
 # gaussian family with identity link
 .is_glmmtmb_gaussian_identity <- function(x) {
   model_family <- x$modelInfo$family
@@ -486,9 +494,11 @@ get_predicted.glmmTMB <- function(
   tt <- stats::delete.response(
     stats::terms(x, component = "cond", fixed.only = TRUE)
   )
+  # keep missing values, so that each row of `data` gets a standard error
   mf <- stats::model.frame(
     tt,
     data,
+    na.action = stats::na.pass,
     xlev = stats::.getXlevels(tt, stats::model.frame(x))
   )
   mm <- stats::model.matrix(
@@ -514,6 +524,10 @@ get_predicted.glmmTMB <- function(
   )))
   if (is.null(resid_sd) || anyNA(resid_sd)) {
     resid_sd <- get_sigma(x, verbose = FALSE)
+  }
+  # keep the length of the output if the residual SD is unavailable
+  if (!length(resid_sd) || anyNA(resid_sd)) {
+    resid_sd <- NA_real_
   }
   resid_sd
 }

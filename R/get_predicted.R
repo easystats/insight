@@ -982,7 +982,7 @@ get_predicted.phylolm <- function(
 
 .format_reform <- function(include_random = TRUE) {
   # Format re.form
-  if (is.null(include_random) || is.na(include_random)) {
+  if (is.null(include_random) || isTRUE(is.na(include_random))) {
     re.form <- include_random
   } else if (isTRUE(include_random)) {
     re.form <- NULL

@@ -289,7 +289,7 @@
 
   if (is.null(include_random)) {
     include_random <- TRUE
-  } else if (is.na(include_random)) {
+  } else if (isTRUE(is.na(include_random))) {
     include_random <- FALSE
   }
 

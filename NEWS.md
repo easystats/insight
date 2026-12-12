@@ -72,8 +72,13 @@
   standard error is the square root of the squared standard error of the
   fixed-effects prediction plus the squared residual standard deviation. The
   first term comes from the fixed-effects covariance matrix, as for `lme4`
-  models. The second term varies by row with `dispformula`. Other families
-  still warn and return confidence intervals (easystats/modelbased#137).
+  models. With `include_random = TRUE`, the first term is the conditional
+  standard error returned by `predict()` of *glmmTMB*. The second term varies
+  by row with `dispformula`. Other families still warn and return confidence
+  intervals (easystats/modelbased#137).
+
+* `get_predicted()` no longer fails when `include_random` is a formula such as
+  `~0`. For `glmmTMB` models, `~0` is treated like `include_random = FALSE`.
 
 * `get_residuals()` returns response residuals for binary models from
   `rms::lrm()`, also when the model was fit without `y = TRUE`.
