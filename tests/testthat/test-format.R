@@ -22,6 +22,10 @@ test_that("format_value", {
     c("1.01", ".45", "-.03")
   )
   expect_identical(
+    format_value(c(10.5, 100.25, 20.05, 0.5, -0.5), lead_zero = FALSE),
+    c("10.50", "100.25", "20.05", ".50", "-.50")
+  )
+  expect_identical(
     format_value(c(1.012, 0.45, -0.03), lead_zero = FALSE, decimal_point = ","),
     c("1,01", ",45", "-,03")
   )
@@ -418,4 +422,13 @@ test_that("format_ci() formats a missing limit given as logical NA", {
   expect_identical(format_ci(c(NA, 1), c(3, 2)), c("95% CI [, 3.00]", "95% CI [1.00, 2.00]"))
   expect_identical(format_ci(NA, NA), "")
   expect_identical(format_ci(NA), "")
+})
+
+
+test_that("format_value, negative zero", {
+  expect_identical(format_value(-1e-7, digits = 5, zap_small = TRUE), "0.00000")
+  expect_identical(format_value(-1e-5, as_percent = TRUE, zap_small = TRUE), "0.00%")
+  expect_identical(format_value(-0.001, zap_small = TRUE, width = 8), "    0.00")
+  expect_identical(format_value(-0.001, zap_small = TRUE), "0.00")
+  expect_identical(format_value(-0.5, zap_small = TRUE), "-0.50")
 })

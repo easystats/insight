@@ -20,7 +20,7 @@ get_predicted.betareg <- function(
   ...
 ) {
   dots <- list(...)
-  requested <- dots$type %||% predict
+  requested <- if (is.null(dots$type)) predict else dots$type
   if (
     !isTRUE(x$dist %in% c("xbeta", "xbetax")) ||
       length(requested) == 0L || !requested[1L] %in% c("expectation", "expected", "response", "mean") ||
@@ -42,7 +42,7 @@ get_predicted.betareg <- function(
       stats::predict,
       compact_list(list(
         model,
-        newdata = data %||% dots$newdata,
+        newdata = if (is.null(data)) dots$newdata else data,
         type = "response",
         na.action = dots$na.action
       ))

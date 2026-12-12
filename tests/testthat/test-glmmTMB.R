@@ -1216,3 +1216,41 @@ test_that("get_df and get_varcov KR", {
 
   expect_error(get_varcov(m, vcov = "HC0"))
 })
+
+test_that("get_predicted() CI for truncated families uses the truncated mean, #681", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(681)
+  n <- 3000
+  d <- data.frame(x = rnorm(n))
+  mu <- exp(0.3 + 0.4 * d$x)
+  y <- stats::rpois(n, mu)
+  while (any(y == 0)) {
+    i <- y == 0
+    y[i] <- stats::rpois(sum(i), mu[i])
+  }
+  d$y <- y * stats::rbinom(n, 1, 1 - stats::plogis(-0.5 + 0.8 * d$x))
+  nd <- data.frame(x = c(-1, 0, 1))
+
+  # with zero-inflation component, and without
+  m_zi <- glmmTMB::glmmTMB(
+    y ~ x,
+    ziformula = ~x,
+    data = d,
+    family = glmmTMB::truncated_poisson()
+  )
+  m <- glmmTMB::glmmTMB(
+    y ~ x,
+    data = d[d$y > 0, ],
+    family = glmmTMB::truncated_poisson()
+  )
+  for (model in list(m_zi, m)) {
+    # reference: Wald CI based on the SE that glmmTMB reports for the
+    # response, i.e. the mean of the truncated distribution
+    ref <- stats::predict(model, newdata = nd, type = "response", se.fit = TRUE)
+    out <- get_predicted(model, data = nd, predict = "expectation", ci = 0.95)
+    expect_equal(as.vector(out), unname(ref$fit), tolerance = 1e-4)
+    out <- as.data.frame(out)
+    expect_equal(out$CI_low, unname(ref$fit - stats::qnorm(0.975) * ref$se.fit), tolerance = 1e-3)
+    expect_equal(out$CI_high, unname(ref$fit + stats::qnorm(0.975) * ref$se.fit), tolerance = 1e-3)
+  }
+})

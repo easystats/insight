@@ -162,15 +162,11 @@ format_value.numeric <- function(
   if (!is.factor(x)) {
     # Deal with negative zeros
     whitespace <- ifelse(is.null(width), "", " ")
-    out[out == "-0"] <- paste0(whitespace, "0")
-    out[out == "-0.0"] <- paste0(whitespace, "0.0")
-    out[out == "-0.00"] <- paste0(whitespace, "0.00")
-    out[out == "-0.000"] <- paste0(whitespace, "0.000")
-    out[out == "-0.0000"] <- paste0(whitespace, "0.0000")
+    out <- sub("^(\\s*)-(0(\\.0+)?%?)$", paste0("\\1", whitespace, "\\2"), out)
 
     # drop leading zero?
     if (!lead_zero) {
-      out <- gsub("(.*)(0\\.)(.*)", "\\1\\.\\3", out)
+      out <- gsub("(^|[^0-9])0\\.", "\\1.", out)
     }
 
     # find negative values, to deal with sign
@@ -290,18 +286,9 @@ format_percent <- function(x, ...) {
       need_sci <- (abs(100 * x) >= 1e+5 | (log10(abs(100 * x)) < -digits)) & x != 0
       # When big_mark is provided, suppress scientific notation for percentages too
       if (.zap_small || use_big_mark) {
-        x <- ifelse(is.na(x), .missing, sprintf("%.*f%%", digits, 100 * x))
-      } else {
-        x <- ifelse(
-          is.na(x),
-          .missing,
-          ifelse(
-            need_sci,
-            sprintf("%.*e%%", digits, 100 * x),
-            sprintf("%.*f%%", digits, 100 * x)
-          )
-        )
+        need_sci <- FALSE
       }
+      x <- .sprintf_value(x, 100 * x, digits, need_sci, .missing, "%.*f%%", "%.*e%%")
     } else if (is.character(digits) && grepl("scientific", digits, fixed = TRUE)) {
       digits <- tryCatch(
         as.numeric(gsub("scientific", "", digits, fixed = TRUE)),
@@ -329,18 +316,9 @@ format_percent <- function(x, ...) {
       # since the user wants to see the full number with thousands separators
       need_sci <- (abs(x) >= 1e+5 | (log10(abs(x)) < -digits)) & x != 0
       if (.zap_small || use_big_mark) {
-        x <- ifelse(is.na(x), .missing, sprintf("%.*f", digits, x))
-      } else {
-        x <- ifelse(
-          is.na(x),
-          .missing,
-          ifelse(
-            need_sci, # nolint
-            sprintf("%.*e", digits, x),
-            sprintf("%.*f", digits, x)
-          )
-        )
+        need_sci <- FALSE
       }
+      x <- .sprintf_value(x, x, digits, need_sci, .missing, "%.*f", "%.*e")
     }
 
     # Apply thousands separator if requested
@@ -381,6 +359,27 @@ format_percent <- function(x, ...) {
   }
 
   x
+}
+
+
+# formats `values` with `fixed` or, where `need_sci` is `TRUE`, with `sci`.
+# Missing values in `x` are replaced by `.missing`. The scientific format is
+# only evaluated for the elements that need it.
+.sprintf_value <- function(x, values, digits, need_sci, .missing, fixed, sci) {
+  out <- sprintf(fixed, digits, values)
+  need_sci <- which(need_sci)
+  if (length(need_sci)) {
+    out[need_sci] <- sprintf(sci, rep_len(digits, length(x))[need_sci], values[need_sci])
+  }
+  out[is.na(x)] <- .missing
+  # like ifelse(), keep names and dimensions
+  if (is.null(dim(x))) {
+    names(out) <- names(x)
+  } else {
+    dim(out) <- dim(x)
+    dimnames(out) <- dimnames(x)
+  }
+  out
 }
 
 
