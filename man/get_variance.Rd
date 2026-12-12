@@ -172,7 +172,7 @@ the distribution-specific variance depends on the expected mean of the null
 model, e.g. for Poisson, negative binomial or beta models, or for binomial
 models with \code{approximation = "observation_level"}. For models with offset,
 this mean is the average of the expected means of all observations, which
-include their offsets (see \emph{Nakagawa et al. 2017}, eq. 5.8 and 5.9). Thus,
+include their offsets (see \emph{Nakagawa et al. 2017}, equations 5.8 and 5.9). Thus,
 the variance components do not change when the offset is rescaled, e.g.
 from \code{log(exposure)} to \code{log(exposure * 1000)}.
 }

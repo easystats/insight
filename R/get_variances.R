@@ -98,7 +98,7 @@
 #' model, e.g. for Poisson, negative binomial or beta models, or for binomial
 #' models with `approximation = "observation_level"`. For models with offset,
 #' this mean is the average of the expected means of all observations, which
-#' include their offsets (see _Nakagawa et al. 2017_, eq. 5.8 and 5.9). Thus,
+#' include their offsets (see _Nakagawa et al. 2017_, equations 5.8 and 5.9). Thus,
 #' the variance components do not change when the offset is rescaled, e.g.
 #' from `log(exposure)` to `log(exposure * 1000)`.
 #'
