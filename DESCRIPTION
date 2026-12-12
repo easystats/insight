@@ -222,6 +222,7 @@ Suggests:
     segmented,
     sampleSelection,
     serp,
+    spaMM,
     speedglm,
     splines,
     statmod,

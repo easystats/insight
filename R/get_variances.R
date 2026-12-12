@@ -422,3 +422,190 @@ get_correlation_slope_intercept <- function(x, verbose = TRUE, ...) {
 get_correlation_slopes <- function(x, verbose = TRUE, ...) {
   unlist(get_variance(x, component = "rho00", verbose = verbose, ...))
 }
+
+
+# spaMM models -------------------------------------------------------
+
+#' @rdname get_variance
+#' @export
+get_variance.HLfit <- function(
+  x,
+  component = "all",
+  null_model = NULL,
+  approximation = "lognormal",
+  verbose = TRUE,
+  ...
+) {
+  component <- validate_argument(
+    component,
+    c("all", "fixed", "random", "residual", "distribution", "dispersion", "intercept")
+  )
+  check_if_installed("spaMM")
+  faminfo <- model_info(x, verbose = FALSE)
+  if (!isTRUE(faminfo$is_mixed)) {
+    if (verbose) {
+      format_warning(
+        "This function only works for mixed models, i.e. models with random effects."
+      )
+    }
+    return(NULL)
+  }
+
+  random <- .safe(.hlfit_random_variance(x))
+  if (is.null(random)) {
+    return(NULL)
+  }
+  if (!is.null(random$unsupported) && verbose) {
+    format_warning(
+      paste0(
+        "Random effects with `rand.family = ",
+        random$unsupported,
+        "` are not supported. The random effect variance is `NA`."
+      )
+    )
+  }
+  X <- get_modelmatrix(x)
+  fixed_coefs <- spaMM::fixef(x)
+  fixed_coefs <- fixed_coefs[!is.na(fixed_coefs)]
+  var.fixed <- stats::var(as.vector(X[, names(fixed_coefs), drop = FALSE] %*% fixed_coefs))
+
+  var.distribution <- NULL
+  if (component %in% c("residual", "distribution", "all")) {
+    if (faminfo$is_linear) {
+      vc <- spaMM::VarCorr(x)
+      var.distribution <- vc$Variance[vc$Group == "Residual"]
+    } else {
+      if (is.null(null_model)) {
+        null_model <- .safe(.hlfit_null_model(x))
+      }
+      revar_null <- if (!is.null(null_model)) {
+        .safe(.hlfit_random_variance(null_model)$total)
+      }
+      var.distribution <- .compute_variance_distribution(
+        x,
+        faminfo,
+        model_null = null_model,
+        revar_null = revar_null,
+        name = "random effect variances",
+        approx_method = validate_argument(
+          approximation,
+          c("lognormal", "delta", "trigamma", "observation_level")
+        ),
+        model_component = "full",
+        verbose = verbose
+      )
+    }
+  }
+
+  out <- list(
+    var.fixed = var.fixed,
+    var.random = random$total,
+    var.residual = var.distribution,
+    var.distribution = var.distribution,
+    var.dispersion = 0,
+    var.intercept = random$intercept
+  )
+  if (component == "residual") {
+    out$var.distribution <- out$var.dispersion <- NULL
+  }
+  if (component != "all") {
+    out <- out[switch(
+      component,
+      fixed = "var.fixed",
+      random = "var.random",
+      residual = "var.residual",
+      distribution = "var.distribution",
+      dispersion = "var.dispersion",
+      intercept = "var.intercept"
+    )]
+  }
+  compact_list(out)
+}
+
+
+# variance of random effects (Johnson 2014), based on the variance-covariance
+# matrix of each random-effects group
+.hlfit_random_variance <- function(model) {
+  vc <- spaMM::VarCorr(model)
+  vc <- vc[vc$Group != "Residual", , drop = FALSE]
+  X <- get_modelmatrix(model)
+  if (!"(Intercept)" %in% colnames(X)) {
+    X <- cbind("(Intercept)" = 1, X)
+  }
+  groups <- unique(vc$Group)
+  # `rand.family` gives the distribution of each random effect `u`, and its
+  # link gives `v`, the random effect on the scale of the linear predictor.
+  # `lambda` (the variance in `VarCorr()`) is the variance of `u`.
+  rand_families <- vapply(
+    model$rand.families,
+    function(f) paste0(f$family, "(", f$link, ")"),
+    character(1)
+  )
+  unsupported <- .hlfit_unsupported_families(rand_families, vc, groups)
+  if (!is.null(unsupported)) {
+    return(list(total = NA_real_, intercept = NA_real_, unsupported = unsupported))
+  }
+  total <- 0
+  intercept <- numeric(0)
+  for (i_group in seq_along(groups)) {
+    group <- groups[i_group]
+    g <- vc[vc$Group == group, , drop = FALSE]
+    # With `Gamma(log)`, `u` has a gamma distribution with mean 1 and variance
+    # `lambda`, i.e. shape `1 / lambda`, so that `Var(log(u)) = trigamma(1 / lambda)`
+    if (isTRUE(rand_families[i_group] == "Gamma(log)")) {
+      g$Variance <- trigamma(1 / g$Variance)
+      g$Std.Dev. <- sqrt(g$Variance)
+    }
+    k <- nrow(g)
+    sigma_g <- diag(g$Variance, k)
+    for (i in seq_len(k)) {
+      for (j in seq_len(i - 1)) {
+        cor_col <- paste0("Cor.", j)
+        if (cor_col %in% names(g) && !is.na(g[i, cor_col])) {
+          sigma_g[i, j] <- sigma_g[j, i] <- g[i, cor_col] * g$Std.Dev.[i] * g$Std.Dev.[j]
+        }
+      }
+    }
+    dimnames(sigma_g) <- list(g$Term, g$Term)
+    Z <- X[, g$Term, drop = FALSE]
+    total <- total + sum(diag(crossprod(Z %*% sigma_g, Z))) / nrow(X)
+    intercept[group] <- if ("(Intercept)" %in% g$Term) g$Variance[g$Term == "(Intercept)"] else 0
+  }
+  list(total = total, intercept = intercept)
+}
+
+
+# random-effect families that `.hlfit_random_variance()` cannot handle. Supported
+# are `gaussian(identity)`, and `Gamma(log)` for random intercepts.
+.hlfit_unsupported_families <- function(rand_families, vc, groups) {
+  non_gaussian <- rand_families[rand_families != "gaussian(identity)"]
+  if (!length(non_gaussian)) {
+    return(NULL)
+  }
+  n_terms <- vapply(groups, function(group) sum(vc$Group == group), integer(1))
+  supported <- length(rand_families) == length(groups) &&
+    all(rand_families == "gaussian(identity)" | (rand_families == "Gamma(log)" & n_terms == 1L))
+  if (supported) {
+    return(NULL)
+  }
+  toString(unique(non_gaussian))
+}
+
+
+# null model with the random effects (and offset) of the model
+.hlfit_null_model <- function(model) {
+  f <- stats::formula(model)
+  fixed <- attr(stats::terms(find_formula(model, verbose = FALSE)$conditional), "term.labels")
+  fixed <- fixed[!startsWith(fixed, "offset(")]
+  null_formula <- f
+  if (length(fixed)) {
+    null_formula <- stats::update(
+      f,
+      stats::as.formula(paste(". ~ . -", paste(fixed, collapse = " - ")))
+    )
+  }
+  suppressWarnings(stats::update(
+    model,
+    formula. = null_formula
+  ))
+}
