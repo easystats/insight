@@ -821,19 +821,16 @@ format_table <- function(
   }
 
   x[std_cols] <- format_value(x[std_cols], digits = digits, zap_small = zap_small)
-  names(x)[names(x) == std_cols] <- .replace_words(
-    std_cols,
-    "Std_Coefficient",
-    "Std. Coef."
-  )
-  names(x)[names(x) == std_cols] <- .replace_words(std_cols, "Std_Median", "Std. Median")
-  names(x)[names(x) == std_cols] <- .replace_words(std_cols, "Std_Mean", "Std. Mean")
-  names(x)[names(x) == std_cols] <- .replace_words(std_cols, "Std_MAP", "Std. MAP")
+  # rename by matching names, so that several standardized columns are renamed
+  new_names <- .replace_words(std_cols, "Std_Coefficient", "Std. Coef.")
+  new_names <- .replace_words(new_names, "Std_Median", "Std. Median")
+  new_names <- .replace_words(new_names, "Std_Mean", "Std. Mean")
+  new_names <- .replace_words(new_names, "Std_MAP", "Std. MAP")
+  names(x)[match(std_cols, names(x))] <- new_names
 
   if (!is.null(std_cis) && length(std_cis)) {
-    # std_cis_replacement <- .replace_words(std_cis, "^Std_", "Std. ")
     std_cis_replacement <- gsub("^Std_Coefficient(.*)", "Std. Coef.\\1", std_cis)
-    names(x)[names(x) == std_cis] <- std_cis_replacement
+    names(x)[match(std_cis, names(x))] <- std_cis_replacement
   }
 
   x
