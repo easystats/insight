@@ -50,6 +50,9 @@
 
 ## Changes
 
+* `format_value()` is about twice as fast for large numeric vectors, because the
+  scientific format is only evaluated for the values that need it.
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
@@ -103,11 +106,19 @@
 
 ## Bug fixes
 
+* `format_value()` no longer returns `-0.00000` for small negative values with
+  `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
+  `width`.
+
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
+  part of the integer digits. Before, `10.5` was formatted as `1.50` and
+  `100.25` as `10.25`.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
