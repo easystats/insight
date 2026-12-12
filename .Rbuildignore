@@ -4,7 +4,6 @@
 ^revdep$
 ^docs$
 ^doc$
-^LICENSE
 ^_pkgdown\.yml$
 ^_pkgdown\.yaml$
 ^appveyor\.yml$
@@ -25,3 +24,9 @@
 ^tests/testthat/_snaps/.
 ^[.]?air[.]toml$
 ^\.vscode$
+^LICENSE\.md$
+^vignettes/d.
+^vignettes/e.
+^vignettes/f.
+^vignettes/i.
+^vignettes/n.

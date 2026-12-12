@@ -169,3 +169,24 @@ Since all arguments are passed to `export_table()`, you can also use additional 
 ```{r}
 display(df, format = "tt", by = "Group")
 ```
+
+
+## APA-style tables
+
+APA style tables have horizontal rules above and below the column headers and below the last row. They have no vertical rules and no colors. `export_table()` has no `style = "apa"` argument. The `format = "tt"` output is a {tinytable} object, so you can add the rules with `tinytable::style_tt()`. The same table renders to HTML, LaTeX, Word, and other formats.
+
+```{r}
+tab <- df |>
+  format_table(ci_brackets = c("[", "]")) |>
+  export_table(
+    format = "tt",
+    caption = "Table 1",
+    footer = "Note. CI = confidence interval."
+  )
+
+tab |>
+  tinytable::style_tt(i = 0, line = "tb", line_width = 0.1) |>
+  tinytable::style_tt(i = nrow(df), line = "b", line_width = 0.1)
+```
+
+The italic title line of APA tables and the table number are not generated. For complete APA formatting, see the [{tinytable} documentation](https://vincentarelbundock.github.io/tinytable/) for themes and styling.

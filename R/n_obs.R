@@ -163,8 +163,16 @@ n_obs.censReg <- n_obs.default
 
 #' @export
 n_obs.MCMCglmm <- function(x, ...) {
-  # number of levels of the residual "units" term. The design matrix has one
-  # row per observation and response (multivariate or categorical models)
+  # The residual design matrix has one column per observation and residual
+  # level, named like "traita.units.1". The number of distinct observation
+  # indices is the number of observations. This holds for multivariate,
+  # categorical and zero-inflated models, and for residual structures that
+  # split the observations into several terms (e.g. `idh(group):units`).
+  zr_names <- colnames(x$ZR)
+  if (length(zr_names) && all(grepl("units\\.[0-9]+$", zr_names))) {
+    return(length(unique(sub("^.*units\\.", "", zr_names))))
+  }
+  # `ZR` is not stored for `saveZ = FALSE`
   .safe(as.integer(x$Residual$nrl[1]))
 }
 
@@ -605,6 +613,12 @@ n_obs.feis <- function(x, ...) {
 #' @export
 n_obs.averaging <- function(x, ...) {
   attr(x, "nobs")
+}
+
+
+#' @export
+n_obs.earth <- function(x, ...) {
+  NROW(x$fitted.values)
 }
 
 
