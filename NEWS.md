@@ -116,6 +116,11 @@
 
 ## Bug fixes
 
+* `format_table()` renames all standardized columns of a table. Before, a
+  table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
+  `Std_MAP`) kept the raw column names and raised warnings about object
+  lengths.
+
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.

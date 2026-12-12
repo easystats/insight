@@ -364,3 +364,19 @@ test_that("correct label formatting for multiple occurrences of parameter names"
     sprintf("%.2f", as.data.frame(out)$Coefficient)
   )
 })
+
+test_that("format_table renames several standardized columns", {
+  x <- data.frame(
+    Parameter = c("a", "b"),
+    Std_Median = c(0.1, 0.2),
+    Std_Mean = c(0.15, 0.25),
+    Std_MAP = c(0.12, 0.22)
+  )
+  expect_silent(out <- format_table(x))
+  expect_named(out, c("Parameter", "Std. Median", "Std. Mean", "Std. MAP"))
+  expect_identical(out[["Std. Mean"]], c("0.15", "0.25"))
+
+  # a single standardized column keeps its label
+  y <- data.frame(Parameter = c("a", "b"), Std_Coefficient = c(0.1, 0.2))
+  expect_named(format_table(y), c("Parameter", "Std. Coef."))
+})
