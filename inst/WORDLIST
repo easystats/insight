@@ -4,6 +4,7 @@ Arel
 BFBayesFactor
 BFMI
 BGGM
+BLUPs
 BMC
 BayesFactor
 Biometrics
@@ -164,6 +165,7 @@ md
 merMod
 merTools
 metaBMA
+metafor
 metaplus
 mfx
 mgcv
