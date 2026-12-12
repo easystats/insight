@@ -218,6 +218,15 @@
   `0 + x + Intercept + z`, keeps the column `(Intercept)` at its position in
   the formula, and `Intercept:z` is named as in *brms* (#1307).
 
+* `get_modelmatrix()` now works for multivariate and nonlinear *brms* models,
+  where it failed with an error. It returns a named list with one model matrix
+  per response or per nonlinear parameter, like the matrices of
+  `brms::standata()`. For intercept-only *brms* models, it returns one row per
+  row of `data` when `data` is given (#1307).
+
+* `find_auxiliary()`, and `get_data()` when it falls back to the model frame, no
+  longer fail for *brms* models fitted with `empty = TRUE`, which have no draws.
+
 * `get_variance()` for *brms* models computes `var.fixed` from the
   population-level linear predictor, `brms::posterior_linpred(re_formula = NA)`.
   Terms such as `mo()`, `s()`, `me()` and `gp()` now contribute to `var.fixed`,

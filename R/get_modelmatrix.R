@@ -5,6 +5,11 @@
 #' @param x An object.
 #' @param ... Passed down to other methods (mainly `model.matrix()`).
 #'
+#' @return A model matrix. For multivariate *brms* models, a named list with
+#'   one model matrix per response. For nonlinear *brms* models, a named list
+#'   with one model matrix per nonlinear parameter. These lists correspond to
+#'   the matrices `X_<response>` and `X_<parameter>` of `brms::standata()`.
+#'
 #' @examples
 #' data(mtcars)
 #'
@@ -368,17 +373,60 @@ get_modelmatrix.svysurvreg <- get_modelmatrix.svyglm
 
 #' @export
 get_modelmatrix.brmsfit <- function(x, ...) {
-  conditional_formula <- find_formula(x, verbose = FALSE)$conditional
-  formula_rhs <- safe_deparse(conditional_formula[[3]])
   model_data <- get_data(x, verbose = FALSE)
+  model_formula <- find_formula(x, verbose = FALSE)
+  if (is_multivariate(x)) {
+    # one model matrix per response, as in `brms::standata()`
+    brms_forms <- x$formula$forms
+    out <- lapply(seq_along(model_formula), function(i) {
+      .brms_modelmatrix_response(x, model_formula[[i]], brms_forms[[i]], model_data, ...)
+    })
+    names(out) <- names(model_formula)
+    out
+  } else {
+    .brms_modelmatrix_response(x, model_formula, x$formula, model_data, ...)
+  }
+}
+
+
+# the model matrix of one response. A nonlinear formula gets one model matrix
+# per nonlinear parameter, as in `brms::standata()`. `find_formula()` returns
+# the population-level part of each parameter formula as one-sided formula.
+.brms_modelmatrix_response <- function(x, model_formula, brms_formula, model_data, ...) {
+  if (isTRUE(attr(brms_formula$formula, "nl"))) {
+    nlpars <- intersect(names(model_formula), names(brms_formula$pforms))
+    nlpars <- intersect(nlpars, all.vars(model_formula$conditional[[3]]))
+    out <- lapply(nlpars, function(i) {
+      .brms_modelmatrix(x, model_formula[[i]], model_data, ...)
+    })
+    names(out) <- nlpars
+    out
+  } else {
+    .brms_modelmatrix(x, model_formula$conditional, model_data, ...)
+  }
+}
+
+
+# the model matrix for the population-level terms of one formula
+.brms_modelmatrix <- function(x, conditional_formula, model_data, ...) {
+  dots <- list(...)
+  n_rows <- nrow(model_data)
+  if (!is.null(dots$data)) {
+    n_rows <- nrow(dots$data)
+  }
+  # the right-hand side, also of one-sided formulas
+  formula_rhs <- safe_deparse(conditional_formula[[length(conditional_formula)]])
   # exception: for null-models, we need different handling, else `reformulate()`
   # will not work.
   if (identical(formula_rhs, "1")) {
-    matrix(1, nrow = nrow(model_data), dimnames = list(NULL, "(Intercept)"))
+    matrix(1, nrow = n_rows, dimnames = list(NULL, "(Intercept)"))
   } else {
-    intercept <- has_intercept(x, verbose = FALSE)
+    intercept <- .check_for_intercept(
+      list(conditional = conditional_formula),
+      x,
+      verbose = FALSE
+    )
     predictors <- .brms_fixed_terms(stats::as.formula(paste0("~", formula_rhs)))
-    dots <- list(...)
     # `Intercept` in a formula like `0 + x + Intercept + z` is a variable of
     # ones, so that it is a column at its position in the formula, as in brms.
     # brms codes factors as in a model with an intercept, so we build the
@@ -438,9 +486,9 @@ get_modelmatrix.brmsfit <- function(x, ...) {
       colnames(mm)[colnames(mm) == "Intercept"] <- "(Intercept)"
       mm
     } else if (intercept) {
-      matrix(1, nrow = nrow(model_data), dimnames = list(NULL, "(Intercept)"))
+      matrix(1, nrow = n_rows, dimnames = list(NULL, "(Intercept)"))
     } else {
-      matrix(nrow = nrow(model_data), ncol = 0)
+      matrix(nrow = n_rows, ncol = 0)
     }
   }
 }

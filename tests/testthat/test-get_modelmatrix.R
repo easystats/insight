@@ -565,6 +565,103 @@ test_that("get_modelmatrix - brmsfit, interaction with sum contrasts", {
   expect_modelmatrix(out, standata_x(m))
 })
 
+# brms names the intercept column "Intercept", insight keeps "(Intercept)"
+standata_x_part <- function(model, part, ...) {
+  out <- brms::standata(model, ...)[[paste0("X_", part)]]
+  colnames(out)[colnames(out) == "Intercept"] <- "(Intercept)"
+  out
+}
+
+brms_mvnl_data <- function() {
+  set.seed(1)
+  data.frame(
+    y1 = rnorm(40),
+    y2 = rnorm(40),
+    x = rnorm(40),
+    z = rnorm(40),
+    f = factor(rep(c("a", "b", "c", "d"), 10)),
+    g = factor(rep(1:8, 5))
+  )
+}
+
+test_that("get_modelmatrix - brmsfit, multivariate models", {
+  skip_if_not_installed("brms")
+  d_mv <- brms_mvnl_data()
+  nd <- d_mv[c(1:3, 38:40), ]
+  fits <- list(
+    same = suppressMessages(suppressWarnings(brms::brm(
+      brms::mvbind(y1, y2) ~ x + f,
+      data = d_mv,
+      empty = TRUE
+    ))),
+    different = suppressMessages(suppressWarnings(brms::brm(
+      brms::bf(y1 ~ x * f) + brms::bf(y2 ~ poly(z, 2) + (1 | g)) + brms::set_rescor(FALSE),
+      data = d_mv,
+      empty = TRUE
+    )))
+  )
+  for (i in names(fits)) {
+    m <- fits[[i]]
+    out <- get_modelmatrix(m)
+    expect_named(out, c("y1", "y2"))
+    out_nd <- get_modelmatrix(m, data = nd)
+    for (resp in names(out)) {
+      expect_modelmatrix(out[[resp]], standata_x_part(m, resp), info = paste(i, resp))
+      expect_modelmatrix(
+        out_nd[[resp]],
+        standata_x_part(m, resp, newdata = nd),
+        info = paste(i, resp, "new data")
+      )
+    }
+  }
+})
+
+test_that("get_modelmatrix - brmsfit, nonlinear models", {
+  skip_if_not_installed("brms")
+  d_nl <- brms_mvnl_data()
+  nd <- d_nl[c(1:3, 38:40), ]
+  nl_priors <- c(
+    brms::prior(normal(0, 1), nlpar = "a"),
+    brms::prior(normal(0, 1), nlpar = "b")
+  )
+  m <- suppressMessages(suppressWarnings(brms::brm(
+    brms::bf(y1 ~ a * exp(b * x), a ~ 1 + z + (1 | g), b ~ 0 + f, nl = TRUE),
+    data = d_nl,
+    prior = nl_priors,
+    empty = TRUE
+  )))
+  out <- get_modelmatrix(m)
+  expect_named(out, c("a", "b"))
+  out_nd <- get_modelmatrix(m, data = nd)
+  for (nlpar in names(out)) {
+    expect_modelmatrix(out[[nlpar]], standata_x_part(m, nlpar), info = nlpar)
+    expect_modelmatrix(
+      out_nd[[nlpar]],
+      standata_x_part(m, nlpar, newdata = nd),
+      info = paste(nlpar, "new data")
+    )
+  }
+
+  # a nonlinear parameter with an intercept only
+  m <- suppressMessages(suppressWarnings(brms::brm(
+    brms::bf(y1 ~ a + b * x, a ~ 1, b ~ 1 + z, nl = TRUE),
+    data = d_nl,
+    prior = nl_priors,
+    empty = TRUE
+  )))
+  out <- get_modelmatrix(m, data = nd)
+  expect_modelmatrix(out$a, standata_x_part(m, "a", newdata = nd))
+  expect_modelmatrix(out$b, standata_x_part(m, "b", newdata = nd))
+})
+
+test_that("get_modelmatrix - brmsfit, intercept-only model with new data", {
+  skip_if_not_installed("brms")
+  d_io <- brms_mvnl_data()
+  m <- suppressMessages(suppressWarnings(brms::brm(y1 ~ 1, data = d_io, empty = TRUE)))
+  out <- get_modelmatrix(m, data = d_io[1:5, ])
+  expect_modelmatrix(out, standata_x(m, newdata = d_io[1:5, ]))
+})
+
 test_that("get_modelmatrix - clmm fitted with model = FALSE", {
   skip_if_not_installed("ordinal")
   fx <- clmm_fixture()
