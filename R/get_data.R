@@ -166,7 +166,11 @@ get_data <- function(x, ...) {
       if (inherits(x, c("rma.uni", "rma"))) {
         ## TODO: check if we need to do this for other meta-analysis packages, too
         wdat <- data.frame(Weights = get_weights(x))
-        additional_variables <- c(additional_variables, "Weights")
+        # `TRUE` keeps all columns, so "Weights" must not turn it into a
+        # character vector
+        if (!isTRUE(additional_variables)) {
+          additional_variables <- c(additional_variables, "Weights")
+        }
         dat <- tryCatch(cbind(dat, wdat), error = function(e) dat)
       }
       # additional variables? Some models, like plm::plm(), have an "index"
@@ -301,6 +305,11 @@ get_data <- function(x, ...) {
     # when called from inside function, fixest seems to have a different
     # environment that requires recovering from parent-environment
     dat <- .safe(eval(model_call$data, envir = parent.env(x$call_env)))
+  } else if (inherits(x, "rma") && is.data.frame(x$data)) {
+    # metafor stores the data in the model object. This also works when the
+    # model was fitted inside a function, where the data is not found in any
+    # environment we can reach from here.
+    dat <- x$data
   } else {
     # first, try environment of formula, see #666. set enclos = NULL so eval()
     # does not fall back to parent frame when the environment is NULL, since we
@@ -2739,16 +2748,21 @@ get_data.rma <- function(
   transf = NULL,
   transf_args = NULL,
   ci = 0.95,
+  additional_variables = NULL,
   ...
 ) {
   # standard errors and moderators are not found by find_predictors(),
-  # so we need them as additional variables
+  # so we need them as additional variables. `TRUE` already returns all
+  # variables, otherwise we add user-requested variables to these.
   model_call <- get_call(x)
-  additional_variables <- c(
-    safe_deparse(model_call$vi),
-    safe_deparse(model_call$sei),
-    safe_deparse(model_call$mods)
-  )
+  if (!isTRUE(additional_variables)) {
+    additional_variables <- unique(c(
+      safe_deparse(model_call$vi),
+      safe_deparse(model_call$sei),
+      safe_deparse(model_call$mods),
+      additional_variables
+    ))
+  }
   # try to recover data from environment. the fallback below re-reads the
   # environment data, so we don't check for missing variables
   model_data <- .get_data_from_environment(
