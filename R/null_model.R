@@ -139,6 +139,24 @@ null_model.multinom <- function(model, verbose = TRUE, ...) {
 }
 
 
+# `formula()` of a `DirichletRegModel` has one part per component (`Y ~ x | x | x`
+# for the common parametrization), and `update(model, ~1)` replaces only the
+# first part. The null model has an intercept-only mean model for all
+# components. For the alternative parametrization, the precision model is kept.
+
+#' @export
+null_model.DirichletRegModel <- function(model, verbose = TRUE, ...) {
+  f <- find_formula(model, verbose = FALSE)
+  null_formula <- paste(safe_deparse(f$conditional[[2]]), "~ 1")
+  if (!is.null(f$precision)) {
+    null_formula <- paste(null_formula, "|", safe_deparse(f$precision[[2]]))
+  }
+  model_call <- model$call
+  model_call$formula <- stats::as.formula(null_formula)
+  .eval_null_model(model_call, model, parent.frame())
+}
+
+
 #' @export
 null_model.clm2 <- function(model, verbose = TRUE, ...) {
   model_formula <- find_formula(model, verbose = verbose)

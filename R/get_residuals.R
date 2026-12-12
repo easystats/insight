@@ -232,6 +232,34 @@ get_residuals.omega <- function(x, weighted = FALSE, verbose = TRUE, ...) {
 get_residuals.principal <- get_residuals.fa
 
 
+# `rms::lrm()` stores no fitted values, and `residuals.lrm()` requires
+# `y = TRUE` in the fit. For binary outcomes, the default residuals of
+# `residuals.lrm()` (Li-Shepherd) equal response residuals, so we compute
+# observed minus predicted probabilities. Ordinal models use the default method.
+
+#' @export
+get_residuals.lrm <- function(x, weighted = FALSE, verbose = TRUE, ...) {
+  res_type <- list(...)[["type"]]
+  binary <- isTRUE(model_info(x, verbose = FALSE)$is_bernoulli)
+  if (isTRUE(weighted) || !binary || !(is.null(res_type) || res_type %in% c("response", "ordinary"))) {
+    return(NextMethod())
+  }
+
+  pred <- get_predicted(x, verbose = FALSE)
+  res <- .safe(
+    .factor_to_numeric(get_response(x, verbose = FALSE), lowest = 0) - as.numeric(pred)
+  )
+  if (is.null(res) || all(is.na(res))) {
+    if (verbose) {
+      format_warning("Can't extract residuals from model.")
+    }
+    return(NULL)
+  }
+  names(res) <- names(pred)
+  res
+}
+
+
 #' @export
 get_residuals.crr <- function(x, weighted = FALSE, verbose = TRUE, ...) {
   if (isTRUE(weighted) && isTRUE(verbose)) {

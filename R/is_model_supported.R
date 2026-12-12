@@ -63,7 +63,7 @@ supported_models <- function() {
     "dep.effect", "DirichletRegModel", "draws", "drc",
 
     # e ----------------------------
-    "eglm", "elm", "epi.2by2", "ergm", "emmGrid", "externX", "externVar",
+    "earth", "eglm", "elm", "epi.2by2", "ergm", "emmGrid", "externX", "externVar",
     "estimate_means", "estimate_slopes", "estimate_contrasts",
 
     # f ----------------------------
@@ -89,14 +89,14 @@ supported_models <- function() {
     "joint",
 
     # l ----------------------------
-    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "lmerMod",
+    "lavaan", "lm", "lm_robust", "lme", "lmrob", "lmRob", "lmerMod", "mdl_ts",
     "lmerModLmerTest", "lmodel2", "logitmfx", "logitor", "logistf", "logitr",
     "LORgee", "lqm", "lqmm", "lrm", "lcmm",
 
     # m ----------------------------
     "manova", "MANOVA", "margins", "marginaleffects", "marginaleffects.summary",
     "maxLik", "mcmc", "MCMCglmm", "mcp12", "mcp1", "mcp2", "med1way", "mediate",
-    "metaplus", "merMod", "merModList", "mipo", "mira", "mixed", "mixor", "MixMod",
+    "metaplus", "MP", "AGGTEobj", "merMod", "merModList", "mipo", "mira", "mixed", "mixor", "MixMod",
     "mhurdle", "mjoint", "mle", "mle2", "mlm", "mblogit", "mclogit", "mcmc.list",
     "meta_bma", "meta_fixed", "meta_random", "mlogit", "mmlogit", "model_fit",
     "multinom", "mvord", "mmclogit", "mmrm", "mmrm_fit", "mmrm_tmb", "multinom_weightit",
@@ -116,6 +116,7 @@ supported_models <- function() {
     "robtab", "RM", "rma", "rma.uni", "robmixglm", "rq", "rqs", "rqss", "rvar",
 
     # s ----------------------------
+    "SaemixObject",
     "Sarlm", "scam", "selection", "sem", "semLm", "semLme", "SemiParBIV", "serp",
     "slm", "speedlm", "speedglm", "stanfit", "stanmvreg", "stanreg", "summary.lm",
     "survfit", "survreg", "svy_vglm", "svychisq", "svyglm", "svyolr", "svy2lme",
@@ -123,6 +124,9 @@ supported_models <- function() {
 
     # t ----------------------------
     "t1way", "tobit", "trimcibt", "truncreg",
+
+    # u ----------------------------
+    "unmarkedFit",
 
     # v ----------------------------
     "vgam", "vglm",
