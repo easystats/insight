@@ -33,11 +33,14 @@ get_predicted.lmerMod <- function(
     random.only <- FALSE
   }
 
+  # predict() for nlmer models fails for new data, so we use the model data
+  predict_data <- if (inherits(x, "nlmerMod") && is.null(data)) NULL else my_args$data
+
   # Prediction function
   predict_function <- function(x, ...) {
     stats::predict(
       x,
-      newdata = my_args$data,
+      newdata = predict_data,
       type = my_args$type,
       re.form = my_args$re.form,
       random.only = random.only,

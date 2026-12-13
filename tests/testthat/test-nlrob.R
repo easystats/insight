@@ -93,4 +93,9 @@ test_that("nlmer is supported", {
   expect_identical(find_response(m_nlmer), "circumference")
   expect_identical(n_obs(m_nlmer), 35L)
   expect_identical(find_parameters(m_nlmer)$nonlinear, c("Asym", "xmid", "scal"))
+  expect_equal(
+    as.vector(get_predicted(m_nlmer)),
+    as.vector(stats::predict(m_nlmer)),
+    tolerance = 1e-4
+  )
 })

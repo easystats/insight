@@ -51,7 +51,8 @@
 * `is_model_supported()` now returns `TRUE` for `nls` models, and models of
   class `nlrob` from package *robustbase* are supported. `find_statistic()`
   returns `"t-statistic"` for `nlrob` models, and `supported_models()` lists
-  `nlrob` (@M-Colley, #66).
+  `nlrob` (@M-Colley, #66). `get_predicted()` now works for `nlmer` models
+  without new data.
 
 ## Changes
 
