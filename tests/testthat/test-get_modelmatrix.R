@@ -707,3 +707,37 @@ test_that("get_modelmatrix pads factors with fewer levels in new data", {
   expect_identical(colnames(mm), names(coef(m)))
   expect_equal(unname(mm[1, ]), c(1, 0, 1), ignore_attr = TRUE)
 })
+
+
+# brmsfit from pre-fitted models: interactions and transformed terms, Issue #1307 ----
+
+test_that("get_modelmatrix - brmsfit fixtures, interactions and transformations", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_offline()
+  skip_if_not_installed("httr2")
+
+  m_int <- insight::download_model("brms_4")
+  mm <- get_modelmatrix(m_int)
+  expect_identical(
+    colnames(mm),
+    c(
+      "(Intercept)", "Sepal.Width", "Speciesversicolor", "Speciesvirginica",
+      "Sepal.Width:Speciesversicolor", "Sepal.Width:Speciesvirginica"
+    )
+  )
+  expect_equal(
+    unname(mm),
+    unname(stats::model.matrix(Sepal.Length ~ Sepal.Width * Species, iris)),
+    ignore_attr = TRUE
+  )
+
+  m_fct <- insight::download_model("brms_5")
+  mm <- get_modelmatrix(m_fct)
+  expect_identical(colnames(mm), c("(Intercept)", "factorcyl6", "factorcyl8"))
+  expect_equal(
+    unname(mm),
+    unname(stats::model.matrix(mpg ~ factor(cyl), mtcars)),
+    ignore_attr = TRUE
+  )
+})
