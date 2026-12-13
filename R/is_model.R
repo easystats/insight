@@ -100,7 +100,7 @@ is_regression_model <- function(x) {
     "glm_weightit",
 
     # h --------------------
-    "heavyLme", "HLfit", "htest", "hurdle", "hglm",
+    "H2OModel", "heavyLme", "HLfit", "htest", "hurdle", "hglm",
 
     # i --------------------
     "inla", "ivFixed", "iv_robust", "ivreg", "ivprobit",
@@ -130,7 +130,7 @@ is_regression_model <- function(x) {
     "mmrm_tmb", "multinom_weightit", "mmlogit", "med1way", "mcp12",
 
     # n --------------------
-    "negbin", "negbinmfx", "negbinirr", "nlreg", "nlrq", "nls",
+    "negbin", "negbinmfx", "negbinirr", "nlreg", "nlrob", "nlrq", "nls",
     "nparLD", "nestedLogit",
 
     # o --------------------
@@ -163,7 +163,7 @@ is_regression_model <- function(x) {
     "trimcibt", "truncreg",
 
     # u --------------------
-    "unmarkedFit",
+    "ulam", "unmarkedFit",
 
     # v --------------------
     "varest", "vgam", "vglm",

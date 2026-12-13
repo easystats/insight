@@ -80,7 +80,7 @@ supported_models <- function() {
     "glmerMod", "glm_weightit",
 
     # h ----------------------------
-    "HLfit", "htest", "hurdle", "hglm",
+    "H2OModel", "HLfit", "htest", "hurdle", "hglm",
 
     # i ----------------------------
     "inla", "ivFixed", "iv_robust", "ivreg", "ivprobit",
@@ -102,7 +102,7 @@ supported_models <- function() {
     "multinom", "mvord", "mmclogit", "mmrm", "mmrm_fit", "mmrm_tmb", "multinom_weightit",
 
     # n ----------------------------
-    "negbinmfx", "negbinirr", "nestedLogit", "nlme",
+    "negbinmfx", "negbinirr", "nestedLogit", "nlme", "nlrob", "nls",
 
     # o ----------------------------
     "ols", "onesampb", "orm", "ordinal_weightit", "oohbchoice",
@@ -126,7 +126,7 @@ supported_models <- function() {
     "t1way", "tobit", "trimcibt", "truncreg",
 
     # u ----------------------------
-    "unmarkedFit",
+    "ulam", "unmarkedFit",
 
     # v ----------------------------
     "vgam", "vglm",

@@ -107,7 +107,7 @@ find_statistic.default <- function(x, ...) {
     "lmodel2", "lmRob", "lmrob", "lqm", "lqmm", "lm_weightit",
     "maxLik", "mixed", "mhurdle", "mlm", "mmrm", "mmrm_fit",
     "mmrm_tmb",
-    "nlme", "nlmerMod", "nlrq", "nls",
+    "nlme", "nlmerMod", "nlrob", "nlrq", "nls",
     "ols", "orcutt",
     "pb1", "pb2", "polr", "phylolm",
     "rlm", "rms", "rlmerMod", "rq", "rqs", "rqss",
@@ -234,7 +234,8 @@ find_statistic.default <- function(x, ...) {
     "MCMCglmm", "mediate", "mlergm",
     "pairwise.htest",
     "ridgelm",
-    "splmm", "stanreg", "stanmvreg", "survfit"
+    "splmm", "stanreg", "stanmvreg", "survfit",
+    "ulam"
   )
 
   # edge cases ---------------------------------------------------------------
