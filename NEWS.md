@@ -188,6 +188,13 @@
 
 ## Bug fixes
 
+* `get_variance()` and `get_variance_distribution()` for *glmmTMB* beta-binomial
+  models with logit link evaluate the variance of the latent log-odds,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)`, at the mean of the null model
+  marginalized over the random effects, the mean that the binomial part uses.
+  Before, `mu` was the inverse link of the null model's intercept. A missing
+  precision parameter gives `NA` with a warning (easystats/performance#291).
+
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
