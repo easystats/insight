@@ -90,6 +90,13 @@
 
 ## Changes
 
+* New function `format_standardize()`, moved from the *effectsize* package. It
+  labels values in units of the standard deviation or the median absolute
+  deviation, e.g. `"-1 SD"`, `"Mean"`, `"+1 SD"`. Compared to the *effectsize*
+  version, `protect_integers` is passed to `format_value()`, missing values
+  in `x` stay `NA`, and `x` is standardized when it has the same values as
+  `reference` (easystats/modelbased#760).
+
 * Internal: `get_transformation()` selects the transformation functions with a
   `switch()` look-up instead of a chain of conditionals (#335 in the easystats
   repository). The returned functions are unchanged.
