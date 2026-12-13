@@ -165,6 +165,17 @@ for Bernoulli models is used, divided by a weighting factor based on the
 number of trials and successes.
 \item \strong{Gamma:} Models from Gamma-families use \ifelse{html}{\out{&mu;<sup>2</sup>}}{\eqn{\mu^2}}
 (as obtained from \code{family$variance()}).
+\item \strong{Beta:} Beta models with logit or cloglog link use the variance of the
+linked response, and not the log-link approximation below. With
+\eqn{\mu} the mean, \eqn{\phi} the precision, and
+\eqn{V = \mu (1 - \mu) / (1 + \phi)}, \code{"lognormal"} and \code{"delta"} use the
+delta method, \eqn{V g'(\mu)^2}. For the logit link this is
+\eqn{1 / (\mu (1 - \mu) (1 + \phi))}. \code{"trigamma"} uses the exact
+variance of the linked response. For the logit link this is
+\eqn{\psi_1(\mu \phi) + \psi_1((1 - \mu) \phi)}, with \eqn{\psi_1}
+the trigamma function. For the cloglog link, the exact variance is
+computed by numerical integration. Ordered beta models use the log-link
+approximation below.
 \item For all other models, the distribution-specific variance is by default
 based on lognormal approximation,
 \ifelse{html}{\out{log(1 + var(x) / &mu;<sup>2</sup>)}}{\eqn{log(1 + var(x) / \mu^2)}}
@@ -251,24 +262,38 @@ following mixed models or model families:
 \item Tweedie regression
 \item Beta regression
 \item Ordered beta regression
+\item Beta-binomial regression
+\item Generalized Poisson regression (\code{glmmTMB::genpois()})
+\item Log-normal regression (\code{glmmTMB::lognormal()})
+\item Zero-inflated and hurdle models from \strong{glmmTMB} (Poisson, nbinom1 and
+nbinom2 families, and their zero-truncated versions)
 }
 
+The last four were validated against limiting cases (for instance, a
+beta-binomial model with a large precision approaches the binomial model),
+closed-form values and simulated data, see the tests of this package.
 Following model families are not yet validated, but should work:
 \itemize{
-\item Zero-inflated and hurdle models
-\item Beta-binomial regression
 \item Compound Poisson regression
-\item Generalized Poisson regression
-\item Log-normal regression
 \item Skew-normal regression
 }
 
-Extracting variance components for models with zero-inflation part is not
-straightforward, because it is not definitely clear how the distribution-specific
-variance should be calculated. Therefore, it is
-recommended to carefully inspect the results, and probably validate against
-other models, e.g. Bayesian models (although results may be only roughly
-comparable).
+For zero-inflated and hurdle models from \strong{glmmTMB}, the distribution-specific
+variance refers to the full response. With zero probability \code{p}, and mean \code{m}
+and variance \code{v} of the conditional (zero-truncated for hurdle models)
+distribution, the response has mean \code{(1 - p) * m} and variance
+\code{(1 - p) * v + p * (1 - p) * m^2} (Zuur et al. 2012). The squared coefficient
+of variation of this distribution, evaluated for the null model, enters the
+log-normal approximation of Nakagawa et al. (2017) in the same way as for
+Poisson and negative binomial models. Random effects in the zero-inflation
+part are not considered. Because the zero part adds variance, the R2 of the
+full model is lower than the R2 of the conditional model only.
+
+For beta-binomial models, the distribution-specific variance is the binomial
+variance plus the variance of the beta-distributed success probability on
+the link scale. For the log-normal family, \strong{glmmTMB} parameterizes the mean
+and the standard deviation on the data scale, so that the distribution-specific
+variance is \code{log(1 + sigma^2 / mu^2)}.
 
 Log-normal regressions (e.g. \code{lognormal()} family in \strong{glmmTMB} or
 \code{gaussian("log")}) often have a very low fixed effects variance (if they were
