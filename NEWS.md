@@ -286,7 +286,9 @@
   `performance::icc()` depended on the scale of the offset for count and beta
   models, and for binomial models with `approximation = "observation_level"`.
   The expected mean is now averaged over all observations, including their
-  offsets (#1332).
+  offsets. This includes the variance of the success probability of
+  beta-binomial models. A warning is given if the model has an offset that the
+  null model lacks (#1332).
 
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not

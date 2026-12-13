@@ -743,3 +743,46 @@ test_that("get_variance() computes the compois distribution variance, #1127", {
   expect_warning(v <- get_variance(m), "dispformula", fixed = TRUE)
   expect_true(is.na(v$var.distribution))
 })
+
+test_that("distribution variance warns if the null model lacks the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1332)
+  d <- data.frame(g = factor(rep(1:30, each = 10)), x = rnorm(300))
+  d$expo <- runif(300, 1, 10)
+  d$y <- rpois(300, d$expo * exp(0.2 + 0.3 * d$x + rnorm(30, 0, 0.5)[d$g]))
+  m <- glmmTMB::glmmTMB(y ~ x + (1 | g) + offset(log(expo)), family = poisson(), data = d)
+  # a null model that dropped the offset
+  m0 <- glmmTMB::glmmTMB(y ~ 1 + (1 | g), family = poisson(), data = d)
+  expect_warning(
+    get_variance_distribution(m, null_model = m0),
+    "Could not extract the offset of the null model",
+    fixed = TRUE
+  )
+  # no warning when the null model keeps the offset
+  expect_silent(get_variance_distribution(m))
+})
+
+test_that("distribution variance of beta-binomial models does not depend on the scale of the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1333)
+  d <- data.frame(g = factor(rep(1:30, each = 20)), x = rnorm(600), n = 20)
+  d$o <- rnorm(600, 0, 0.5)
+  p <- stats::plogis(-0.5 + 0.3 * d$x + d$o + rnorm(30, 0, 0.4)[d$g])
+  d$k <- rbinom(600, d$n, rbeta(600, p * 10, (1 - p) * 10))
+  m1 <- glmmTMB::glmmTMB(
+    cbind(k, n - k) ~ x + (1 | g) + offset(o),
+    family = glmmTMB::betabinomial(),
+    data = d
+  )
+  m2 <- glmmTMB::glmmTMB(
+    cbind(k, n - k) ~ x + (1 | g) + offset(o + 2),
+    family = glmmTMB::betabinomial(),
+    data = d
+  )
+  expect_equal(
+    get_variance_distribution(m1, verbose = FALSE),
+    get_variance_distribution(m2, verbose = FALSE),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+})
