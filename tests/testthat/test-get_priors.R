@@ -7,7 +7,7 @@ test_that("get_priors, brms", {
 
   set.seed(123)
 
-  model <- suppressMessages(brms::brm(mpg ~ wt, data = mtcars, seed = 1, refresh = 0))
+  model <- suppressMessages(skip_if_fit_failed(brms::brm(mpg ~ wt, data = mtcars, seed = 1, refresh = 0)))
   priors <- insight::get_priors(model)
 
   expect_equal(priors$Location, c(19.2, NA, 0), tolerance = 1e-3)
