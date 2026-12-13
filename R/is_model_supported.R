@@ -102,7 +102,7 @@ supported_models <- function() {
     "multinom", "mvord", "mmclogit", "mmrm", "mmrm_fit", "mmrm_tmb", "multinom_weightit",
 
     # n ----------------------------
-    "negbinmfx", "negbinirr", "nestedLogit", "nlme",
+    "negbinmfx", "negbinirr", "nestedLogit", "nlme", "nlrob", "nls",
 
     # o ----------------------------
     "ols", "onesampb", "orm", "ordinal_weightit", "oohbchoice",

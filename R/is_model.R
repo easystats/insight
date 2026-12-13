@@ -130,7 +130,7 @@ is_regression_model <- function(x) {
     "mmrm_tmb", "multinom_weightit", "mmlogit", "med1way", "mcp12",
 
     # n --------------------
-    "negbin", "negbinmfx", "negbinirr", "nlreg", "nlrq", "nls",
+    "negbin", "negbinmfx", "negbinirr", "nlreg", "nlrob", "nlrq", "nls",
     "nparLD", "nestedLogit",
 
     # o --------------------
