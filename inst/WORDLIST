@@ -25,11 +25,13 @@ EUROFAMCARE
 Elff
 FPC
 GAMM
+GBMs
 GJRM
 GLMM
 GLMMadaptive
 GLMMs
 Gelman
+H2O
 HDI
 Heisig
 Heteroskedasticity
@@ -136,6 +138,7 @@ glmmTMB
 glmnet
 glmtoolbox
 glmx
+h2o
 heteroskedasticity
 hglm
 htest

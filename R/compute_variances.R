@@ -448,11 +448,16 @@
 
   # ------------------------------------------------------------------
   # The variance of the Conway-Maxwell-Poisson distribution has no closed
-  # form. For glmmTMB, sigma() returns 1/nu, which is not the variance. We
-  # return NA, so that R2 and ICC are NA instead of wrong. See
-  # https://github.com/easystats/insight/issues/1127
+  # form. For glmmTMB's compois(), the variance is computed numerically from
+  # the mean and sigma() (= 1 / nu) with `family(model)$variance(mu, sigma)`.
+  # See https://github.com/easystats/insight/issues/1127
+  # The truncated variant has no variance function in glmmTMB, and the
+  # zero-inflated variant needs a mixture variance. For both, we return NA,
+  # so that R2 and ICC are NA instead of wrong.
   # ------------------------------------------------------------------
-  if (isTRUE(faminfo$family %in% c("compois", "truncated_compois"))) {
+  is_zi_compois <- isTRUE(faminfo$family == "compois") &&
+    (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+  if (isTRUE(faminfo$family == "truncated_compois") || is_zi_compois) {
     if (verbose) {
       format_warning(
         paste0(
@@ -460,6 +465,18 @@
           faminfo$family,
           "` family. Returning `NA`."
         ),
+        "Variance-based indices such as R2 and ICC cannot be computed for this model."
+      )
+    }
+    return(NA_real_)
+  }
+
+  # With a modeled dispersion (`dispformula = ~ x`), sigma() is NA and there is
+  # no single dispersion parameter. The variance function would return 0.
+  if (isTRUE(faminfo$family == "compois") && !(length(sig) == 1L && is.finite(sig))) {
+    if (verbose) {
+      format_warning(
+        "The distribution-specific variance is not available for `compois` models with a modeled dispersion (`dispformula`). Returning `NA`.",
         "Variance-based indices such as R2 and ICC cannot be computed for this model."
       )
     }
@@ -567,7 +584,7 @@
       name = name,
       verbose = verbose
     )
-  } else if (faminfo$is_count) {
+  } else if (faminfo$is_count || faminfo$family == "compois") {
     # count  ----
     # -----------
 
@@ -761,6 +778,7 @@
       nbinom12 = ,
       negbinomial = ,
       tweedie = ,
+      compois = ,
       lognormal = ,
       truncated_poisson = ,
       truncated_nbinom1 = ,
@@ -877,6 +895,10 @@
             poisson = 1,
             `zero-inflated poisson` = 1,
 
+            # Conway-Maxwell-Poisson, numerical variance ----
+            # -----------------------------------------------
+            compois = stats::family(model)$variance(mu, sig),
+
             # Gamma, exponential ----
             # -----------------------
             gamma = ,
@@ -938,6 +960,7 @@
             `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
             poisson = ,
             quasipoisson = mu / dispersion_param,
+            compois = mu^2 / dispersion_param,
             dispersion_param / mu^2
           )
         } else {

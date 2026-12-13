@@ -2,6 +2,32 @@
 
 ## New supported models
 
+* Support for models from package *INLA* (class `inla`, fitted with
+  `INLA::inla()`). `model_info()`, `find_formula()`, `find_variables()`,
+  `find_response()`, `find_predictors()`, `find_parameters()`, `get_data()`,
+  `n_obs()`, `link_function()`, `link_inverse()`, `find_algorithm()` and
+  `get_priors()` work for these models. `get_parameters()` returns posterior
+  draws of the fixed effects. Joint draws need a model fitted with
+  `control.compute = list(config = TRUE)`. Otherwise, draws come from the
+  marginals and ignore posterior correlations. `f()` terms are returned as
+  `random` part of the formula (#75).
+
+* Support for models from `rethinking::ulam()` (`ulam`). `model_info()`,
+  `find_response()`, `get_response()`, `get_data()`, `n_obs()`,
+  `find_parameters()`, `get_parameters()` and `find_algorithm()` work for these
+  models, whether they were fitted with cmdstanr or rstan
+  (easystats/performance#412).
+
+* Basic support for models from package *h2o* (`H2OModel`, e.g., fitted with
+  `h2o.glm()`, `h2o.gbm()`, or `h2o.randomForest()`). `model_info()`,
+  `find_formula()`, `find_response()`, `find_predictors()`, `find_variables()`,
+  `find_algorithm()`, `get_data()`, `get_response()`, `n_obs()` and
+  `get_predicted()` work for these models. `find_parameters()`,
+  `get_parameters()`, `find_statistic()` and `get_statistic()` work for GLMs.
+  Coefficients are on the original scale of the predictors. `link_function()`
+  and `link_inverse()` work for GLMs and GBMs. The H2O cluster must be running
+  (#292).
+
 * Support for models from package *saemix* (`SaemixObject`). `model_info()`,
   `find_formula()`, `find_parameters()`, `get_parameters()`, `get_data()`,
   `n_obs()`, `link_function()` and `link_inverse()` work for these nonlinear
@@ -47,6 +73,12 @@
   `earth` models. It returns a Gaussian model, or the GLM family of models fit
   with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`
   work for these models (#399).
+
+* `is_model_supported()` now returns `TRUE` for `nls` models, and models of
+  class `nlrob` from package *robustbase* are supported. `find_statistic()`
+  returns `"t-statistic"` for `nlrob` models, and `supported_models()` lists
+  `nlrob`. `get_predicted()` now works for `nlmer` models without new data
+  (@M-Colley, #66).
 
 * `model_info()` and `is_mixed_model()` now work for *lavaan* and *blavaan*
   models. Before, `model_info()` returned `NULL` with a warning. The result
@@ -229,11 +261,16 @@
   so they were too wide for models with a zero-inflation component. Models without a
   zero-inflation component returned no interval (#681).
 
-* `get_variance()` returns `NA` with a warning for the distribution-specific
-  variance of `glmmTMB` models with `compois()` family. The variance of this
-  distribution has no closed form. Before, the returned value was not an
-  estimate of this variance, which gave wrong values for R2 and ICC in the
-  *performance* package (#1127).
+* `get_variance()` computes the distribution-specific variance of `glmmTMB`
+  models with `compois()` family. The variance of the Conway-Maxwell-Poisson
+  distribution is computed numerically from the mean and the dispersion with
+  `glmmTMB::compois()$variance()`, and enters the log-normal approximation of
+  Nakagawa et al. (2017), `log(1 + Var(y) / mu^2)`. The result equals the
+  Poisson value for a dispersion of 1. Before, the returned value was the
+  dispersion parameter, which gave wrong values for R2 and ICC in the
+  *performance* package. Zero-inflated and truncated `compois()` models, and
+  `compois()` models with a modeled dispersion (`dispformula`), return `NA` with
+  a warning (#1127).
 
 * `get_data()` for `htest` objects returned `NULL` if a variable name in the
   test's data name contained "and" or "by", such as `brand` or `standby`. The
