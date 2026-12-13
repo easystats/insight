@@ -126,7 +126,7 @@ supported_models <- function() {
     "t1way", "tobit", "trimcibt", "truncreg",
 
     # u ----------------------------
-    "unmarkedFit",
+    "ulam", "unmarkedFit",
 
     # v ----------------------------
     "vgam", "vglm",

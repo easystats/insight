@@ -2,6 +2,12 @@
 
 ## New supported models
 
+* Support for models from `rethinking::ulam()` (`ulam`). `model_info()`,
+  `find_response()`, `get_response()`, `get_data()`, `n_obs()`,
+  `find_parameters()`, `get_parameters()` and `find_algorithm()` work for these
+  models, whether they were fitted with cmdstanr or rstan
+  (easystats/performance#412).
+
 * Basic support for models from package *h2o* (`H2OModel`, e.g., fitted with
   `h2o.glm()`, `h2o.gbm()`, or `h2o.randomForest()`). `model_info()`,
   `find_formula()`, `find_response()`, `find_predictors()`, `find_variables()`,
