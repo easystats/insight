@@ -705,3 +705,17 @@ test_that("get_data, redundant parentheses around variables", {
   m4 <- lm(mpg ~ wt, data = mtcars, weights = cyl)
   expect_true("(weights)" %in% colnames(get_data(m4, source = "mf")))
 })
+
+
+test_that("get_data() keep_na keeps rows with missing values, #341", {
+  d <- mtcars
+  d$mpg[c(2, 5)] <- NA
+  m <- lm(mpg ~ wt, data = d, na.action = na.exclude)
+  expect_identical(nrow(get_data(m)), 30L)
+  out <- get_data(m, keep_na = TRUE)
+  expect_identical(nrow(out), nrow(d))
+  expect_identical(nrow(out), length(get_residuals(m)))
+  expect_identical(which(is.na(out$mpg)), c(2L, 5L))
+  # source = "frame" ignores keep_na
+  expect_identical(nrow(get_data(m, source = "frame", keep_na = TRUE)), 30L)
+})
