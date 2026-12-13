@@ -20,7 +20,7 @@ test_that("glmmTMB, truncated_poisson", {
   )
 
   # truncated only works for full model
-  expect_warning(performance::r2_nakagawa(m, model_component = "conditional"))
+  expect_warning(performance::r2_nakagawa(m, model_component = "conditional"), regexp = "hurdle families")
 
   # full model
   out <- performance::r2_nakagawa(m)
