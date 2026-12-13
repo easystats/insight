@@ -447,6 +447,18 @@
     return(NA_real_)
   }
 
+  # With a modeled dispersion (`dispformula = ~ x`), sigma() is NA and there is
+  # no single dispersion parameter. The variance function would return 0.
+  if (isTRUE(faminfo$family == "compois") && !(length(sig) == 1L && is.finite(sig))) {
+    if (verbose) {
+      format_warning(
+        "The distribution-specific variance is not available for `compois` models with a modeled dispersion (`dispformula`). Returning `NA`.",
+        "Variance-based indices such as R2 and ICC cannot be computed for this model."
+      )
+    }
+    return(NA_real_)
+  }
+
   # Distribution-specific variance depends on the model-family
   # and the related link-function
 

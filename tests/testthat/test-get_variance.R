@@ -570,4 +570,14 @@ test_that("get_variance() computes the compois distribution variance, #1127", {
   ))
   expect_warning(v <- get_variance(m), "`truncated_compois`", fixed = TRUE)
   expect_true(is.na(v$var.distribution))
+
+  # modeled dispersion: no single sigma, so the variance is NA (was 0)
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    dispformula = ~x,
+    family = glmmTMB::compois(),
+    data = d
+  ))
+  expect_warning(v <- get_variance(m), "dispformula", fixed = TRUE)
+  expect_true(is.na(v$var.distribution))
 })
