@@ -293,6 +293,17 @@
   test's data name contained "and" or "by", such as `brand` or `standby`. The
   data name is now split only at the words "and" and "by".
 
+* `get_variance()` now returns the same distribution-specific variance when
+  the offset of a model is rescaled, e.g. from `offset(log(exposure))` to
+  `offset(log(exposure * 1000))`. Before, it used the expected mean of the null
+  model at an offset of zero. Thus, `performance::r2_nakagawa()` and
+  `performance::icc()` depended on the scale of the offset for count and beta
+  models, and for binomial models with `approximation = "observation_level"`.
+  The expected mean is now averaged over all observations, including their
+  offsets. This includes the variance of the success probability of
+  beta-binomial models. A warning is given if the model has an offset that the
+  null model lacks (#1332).
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).

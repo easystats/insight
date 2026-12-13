@@ -509,7 +509,7 @@
     if (faminfo$is_ordinal) {
       pmean <- NULL
     } else {
-      pmean <- .obs_level_variance(model_null, revar_null)
+      pmean <- .obs_level_variance(model_null, revar_null, model = model, verbose = verbose)
     }
 
     # sanity check - clmm-models are "binomial" but have no pmean
@@ -666,12 +666,72 @@
 # for observation level approximation, when we don't want the "fixed"
 # residual variance, pi^2/3, but the variance based on the distribution
 # of the response
-.obs_level_variance <- function(model_null, revar_null) {
+.obs_level_variance <- function(model_null, revar_null, model = NULL, verbose = FALSE) {
   fe_null <- .safe(as.numeric(.collapse_cond(.fixef_cond(model_null))))
-  .safe(as.numeric(stats::plogis(
-    fe_null -
-      0.5 * sum(revar_null) * tanh(fe_null * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
-  )))
+  .pmean <- function(eta) {
+    stats::plogis(
+      eta - 0.5 * sum(revar_null) * tanh(eta * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
+    )
+  }
+  # for models with offset, we average the expected means of all observations,
+  # see ".variance_distributional()"
+  offset_null <- .null_model_offset(model_null, model = model, verbose = verbose)
+  if (is.null(offset_null) || length(fe_null) != 1L) {
+    .safe(as.numeric(.pmean(fe_null)))
+  } else {
+    .safe(mean(.pmean(fe_null + offset_null)))
+  }
+}
+
+
+# helper for .compute_variance_distribution()
+#
+# returns the offset of the null model (one value per observation), or `NULL`
+# if the null model has no offset. If the model has an offset that the null
+# model lacks (e.g. because `null_model()` dropped it when refitting) or that
+# we cannot extract, the result depends on the scale of the offset, so we warn.
+.null_model_offset <- function(model_null, model = NULL, verbose = TRUE) {
+  if (is.null(model_null)) {
+    return(NULL)
+  }
+  out <- .offset_values(model_null)
+  if (any(out != 0)) {
+    return(out)
+  }
+  if (verbose) {
+    offset_model <- if (is.null(model)) NULL else .offset_values(model)
+    has_offset <- any(offset_model != 0) ||
+      (is.null(out) && !is.null(.safe(find_offset(model_null)))) ||
+      (is.null(offset_model) && !is.null(model) && !is.null(.safe(find_offset(model))))
+    if (has_offset) {
+      format_warning(
+        "Could not extract the offset of the null model.",
+        "The distribution-specific variance, and hence r-squared and ICC, depend on the scale of the offset."
+      )
+    }
+  }
+  NULL
+}
+
+
+# returns the offset of a model (one value per observation, zero for models
+# without offset), or `NULL` if it cannot be extracted. For glmmTMB, we take the
+# offset that is passed to TMB, because `stats::model.offset()` counts an offset
+# given in the `offset` argument twice.
+.offset_values <- function(model) {
+  out <- .safe(
+    if (inherits(model, "glmmTMB")) {
+      model$obj$env$data$offset
+    } else if (inherits(model, "merMod")) {
+      lme4::getME(model, "offset")
+    } else {
+      stats::model.offset(stats::model.frame(model))
+    }
+  )
+  if (!is.numeric(out) || !length(out) || !all(is.finite(out))) {
+    return(NULL)
+  }
+  as.vector(out)
 }
 
 
@@ -739,6 +799,16 @@
     return(0)
   }
 
+  # the intercept of the null model refers to an offset of zero, so the
+  # expected mean would depend on the scale of the offset. For models with
+  # offset, we add the offset to the intercept and average the expected means
+  # of all observations. Nakagawa et al. 2017 (eq. 5.8, 5.9) define lambda as
+  # this mean, E[lambda_ij] = E[y_ij] (#1332)
+  offset_null <- .null_model_offset(model_null, model = model, verbose = verbose)
+  if (!is.null(offset_null)) {
+    mu <- mu + offset_null
+  }
+
   # transform expected mean of the null model
   if (is.null(faminfo$family)) {
     mu <- link_inverse(model)(mu)
@@ -773,6 +843,11 @@
       # all other models
       link_inverse(model)(mu)
     )
+  }
+
+  # average over observations for models with offset
+  if (length(mu) > 1L) {
+    mu <- mean(mu)
   }
 
   # ------------------------------------------------------------------
@@ -1131,7 +1206,10 @@
     }
     return(NA_real_)
   }
-  mu <- link_inverse(model)(b0)
+  # for models with offset, we average the expected means of all observations,
+  # as in `.obs_level_variance()` (#1332)
+  offset_null <- .null_model_offset(model_null, verbose = FALSE)
+  mu <- mean(link_inverse(model)(b0 + if (is.null(offset_null)) 0 else offset_null))
   var_p <- mu * (1 - mu) / (1 + phi)
   switch(
     faminfo$link_function,
