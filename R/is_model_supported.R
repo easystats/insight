@@ -80,7 +80,7 @@ supported_models <- function() {
     "glmerMod", "glm_weightit",
 
     # h ----------------------------
-    "HLfit", "htest", "hurdle", "hglm",
+    "H2OModel", "HLfit", "htest", "hurdle", "hglm",
 
     # i ----------------------------
     "ivFixed", "iv_robust", "ivreg", "ivprobit",

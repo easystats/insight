@@ -100,7 +100,7 @@ is_regression_model <- function(x) {
     "glm_weightit",
 
     # h --------------------
-    "heavyLme", "HLfit", "htest", "hurdle", "hglm",
+    "H2OModel", "heavyLme", "HLfit", "htest", "hurdle", "hglm",
 
     # i --------------------
     "ivFixed", "iv_robust", "ivreg", "ivprobit",

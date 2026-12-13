@@ -2,6 +2,16 @@
 
 ## New supported models
 
+* Basic support for models from package *h2o* (`H2OModel`, e.g., fitted with
+  `h2o.glm()`, `h2o.gbm()`, or `h2o.randomForest()`). `model_info()`,
+  `find_formula()`, `find_response()`, `find_predictors()`, `find_variables()`,
+  `find_algorithm()`, `get_data()`, `get_response()`, `n_obs()` and
+  `get_predicted()` work for these models. `find_parameters()`,
+  `get_parameters()`, `find_statistic()` and `get_statistic()` work for GLMs.
+  Coefficients are on the original scale of the predictors. `link_function()`
+  and `link_inverse()` work for GLMs and GBMs. The H2O cluster must be running
+  (#292).
+
 * Support for models from package *saemix* (`SaemixObject`). `model_info()`,
   `find_formula()`, `find_parameters()`, `get_parameters()`, `get_data()`,
   `n_obs()`, `link_function()` and `link_inverse()` work for these nonlinear
@@ -54,6 +64,14 @@
   `nlrob`. `get_predicted()` now works for `nlmer` models without new data
   (@M-Colley, #66).
 
+* `model_info()` and `is_mixed_model()` now work for *lavaan* and *blavaan*
+  models. Before, `model_info()` returned `NULL` with a warning. The result
+  reports `is_bayesian` (*blavaan* only), `is_mixed` (multilevel models),
+  `is_multivariate` (more than one observed endogenous variable), `is_linear`,
+  and the family and link function. Models with ordered indicators are
+  `ordinal` with a `probit` link, all other models are `gaussian` with an
+  `identity` link (@M-Colley, #517).
+
 ## Changes
 
 * Internal: `get_transformation()` selects the transformation functions with a
@@ -62,6 +80,12 @@
 
 * `format_value()` is about twice as fast for large numeric vectors, because the
   scientific format is only evaluated for the values that need it.
+
+* `get_statistic()` for `mgcv::gam()` and `scam::scam()` models stores the name of
+  the test statistic of each parameter (`"t"`, `"z"`, `"F"` or `"Chi2"`) in the
+  new attribute `statistic_type`, because parametric and smooth terms have
+  different statistics. For `scam::scam()` fits, it also returns the statistic
+  values from the model summary (#135).
 
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
@@ -86,6 +110,19 @@
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
 
+* `get_predicted()` for `glmmTMB` models with gaussian family and identity link
+  now supports `predict = "prediction"` and returns prediction intervals. The
+  standard error is the square root of the squared standard error of the
+  fixed-effects prediction plus the squared residual standard deviation. The
+  first term comes from the fixed-effects covariance matrix, as for `lme4`
+  models. With `include_random = TRUE`, the first term is the conditional
+  standard error returned by `predict()` of *glmmTMB*. The second term varies
+  by row with `dispformula`. Other families still warn and return confidence
+  intervals (easystats/modelbased#137).
+
+* `get_predicted()` no longer fails when `include_random` is a formula such as
+  `~0`. For `glmmTMB` models, `~0` is treated like `include_random = FALSE`.
+
 * `get_residuals()` returns response residuals for binary models from
   `rms::lrm()`, also when the model was fit without `y = TRUE`.
 
@@ -104,6 +141,12 @@
 
 * `get_predicted_ci()` and `get_predicted()` now return Wald confidence
   intervals by response for multivariate linear models (#402).
+
+* `get_data()` gets the argument `keep_na`. With `keep_na = TRUE`, the data
+  recovered from the environment keeps the rows with missing values in the
+  model variables, so it has as many rows as `get_residuals()` for a model
+  fit with `na.action = na.exclude` (#341). The default keeps the complete
+  cases only.
 
 * The documentation of `get_predicted_ci()` states that `predictions` must be on
   the link scale, and why its standard errors differ from those of
@@ -130,6 +173,14 @@
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
+* `get_df(type = "betwithin")` follows the between-within rule of SAS `PROC MIXED`
+  (`DDFM=BETWITHIN`) for models with one grouping factor. Terms that vary within
+  clusters get `N - clusters - rank` degrees of freedom, and all other terms,
+  including the intercept, get `clusters - rank`. Previously, only terms with a
+  random slope counted as within terms, and models with a random slope of a
+  factor returned the positions of the coefficients instead of degrees of freedom.
+  The results agree with SAS for the Potthoff and Roy growth data.
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
@@ -140,6 +191,32 @@
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
+
+* `get_variance()`, and with it `performance::r2_nakagawa()` and
+  `performance::icc()`, now compute the distribution-specific variance of beta
+  models with logit or cloglog link on the link scale (#381). Before, all beta
+  models used the log-link approximation of Nakagawa et al. (2017),
+  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
+  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
+  Conditional and marginal R2 and the ICC of beta mixed models were too high,
+  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
+  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
+  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
+  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
+  "trigamma"` uses the exact variance of the linked response,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
+  numerical integration for the cloglog link. Before, `"trigamma"` returned
+  implausibly large values for beta models. The cloglog link, which returned
+  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
+  are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
+  change as a result. The default `approximation` is unchanged.
+
+* `get_predicted()` for `glmmTMB` models fitted with `REML = TRUE` returned too
+  small standard errors and confidence intervals for population-level
+  predictions (`include_random = FALSE`), because `predict(se.fit = TRUE)` of
+  *glmmTMB* does not match the fixed-effects covariance matrix for REML fits.
+  The standard errors are now computed from the covariance matrix, as for
+  `lme4` models and for ML fits (easystats/modelbased#137).
 
 * `clean_parameters()` returns a `Response` column for **brms** models with
   `categorical()` or `multinomial()` family. The column holds the response
