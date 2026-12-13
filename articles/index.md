@@ -10,3 +10,5 @@
   Information](https://easystats.github.io/insight/articles/insight.md):
 - [Adding support for new model
   classes](https://easystats.github.io/insight/articles/newmodels.md):
+- [Overview of
+  Vignettes](https://easystats.github.io/insight/articles/overview.md):

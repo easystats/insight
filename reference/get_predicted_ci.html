@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.28</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,7 +95,10 @@ method, or <code>get_predicted_ci()</code>.</p></dd>
 
 <dt id="arg-predictions">predictions<a class="anchor" aria-label="anchor" href="#arg-predictions"></a></dt>
 <dd><p>A vector of predicted values (as obtained by
-<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">stats::fitted()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">stats::predict()</a></code> or <code><a href="get_predicted.html">get_predicted()</a></code>).</p></dd>
+<code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">stats::fitted()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">stats::predict()</a></code> or <code><a href="get_predicted.html">get_predicted()</a></code>). For multivariate
+linear models, supply a prediction matrix from <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">stats::predict()</a></code> or a data
+frame with <code>Row</code>, <code>Response</code> and <code>Predicted</code> columns from <code><a href="get_predicted.html">get_predicted()</a></code>.
+Supply the same <code>data</code> used to obtain the predictions.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -232,6 +235,18 @@ level of its predictions. A direct call to <code>get_predicted_ci()</code> uses 
 Only Wald confidence intervals are available. Prediction intervals, the
 <code>vcov</code> and <code>vcov_args</code> arguments, other values of <code>ci_method</code> and a <code>level</code>
 with more than one value are not yet supported for these models.</p>
+<p>For multivariate linear models, Wald confidence intervals are computed for
+each response separately. The result includes <code>Row</code> and <code>Response</code> columns to
+identify each interval. The intervals use the fitted model's standard errors
+and variance-covariance matrix.</p>
+<p>The standard errors are on the link scale. For models with a link function,
+like <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> or <code>glmer()</code>, <code>predictions</code> must therefore be on the link scale
+as well, for example from <code>predict(x, type = "link")</code> or
+<code>get_predicted(x, predict = "link")</code>. Predictions on the response scale give
+wrong intervals. Because <code>get_predicted_ci()</code> always uses the
+variance-covariance matrix of the coefficients, its standard errors differ
+from those of <code><a href="get_predicted.html">get_predicted()</a></code> for models whose <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> method returns
+its own standard errors, like <em>glmmTMB</em> models.</p>
 <p>It is preferred to rely on standard errors returned by <code><a href="get_predicted.html">get_predicted()</a></code> (i.e.
 returned by the <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>-function), because these are more accurate than
 manually calculated standard errors. Use <code>get_predicted_ci()</code> only if standard

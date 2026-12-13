@@ -27,6 +27,7 @@ format_table(
   exact = TRUE,
   use_symbols = getOption("insight_use_symbols", FALSE),
   select = NULL,
+  group_in_parameter = FALSE,
   verbose = TRUE,
   ...
 )
@@ -173,6 +174,12 @@ format_table(
   **Note:** glue-like syntax is still experimental in the case of more
   complex models (like mixed models) and may not return expected
   results.
+
+- group_in_parameter:
+
+  Logical. If `TRUE`, include the grouping factor in the labels for
+  random-effect standard deviations and correlations. The separate
+  `Group` column is retained when present.
 
 - verbose:
 

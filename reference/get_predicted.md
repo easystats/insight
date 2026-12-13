@@ -2,15 +2,16 @@
 
 The `get_predicted()` function is a robust, flexible and user-friendly
 alternative to base R
-[`predict()`](https://rdrr.io/r/stats/predict.html) function. Additional
-features and advantages include availability of uncertainty intervals
-(CI), bootstrapping, a more intuitive API and the support of more models
-than base R's [`predict()`](https://rdrr.io/r/stats/predict.html)
-function. However, although the interface are simplified, it is still
-very important to read the documentation of the arguments. This is
-because making "predictions" (a lose term for a variety of things) is a
-non-trivial process, with lots of caveats and complications. Read the
-'Details' section for more information.
+[`stats::predict()`](https://rdrr.io/r/stats/predict.html) function.
+Additional features and advantages include availability of uncertainty
+intervals (CI), bootstrapping, a more intuitive API and the support of
+more models than base R's
+[`predict()`](https://rdrr.io/r/stats/predict.html) function. However,
+although the interface are simplified, it is still very important to
+read the documentation of the arguments. This is because making
+"predictions" (a lose term for a variety of things) is a non-trivial
+process, with lots of caveats and complications. Read the 'Details'
+section for more information.
 
 [`get_predicted_ci()`](https://easystats.github.io/insight/reference/get_predicted_ci.md)
 returns the confidence (or prediction) interval (CI) associated with
@@ -76,6 +77,21 @@ get_predicted(
   ci_method = NULL,
   include_random = "default",
   include_smooth = TRUE,
+  verbose = TRUE,
+  ...
+)
+
+# S3 method for class 'betareg'
+get_predicted(
+  x,
+  data = NULL,
+  predict = "expectation",
+  ci = 0.95,
+  ci_type = "confidence",
+  ci_method = NULL,
+  dispersion_method = "sd",
+  vcov = NULL,
+  vcov_args = NULL,
   verbose = TRUE,
   ...
 )
@@ -392,6 +408,54 @@ two separate concepts, the **scale** and the **uncertainty interval**.
   binomial (Bernoulli) model for which the dependent variable is a
   vector of 1s and 0s, the prediction interval is... `[0, 1]`).
 
+## Uncertainty in mixed models
+
+For mixed models, the intervals returned by `get_predicted(ci = ...)` do
+not include all sources of uncertainty.
+
+- **`merMod` models** (**lme4**): The standard errors are
+  `sqrt(diag(X V X'))`, where `V` is the variance-covariance matrix of
+  the fixed effects. The uncertainty of the random-effect estimates and
+  of the variance components is not included. For given values of the
+  predictors, the intervals have the same width in all groups, whatever
+  the value of `include_random`. With `include_random = TRUE`, only the
+  predictions (and hence the center of the interval) are conditional on
+  the estimated random effects. Prediction intervals
+  (`predict = "prediction"`) add the residual variance, but not the
+  variances of the random effects. They are therefore also of the same
+  width in all groups.
+
+- **`glmmTMB` models**: The standard errors come from
+  `predict(se.fit = TRUE)` of **glmmTMB**, with one exception. For
+  population-level predictions on the link scale
+  (`include_random = FALSE`) of models fitted with `REML = TRUE`, they
+  are `sqrt(diag(X V X'))`, as for `merMod` models. The reason is that
+  `predict(se.fit = TRUE)` returns smaller values than the
+  variance-covariance matrix of the fixed effects for REML fits (glmmTMB
+  issues \#983 and \#1143). With `include_random = FALSE`, the standard
+  errors are the same in all groups. With `include_random = TRUE`, the
+  width of the intervals varies between groups. Prediction intervals
+  (`predict = "prediction"`) are available for models with gaussian
+  family, identity link, and no zero-inflation. They add the residual
+  variance, which varies by row if the model has a `dispformula`. Other
+  models return confidence intervals. Currently, the `iterations`
+  argument changes the predictions of `glmmTMB` models, but not the
+  standard errors or the intervals, which remain Wald intervals.
+
+To include more sources of uncertainty, use the `iterations` argument
+with `merMod` models. The intervals are then based on parametric
+bootstrapping with
+[`lme4::bootMer()`](https://rdrr.io/pkg/lme4/man/bootMer.html)
+(`use.u = TRUE`). The model is refitted to responses that are simulated
+conditional on the estimated random effects. The refits vary the fixed
+effects, the variance components, and the random-effect estimates, and
+these variations enter the intervals. New groups are not simulated. With
+`include_random = FALSE`, the bootstrapped intervals are again of the
+same width in all groups. For models that are not of class `merMod`,
+`iterations` resamples the rows of the data without regard to the
+grouping structure. Bayesian mixed models provide posterior intervals
+that include the uncertainty of the random effects.
+
 ## Link scale vs. Response scale
 
 When users set the `predict` argument to `"expectation"`, the
@@ -444,6 +508,13 @@ There is limited support for hypothesis tests, i.e. objects of class
 
 - [`chisq.test()`](https://rdrr.io/r/stats/chisq.test.html): returns the
   expected values of the contingency table.
+
+## Extended-support beta regression
+
+Expected values for extended-support beta regression from *betareg* are
+the means of the censored response distribution. Confidence intervals
+use the delta method and the covariance of all estimated parameters.
+Predictions on new data require *betareg* 3.2-4 or later.
 
 ## See also
 

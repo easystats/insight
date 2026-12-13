@@ -41,6 +41,15 @@ link_function(x, what = c("mean", "precision"), ...)
 A function, describing the link-function from a model-object. For
 multivariate-response models, a list of functions is returned.
 
+## Multinomial models
+
+For multinomial fits from
+[`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html), the
+returned function accepts a numeric probability matrix with one row per
+observation and one column per outcome class. It centers the log
+probabilities across the positive entries in each row and maps zero
+probabilities to `-Inf`. Binary factor fits use the usual logit link.
+
 ## Examples
 
 ``` r

@@ -265,3 +265,45 @@ grouping.
 | B        | B    | B      | B       | B        |
 | 3        | 0.95 | 12.10  | 13.50   | 4.20e-03 |
 | 1        | 0.95 | 1.23   | 3.61    | 0.34     |
+
+## APA-style tables
+
+APA style tables have horizontal rules above and below the column
+headers and below the last row. They have no vertical rules and no
+colors.
+[`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
+has no `style = "apa"` argument. The `format = "tt"` output is a
+{tinytable} object, so you can add the rules with
+[`tinytable::style_tt()`](https://vincentarelbundock.github.io/tinytable/man/style_tt.html).
+The same table renders to HTML, LaTeX, Word, and other formats.
+
+\
+`tab`` ``<-`` ``df`` ``|>`\
+`  `[`format_table`](https://easystats.github.io/insight/reference/format_table.md)`(``ci_brackets ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"["``, ``"]"``)``)`` ``|>`\
+`  `[`export_table`](https://easystats.github.io/insight/reference/export_table.md)`(`\
+`    format ``=`` ``"tt"``,`\
+`    caption ``=`` ``"Table 1"``,`\
+`    footer ``=`` ``"Note. CI = confidence interval."`\
+`  ``)`\
+\
+`tab`` ``|>`\
+`  ``tinytable``::`[`style_tt`](https://vincentarelbundock.github.io/tinytable/man/style_tt.html)`(``i ``=`` ``0``, line ``=`` ``"tb"``, line_width ``=`` ``0.1``)`` ``|>`\
+`  ``tinytable``::`[`style_tt`](https://vincentarelbundock.github.io/tinytable/man/style_tt.html)`(``i ``=`` `[`nrow`](https://rdrr.io/r/base/nrow.html)`(``df``)``, line ``=`` ``"b"``, line_width ``=`` ``0.1``)`
+
+| Variable                        | Group | 95% CI           | p     |
+|---------------------------------|-------|------------------|-------|
+| 1                               | A     | \[ 3.35, 4.23\]  | 0.001 |
+| 3                               | A     | \[ 2.42, 5.31\]  | 0.046 |
+| 5                               | A     | \[ 6.21, 7.12\]  | 0.450 |
+| 3                               | B     | \[12.10, 13.50\] | 0.004 |
+| 1                               | B     | \[ 1.23, 3.61\]  | 0.340 |
+| Note. CI = confidence interval. |       |                  |       |
+
+Table 1 {#tinytable_nyt2yyta3bkikxk98c20 .table .tinytable
+style="width: auto; margin-left: auto; margin-right: auto;"
+quarto-disable-processing="true"}
+
+The italic title line of APA tables and the table number are not
+generated. For complete APA formatting, see the [{tinytable}
+documentation](https://vincentarelbundock.github.io/tinytable/) for
+themes and styling.

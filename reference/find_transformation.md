@@ -39,7 +39,9 @@ find_transformation(x, include_all = FALSE, ...)
 A string, with the name of the function of the applied transformation.
 Returns `"identity"` for no transformation, and e.g. `"log(y+3)"` when a
 specific values was added to the response variables before
-log-transforming. For unknown transformations, returns `NULL`.
+log-transforming. For unknown transformations, returns `NULL`. With
+`include_all = TRUE`, unknown transformations are represented by
+`NA_character_` in the named vectors of model terms.
 
 ## Examples
 

@@ -41,6 +41,16 @@ link_inverse(x, what = c("mu", "sigma", "nu", "tau"), ...)
 A function, describing the inverse-link function from a model-object.
 For multivariate-response models, a list of functions is returned.
 
+## Multinomial models
+
+For multinomial fits from
+[`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html), the
+returned function applies softmax to each row of a numeric logit matrix
+with one column per outcome class. Use a one-row matrix for a single
+observation. Values of `-Inf` map to zero probabilities when the row
+also contains a finite logit. Binary factor fits use the usual inverse
+logit.
+
 ## Examples
 
 ``` r

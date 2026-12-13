@@ -261,9 +261,9 @@ get_varcov(m)
 data("bioChemists", package = "pscl")
 mod <- hurdle(art ~ phd + fem | ment, data = bioChemists, dist = "negbin")
 get_varcov(mod, component = "zero_inflated")
-#>               (Intercept)          ment
-#> (Intercept)  0.0115917010 -0.0009744732
-#> ment        -0.0009744732  0.0001561139
+#>                  zero_(Intercept)     zero_ment
+#> zero_(Intercept)     0.0115917010 -0.0009744732
+#> zero_ment           -0.0009744732  0.0001561139
 
 # robust vcov of, count component from hurdle-model
 data("bioChemists", package = "pscl")

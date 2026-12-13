@@ -43,6 +43,11 @@ get_predicted_ci(
   [`stats::fitted()`](https://rdrr.io/r/stats/fitted.values.html),
   [`stats::predict()`](https://rdrr.io/r/stats/predict.html) or
   [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)).
+  For multivariate linear models, supply a prediction matrix from
+  [`stats::predict()`](https://rdrr.io/r/stats/predict.html) or a data
+  frame with `Row`, `Response` and `Predicted` columns from
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md).
+  Supply the same `data` used to obtain the predictions.
 
 - data:
 
@@ -232,6 +237,23 @@ missing. Only Wald confidence intervals are available. Prediction
 intervals, the `vcov` and `vcov_args` arguments, other values of
 `ci_method` and a `level` with more than one value are not yet supported
 for these models.
+
+For multivariate linear models, Wald confidence intervals are computed
+for each response separately. The result includes `Row` and `Response`
+columns to identify each interval. The intervals use the fitted model's
+standard errors and variance-covariance matrix.
+
+The standard errors are on the link scale. For models with a link
+function, like [`glm()`](https://rdrr.io/r/stats/glm.html) or `glmer()`,
+`predictions` must therefore be on the link scale as well, for example
+from `predict(x, type = "link")` or
+`get_predicted(x, predict = "link")`. Predictions on the response scale
+give wrong intervals. Because `get_predicted_ci()` always uses the
+variance-covariance matrix of the coefficients, its standard errors
+differ from those of
+[`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+for models whose [`predict()`](https://rdrr.io/r/stats/predict.html)
+method returns its own standard errors, like *glmmTMB* models.
 
 It is preferred to rely on standard errors returned by
 [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
