@@ -287,9 +287,9 @@ test_that("get_variance, conditional component of truncated families without zer
 
 
 test_that("get_variance, a modeled dispersion returns NA with a warning", {
-  # with `dispformula = ~x`, sigma() is NA. Before, nbinom1 and nbinom2 models
-  # returned 0 (a conditional R2 of 1), and the other families NA without a
-  # message about the cause.
+  # with `dispformula = ~x`, sigma() is NA. Before, nbinom1, nbinom2, tweedie
+  # and ordbeta models returned 0 (a conditional R2 of 1), and the other
+  # families NA without a message about the cause.
   sim <- sim_data(n = 800, n_groups = 40, seed = 5)
   d <- sim$data
   mu <- exp(sim$eta(1, 0.2))
@@ -298,7 +298,20 @@ test_that("get_variance, a modeled dispersion returns NA with a warning", {
   d$y_tr <- rtrunc(nrow(d), mu, size = 3)
   d$n <- 20
   d$k <- stats::rbinom(nrow(d), d$n, stats::rbeta(nrow(d), 2.4, 5.6))
+  d$y_gauss <- log(mu) + stats::rnorm(nrow(d), sd = exp(0.2 * d$x))
+  d$y_tw <- vapply(
+    stats::rpois(nrow(d), mu),
+    function(k) sum(stats::rgamma(k, shape = 2, rate = 2)),
+    numeric(1)
+  )
+  p <- stats::plogis(log(mu) - 1)
+  d$y_ob <- stats::rbeta(nrow(d), 10 * p, 10 * (1 - p))
+  d$y_ob[1:20] <- 0
+  d$y_ob[21:40] <- 1
   fits <- list(
+    gaussian = glmmTMB::glmmTMB(y_gauss ~ x + (1 | g), dispformula = ~x, data = d),
+    tweedie = glmmTMB::glmmTMB(y_tw ~ x + (1 | g), dispformula = ~x, family = glmmTMB::tweedie(), data = d),
+    ordbeta = glmmTMB::glmmTMB(y_ob ~ x + (1 | g), dispformula = ~x, family = glmmTMB::ordbeta(), data = d),
     nbinom2 = glmmTMB::glmmTMB(y_nb ~ x + (1 | g), dispformula = ~x, family = glmmTMB::nbinom2(), data = d),
     genpois = glmmTMB::glmmTMB(y_nb ~ x + (1 | g), dispformula = ~x, family = glmmTMB::genpois(), data = d),
     lognormal = glmmTMB::glmmTMB(y_ln ~ x + (1 | g), dispformula = ~x, family = glmmTMB::lognormal(), data = d),

@@ -425,14 +425,11 @@
 
   # ------------------------------------------------------------------
   # With a modeled dispersion (`dispformula = ~ x`), glmmTMB's sigma() is NA
-  # and there is no single dispersion parameter. The families below use it, and
-  # would return a wrong value (0 or NA) without a message about the cause.
+  # and there is no single dispersion parameter. Without this check, some
+  # families return 0 (a conditional R2 of 1), and others NA without a
+  # message about the cause.
   # ------------------------------------------------------------------
-  if (
-    inherits(model, "glmmTMB") &&
-      isTRUE(faminfo$family %in% .glmmtmb_sigma_families) &&
-      !(length(sig) == 1L && is.finite(sig))
-  ) {
+  if (inherits(model, "glmmTMB") && !(length(sig) == 1L && is.finite(sig))) {
     if (verbose) {
       format_warning(
         paste0(
@@ -465,18 +462,6 @@
           faminfo$family,
           "` family. Returning `NA`."
         ),
-        "Variance-based indices such as R2 and ICC cannot be computed for this model."
-      )
-    }
-    return(NA_real_)
-  }
-
-  # With a modeled dispersion (`dispformula = ~ x`), sigma() is NA and there is
-  # no single dispersion parameter. The variance function would return 0.
-  if (isTRUE(faminfo$family == "compois") && !(length(sig) == 1L && is.finite(sig))) {
-    if (verbose) {
-      format_warning(
-        "The distribution-specific variance is not available for `compois` models with a modeled dispersion (`dispformula`). Returning `NA`.",
         "Variance-based indices such as R2 and ICC cannot be computed for this model."
       )
     }
@@ -1136,14 +1121,6 @@
     NA_real_
   )
 }
-
-
-# Families of glmmTMB models whose distribution-specific variance uses the
-# single dispersion parameter sigma(), see ".variance_cv2_glmmTMB()".
-.glmmtmb_sigma_families <- c(
-  "nbinom1", "nbinom2", "truncated_nbinom1", "truncated_nbinom2",
-  "genpois", "lognormal", "betabinomial"
-)
 
 
 # Get distributional variance for poisson-family
