@@ -408,7 +408,7 @@ test_that("fixed effects variance for rank-deficient models, #765", {
       start = list(theta = 3),
       control = glmmTMB::glmmTMBControl(rank_check = "adjust")
     )
-  })
+  }, regexp = "dropping columns")
   out <- get_variance_fixed(mod_TMB)
   expect_equal(out, 627.04511567, tolerance = 1e-4, ignore_attr = TRUE)
 })
@@ -425,12 +425,15 @@ test_that("distribution variance for betabinomial uses the model's link", {
   p <- 1 - exp(-exp(eta))
   d$y <- rbinom(300, d$n, rbeta(300, p * 10, (1 - p) * 10))
 
-  # expected value, with the inverse link stated independently of the model
+  # expected value, with the inverse link stated independently of the model:
+  # the binomial variance pi^2 / 6 / n of the cloglog link, plus the variance of
+  # the Beta(mu * phi, (1 - mu) * phi) success probability on the cloglog scale
+  # (delta method)
   expected_variance <- function(m, inverse_link) {
     b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
     mu <- inverse_link(b0)
     phi <- stats::sigma(m)
-    log1p(mu * (1 - mu) / (1 + phi) / mu^2)
+    pi^2 / 6 / 20 + mu * (1 - mu) / (1 + phi) / ((1 - mu) * log(1 - mu))^2
   }
 
   m_cloglog <- glmmTMB::glmmTMB(
@@ -441,6 +444,165 @@ test_that("distribution variance for betabinomial uses the model's link", {
   expect_equal(
     get_variance_distribution(m_cloglog, verbose = FALSE),
     expected_variance(m_cloglog, function(eta) 1 - exp(-exp(eta))),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+})
+
+test_that("distribution variance does not depend on the scale of the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1332)
+  d <- data.frame(g = factor(rep(1:30, each = 10)), x = rnorm(300))
+  d$expo <- exp(rnorm(300, 0, 0.7))
+  re <- rnorm(30, 0, 0.5)[d$g]
+  d$y <- rpois(300, d$expo * exp(0.5 + 0.4 * d$x + re))
+  d$y_bin <- rbinom(300, 1, 1 - exp(-d$expo * exp(-1.5 + 0.4 * d$x + re)))
+
+  # lambda is the mean of the expected counts of all observations, which
+  # include the offset (Nakagawa et al. 2017, eq. 5.8 and 5.9)
+  m0 <- glmmTMB::glmmTMB(
+    y ~ 1 + (1 | g) + offset(log(expo)),
+    family = poisson,
+    data = d
+  )
+  lambda <- mean(d$expo) *
+    exp(unname(glmmTMB::fixef(m0)$cond) + 0.5 * glmmTMB::VarCorr(m0)$cond$g[1])
+
+  m1 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g) + offset(log(expo)),
+    family = poisson,
+    data = d
+  )
+  m2 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = poisson,
+    data = d
+  )
+  m3 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    offset = log(expo / 1000),
+    family = poisson,
+    data = d
+  )
+  m4 <- lme4::glmer(
+    y ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = poisson,
+    data = d
+  )
+  for (m in list(m1, m2, m3, m4)) {
+    expect_equal(
+      get_variance_distribution(m),
+      log1p(1 / lambda),
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
+
+  # binomial models, observation level approximation
+  b1 <- glmmTMB::glmmTMB(
+    y_bin ~ x + (1 | g) + offset(log(expo)),
+    family = binomial(link = "cloglog"),
+    data = d
+  )
+  b2 <- glmmTMB::glmmTMB(
+    y_bin ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = binomial(link = "cloglog"),
+    data = d
+  )
+  expect_equal(
+    get_variance_distribution(b1, approximation = "observation_level"),
+    get_variance_distribution(b2, approximation = "observation_level"),
+    tolerance = 1e-4
+  )
+})
+
+test_that("exact cloglog variance of beta models for extreme mu and phi, #381", {
+  f <- insight:::.variance_beta_cloglog_exact
+  # for small mu * phi, cloglog(Y) is log(Y) up to O(Y), so that
+  # Var(g(Y)) = trigamma(mu * phi) - trigamma(phi)
+  for (mu in c(1e-12, 1e-10, 1e-6)) {
+    for (phi in c(0.1, 1, 10)) {
+      expect_equal(f(mu, phi), trigamma(mu * phi) - trigamma(phi), tolerance = 1e-5)
+    }
+  }
+  # reference values: composite Gauss-Legendre quadrature over t = cloglog(y) on a dense panel grid
+  expect_equal(f(0.001, 1), 1e6, tolerance = 1e-3)
+  expect_equal(f(0.5, 0.1), 327.75, tolerance = 1e-3)
+  expect_equal(f(0.999, 0.1), 2.0881, tolerance = 1e-4)
+  expect_equal(f(1 - 1e-6, 1), 1.6449, tolerance = 1e-4)
+  expect_equal(f(c(0.5, 1e-10), 1), c(4.7536, 1e20), tolerance = 1e-4)
+  # non-finite input returns NA
+  expect_identical(f(c(NA, 0.5), 1)[1], NA_real_)
+  expect_identical(f(c(0.5, 0.5), c(NaN, 1)), c(NA_real_, f(0.5, 1)))
+  expect_identical(f(Inf, 1), NA_real_)
+  expect_identical(f(0.5, Inf), NA_real_)
+})
+
+test_that("distribution variance for beta uses the link scale, #381", {
+  skip_if_not_installed("glmmTMB")
+  f <- insight:::.variance_family_beta_link
+
+  # compare each formula with the empirical variance of g(Y), Y ~ Beta(mu, phi)
+  set.seed(381)
+  for (mu in c(0.2, 0.5, 0.8)) {
+    for (phi in c(5, 50)) {
+      y <- stats::rbeta(2e5, mu * phi, (1 - mu) * phi)
+      # exact variances
+      expect_equal(f(mu, phi, "logit", "trigamma"), stats::var(stats::qlogis(y)), tolerance = 0.03)
+      expect_equal(f(mu, phi, "cloglog", "trigamma"), stats::var(log(-log1p(-y))), tolerance = 0.03)
+    }
+  }
+  # delta method, large precision
+  y <- stats::rbeta(2e5, 0.5 * 200, 0.5 * 200)
+  expect_equal(f(0.5, 200, "logit", "delta"), stats::var(stats::qlogis(y)), tolerance = 0.05)
+  expect_equal(f(0.5, 200, "cloglog", "lognormal"), stats::var(log(-log1p(-y))), tolerance = 0.05)
+  # singular densities at 0 or 1
+  y <- stats::rbeta(2e5, 0.8 * 2, 0.2 * 2)
+  expect_equal(f(0.8, 2, "cloglog", "trigamma"), stats::var(log(-log1p(-y))), tolerance = 0.05)
+
+  d <- data.frame(
+    g = factor(rep(1:40, each = 10)),
+    x = rnorm(400)
+  )
+  eta <- -1 + 0.5 * d$x + rnorm(40, 0, 0.5)[d$g]
+  p <- 1 - exp(-exp(eta))
+  d$y <- stats::rbeta(400, p * 20, (1 - p) * 20)
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    data = d,
+    family = glmmTMB::beta_family(link = "cloglog")
+  )
+  b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
+  mu <- 1 - exp(-exp(b0))
+  phi <- stats::sigma(m)
+  expect_no_warning(out <- get_variance(m))
+  expected <- mu / ((1 + phi) * (1 - mu) * log(1 - mu)^2)
+  expect_equal(out$var.distribution, expected, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(
+    get_variance_distribution(m, approximation = "trigamma", verbose = FALSE),
+    f(mu, phi, "cloglog", "trigamma"),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+
+  # logit link
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    data = d,
+    family = glmmTMB::beta_family()
+  )
+  b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
+  mu <- stats::plogis(b0)
+  phi <- stats::sigma(m)
+  expect_equal(
+    get_variance_distribution(m, verbose = FALSE),
+    1 / (mu * (1 - mu) * (1 + phi)),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+  expect_equal(
+    get_variance_distribution(m, approximation = "trigamma", verbose = FALSE),
+    trigamma(mu * phi) + trigamma((1 - mu) * phi),
     tolerance = 1e-4,
     ignore_attr = TRUE
   )
@@ -471,7 +633,7 @@ test_that("get_variance errors when performance is not installed, #928", {
   )
 })
 
-test_that("get_variance() returns NA for the compois family, #1127", {
+test_that("get_variance() computes the compois distribution variance, #1127", {
   skip_on_cran()
   skip_if_not_installed("glmmTMB")
   skip_if_not_installed("lme4")
@@ -483,9 +645,84 @@ test_that("get_variance() returns NA for the compois family, #1127", {
     family = glmmTMB::compois(),
     data = d
   ))
-  expect_warning(v <- get_variance(m), "`compois`", fixed = TRUE)
-  expect_true(is.na(v$var.distribution))
-  expect_silent(v <- get_variance(m, verbose = FALSE))
+  v <- get_variance(m, verbose = FALSE)
+  expect_false(is.na(v$var.distribution))
+  expect_gt(v$var.distribution, 0)
+
+  # independent check: Nakagawa et al. (2017), log(1 + Var(y) / mu^2), where
+  # Var(y) of the CMP distribution (mean mu, nu = 1 / sigma) is obtained by
+  # summing the probability mass function
+  cmp_var <- function(mu, nu) {
+    y <- 0:500
+    moments <- function(lambda) {
+      lw <- y * log(lambda) - nu * lgamma(y + 1)
+      w <- exp(lw - max(lw))
+      w <- w / sum(w)
+      c(sum(y * w), sum(y^2 * w))
+    }
+    lambda <- exp(uniroot(
+      function(l) log(moments(exp(l))[1]) - log(mu),
+      c(-10, 10),
+      tol = 1e-12
+    )$root)
+    mm <- moments(lambda)
+    mm[2] - mm[1]^2
+  }
+  mu0 <- exp(
+    unname(glmmTMB::fixef(null_model(m))$cond[1]) +
+      0.5 * unname(get_variance_random(null_model(m), verbose = FALSE))
+  )
+  nu <- 1 / sigma(m)
+  expect_equal(
+    unname(v$var.distribution),
+    log1p(cmp_var(mu0, nu) / mu0^2),
+    tolerance = 1e-4
+  )
+
+  # stored values from the validation script for #1127 (exact CMP variances)
+  expect_equal(
+    glmmTMB::compois()$variance(c(0.5, 2, 8, 30), 1 / 0.5),
+    c(0.5890, 3.0000, 14.8700, 58.9800),
+    tolerance = 1e-3
+  )
+  expect_equal(
+    vapply(c(0.5, 2, 8, 30), cmp_var, numeric(1), nu = 2),
+    c(0.3966, 1.1480, 4.1290, 15.1300),
+    tolerance = 1e-3
+  )
+
+  # dispersion 1 (sigma fixed to 1) is the Poisson distribution
+  m1 <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = glmmTMB::compois(),
+    start = list(betadisp = 0),
+    map = list(betadisp = factor(NA)),
+    data = d
+  ))
+  mp <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    family = stats::poisson(),
+    data = d
+  ))
+  expect_equal(
+    get_variance_distribution(m1, verbose = FALSE),
+    get_variance_distribution(mp, verbose = FALSE),
+    tolerance = 1e-3
+  )
+
+  # zero-inflated and truncated variants have no distribution variance
+  expect_warning(
+    v <- get_variance(
+      suppressWarnings(glmmTMB::glmmTMB(
+        y ~ x + (1 | g),
+        ziformula = ~1,
+        family = glmmTMB::compois(),
+        data = d
+      ))
+    ),
+    "`compois`",
+    fixed = TRUE
+  )
   expect_true(is.na(v$var.distribution))
 
   m <- suppressWarnings(glmmTMB::glmmTMB(
@@ -495,4 +732,57 @@ test_that("get_variance() returns NA for the compois family, #1127", {
   ))
   expect_warning(v <- get_variance(m), "`truncated_compois`", fixed = TRUE)
   expect_true(is.na(v$var.distribution))
+
+  # modeled dispersion: no single sigma, so the variance is NA (was 0)
+  m <- suppressWarnings(glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    dispformula = ~x,
+    family = glmmTMB::compois(),
+    data = d
+  ))
+  expect_warning(v <- get_variance(m), "dispformula", fixed = TRUE)
+  expect_true(is.na(v$var.distribution))
+})
+
+test_that("distribution variance warns if the null model lacks the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1332)
+  d <- data.frame(g = factor(rep(1:30, each = 10)), x = rnorm(300))
+  d$expo <- runif(300, 1, 10)
+  d$y <- rpois(300, d$expo * exp(0.2 + 0.3 * d$x + rnorm(30, 0, 0.5)[d$g]))
+  m <- glmmTMB::glmmTMB(y ~ x + (1 | g) + offset(log(expo)), family = poisson(), data = d)
+  # a null model that dropped the offset
+  m0 <- glmmTMB::glmmTMB(y ~ 1 + (1 | g), family = poisson(), data = d)
+  expect_warning(
+    get_variance_distribution(m, null_model = m0),
+    "Could not extract the offset of the null model",
+    fixed = TRUE
+  )
+  # no warning when the null model keeps the offset
+  expect_silent(get_variance_distribution(m))
+})
+
+test_that("distribution variance of beta-binomial models does not depend on the scale of the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1333)
+  d <- data.frame(g = factor(rep(1:30, each = 20)), x = rnorm(600), n = 20)
+  d$o <- rnorm(600, 0, 0.5)
+  p <- stats::plogis(-0.5 + 0.3 * d$x + d$o + rnorm(30, 0, 0.4)[d$g])
+  d$k <- rbinom(600, d$n, rbeta(600, p * 10, (1 - p) * 10))
+  m1 <- glmmTMB::glmmTMB(
+    cbind(k, n - k) ~ x + (1 | g) + offset(o),
+    family = glmmTMB::betabinomial(),
+    data = d
+  )
+  m2 <- glmmTMB::glmmTMB(
+    cbind(k, n - k) ~ x + (1 | g) + offset(o + 2),
+    family = glmmTMB::betabinomial(),
+    data = d
+  )
+  expect_equal(
+    get_variance_distribution(m1, verbose = FALSE),
+    get_variance_distribution(m2, verbose = FALSE),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
 })

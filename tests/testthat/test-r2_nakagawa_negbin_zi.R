@@ -114,8 +114,8 @@ test_that("glmmTMB, Nbinom1 zero-inflated", {
 
   # full model
   out <- performance::r2_nakagawa(glmmTMBf, null_model = glmmTMBr)
-  expect_equal(out$R2_conditional, 0.7543869, tolerance = 1e-4, ignore_attr = TRUE)
-  expect_equal(out$R2_marginal, 0.6448776, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_conditional, 0.6332335, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_marginal, 0.5413112, tolerance = 1e-4, ignore_attr = TRUE)
 
   # delta
   R2glmmM <- VarF / (VarF + sum(as.numeric(glmmTMB::VarCorr(glmmTMBf)$cond)) + VarOdF)
@@ -137,8 +137,8 @@ test_that("glmmTMB, Nbinom1 zero-inflated", {
     null_model = glmmTMBr,
     approximation = "delta"
   )
-  expect_equal(out$R2_conditional, 0.6942946, tolerance = 1e-4, ignore_attr = TRUE)
-  expect_equal(out$R2_marginal, 0.5935086, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_conditional, 0.4975583, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_marginal, 0.4253311, tolerance = 1e-4, ignore_attr = TRUE)
 
   # trigamma
   R2glmmM <- VarF / (VarF + sum(as.numeric(glmmTMB::VarCorr(glmmTMBf)$cond)) + VarOtF)
@@ -160,8 +160,8 @@ test_that("glmmTMB, Nbinom1 zero-inflated", {
     null_model = glmmTMBr,
     approximation = "trigamma"
   )
-  expect_equal(out$R2_conditional, 0.6051817, tolerance = 1e-4, ignore_attr = TRUE)
-  expect_equal(out$R2_marginal, 0.5173316, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_conditional, 0.3024594, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(out$R2_marginal, 0.2585534, tolerance = 1e-4, ignore_attr = TRUE)
 })
 
 

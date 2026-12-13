@@ -65,6 +65,7 @@ m8 <- stan_lmer(Reaction ~ Days + (1 | Subject), data = sleepstudy, refresh = 0)
 
 m9 <- stan_aov(yield ~ block + N * P * K, data = npk, prior = R2(0.5), refresh = 0)
 
+set.seed(123)
 N <- 200
 x <- rnorm(N, 2, 1)
 z <- rnorm(N, 2, 1)
@@ -78,6 +79,7 @@ m10 <- stan_betareg(
   link = "logit",
   link.phi = "log",
   refresh = 0,
+  seed = 123,
   algorithm = "optimizing" # just for speed of example
 )
 
