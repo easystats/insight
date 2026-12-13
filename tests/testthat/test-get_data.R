@@ -182,13 +182,10 @@ test_that("get_data lavaan", {
   )
   expect_identical(nrow(out1), 301L)
 
-  # rm(holz_data)
-  # out2 <- get_data(m_holz)
-  # expect_named(
-  #   out2,
-  #   c("x1", "x2","x3", "x4", "x5", "x6", "x7", "x8", "x9")
-  # )
-  # expect_identical(nrow(out2), 301L)
+  rm(holz_data)
+  out2 <- get_data(m_holz)
+  expect_named(out2, colnames(out1))
+  expect_identical(nrow(out2), 301L)
 })
 
 
@@ -519,12 +516,6 @@ test_that("subsets", {
   expect_identical(colnames(out), c("Sepal.Length", "Sepal.Width", "Species"))
   expect_identical(nrow(out), 50L)
 })
-
-# d <- iris
-# m <- lm(Petal.Length ~ poly(Sepal.Length), data = d)
-# d <<- mtcars
-# expect_warning(expect_warning(out <- get_data(m)))
-# expect_equal(colnames(out), c("Petal.Length", "Sepal.Length"))
 
 test_that("log", {
   m <- lm(log(Sepal.Length) ~ sqrt(Sepal.Width), data = iris)
