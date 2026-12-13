@@ -225,6 +225,19 @@
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
+* `get_predicted()` with `predict = "prediction"` for binomial models with
+  `cbind(successes, failures)` responses, or with proportions and prior
+  weights, now uses the number of trials of each observation. Before, it used
+  one trial, which gave intervals that were too wide.
+
+* `get_predicted()` with `predict = "prediction"` for Gamma `glm` and `glmer`
+  models returned the error "object 'ci_low' not found". It now returns
+  quantiles of the Gamma distribution. For other families without prediction
+  intervals, it warns and returns confidence intervals.
+
+* `get_dispersion()` returned 0 for `glm` models without prior weights and a
+  family other than Poisson, binomial and negative binomial (for example
+  Gamma).
 * `format_value()` no longer warns "invalid factor level, NA generated" for
   factors that contain missing values. The output is unchanged.
 
