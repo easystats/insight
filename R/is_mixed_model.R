@@ -27,6 +27,15 @@ is_mixed_model.default <- function(x) {
 }
 
 #' @export
+is_mixed_model.lavaan <- function(x) {
+  check_if_installed("lavaan")
+  lavaan::lavInspect(x, "nlevels") > 1
+}
+
+#' @export
+is_mixed_model.blavaan <- is_mixed_model.lavaan
+
+#' @export
 is_mixed_model.afex_aov <- function(x) {
   as.logical(length(attr(x, "within")))
 }

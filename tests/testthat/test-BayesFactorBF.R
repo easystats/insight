@@ -492,11 +492,11 @@ lm_BFd <- lm_BFk[3] / lm_BFk[2]
 lm_BF1 <- lm_BFk[2]
 
 test_that("BFBayesFactor index model", {
-  expect_message(get_parameters(corr_BFk))
-  expect_message(get_parameters(ttest_BFk))
-  expect_message(get_parameters(prop_BFk))
-  expect_message(get_parameters(lm_BFk))
-  expect_message(get_parameters(lm_BFd))
+  expect_message(get_parameters(corr_BFk), regexp = "models detected")
+  expect_message(get_parameters(ttest_BFk), regexp = "models detected")
+  expect_message(get_parameters(prop_BFk), regexp = "models detected")
+  expect_message(get_parameters(lm_BFk), regexp = "models detected")
+  expect_message(get_parameters(lm_BFd), regexp = "models detected")
 
   expect_message(get_parameters(xtab_BF1), regexp = NA)
   expect_message(get_parameters(corr_BF1), regexp = NA)

@@ -747,7 +747,8 @@ test_that("get_datagrid - factor levels as reference / non-focal terms works", {
       preserve_range = FALSE,
       verbose = TRUE,
       include_response = FALSE
-    )
+    ),
+    regexp = "Logistic regression"
   )
 
   grid <- insight::get_datagrid(
