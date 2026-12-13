@@ -58,6 +58,12 @@
   with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`
   work for these models (#399).
 
+* `is_model_supported()` now returns `TRUE` for `nls` models, and models of
+  class `nlrob` from package *robustbase* are supported. `find_statistic()`
+  returns `"t-statistic"` for `nlrob` models, and `supported_models()` lists
+  `nlrob`. `get_predicted()` now works for `nlmer` models without new data
+  (@M-Colley, #66).
+
 * `model_info()` and `is_mixed_model()` now work for *lavaan* and *blavaan*
   models. Before, `model_info()` returned `NULL` with a warning. The result
   reports `is_bayesian` (*blavaan* only), `is_mixed` (multilevel models),
