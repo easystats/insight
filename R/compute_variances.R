@@ -422,6 +422,12 @@
     sig <- 1
   }
 
+  if (inherits(model, "lme") && !is.null(model$modelStruct$varStruct)) {
+    # nlme stores the inverse residual standard deviation multipliers.
+    weights <- nlme::varWeights(model$modelStruct$varStruct)
+    return(mean((sig / weights)^2))
+  }
+
   # ------------------------------------------------------------------
   # The variance of the Conway-Maxwell-Poisson distribution has no closed
   # form. For glmmTMB's compois(), the variance is computed numerically from

@@ -185,6 +185,9 @@
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
 
+* `get_variance()` averages the conditional residual variances of `nlme::lme()`
+  models with a residual variance function (#206).
+
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
