@@ -67,7 +67,9 @@ test_that("get_modelmatrix - ivreg", {
   x <- ivreg::ivreg(Q ~ P + D | D + F + A, data = d_kmenta)
 
   out1 <- get_modelmatrix(x)
-  out2 <- model.matrix(x, data = d_kmenta)
+  # not `model.matrix(x)`: AER registers its own method for ivreg objects,
+  # which masks the method of ivreg when AER is loaded later
+  out2 <- model.matrix(terms(x), data = d_kmenta)
   expect_equal(out1, out2, tolerance = 1e-3, ignore_attr = TRUE)
 
   out1 <- get_modelmatrix(x, data = get_datagrid(x, by = "P"))
@@ -706,4 +708,38 @@ test_that("get_modelmatrix pads factors with fewer levels in new data", {
   mm <- get_modelmatrix(m, data = data.frame(y = 1, g = factor("c")))
   expect_identical(colnames(mm), names(coef(m)))
   expect_equal(unname(mm[1, ]), c(1, 0, 1), ignore_attr = TRUE)
+})
+
+
+# brmsfit from pre-fitted models: interactions and transformed terms, Issue #1307 ----
+
+test_that("get_modelmatrix - brmsfit fixtures, interactions and transformations", {
+  skip_on_cran()
+  skip_if_not_installed("brms")
+  skip_if_offline()
+  skip_if_not_installed("httr2")
+
+  m_int <- insight::download_model("brms_4")
+  mm <- get_modelmatrix(m_int)
+  expect_identical(
+    colnames(mm),
+    c(
+      "(Intercept)", "Sepal.Width", "Speciesversicolor", "Speciesvirginica",
+      "Sepal.Width:Speciesversicolor", "Sepal.Width:Speciesvirginica"
+    )
+  )
+  expect_equal(
+    unname(mm),
+    unname(stats::model.matrix(Sepal.Length ~ Sepal.Width * Species, iris)),
+    ignore_attr = TRUE
+  )
+
+  m_fct <- insight::download_model("brms_5")
+  mm <- get_modelmatrix(m_fct)
+  expect_identical(colnames(mm), c("(Intercept)", "factorcyl6", "factorcyl8"))
+  expect_equal(
+    unname(mm),
+    unname(stats::model.matrix(mpg ~ factor(cyl), mtcars)),
+    ignore_attr = TRUE
+  )
 })

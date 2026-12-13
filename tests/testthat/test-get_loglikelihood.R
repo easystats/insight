@@ -135,7 +135,6 @@ test_that("get_loglikelihood - glm", {
   )
   # Nonnest2 seems to be giving diffenrent results,
   # which sums doesn't add up to base R's result... so commenting off
-  # expect_equal(sum(attributes(ll)$per_obs - nonnest2::llcont(x)), 0)
 })
 
 test_that("get_loglikelihood - (g)lmer", {
@@ -276,7 +275,7 @@ test_that("get_loglikelihood - mgcv", {
   ll2 <- stats::logLik(x)
   expect_equal(as.numeric(ll), -96.26613, tolerance = 1e-3)
   # TODO: I'm not sure why this differes :/
-  # expect_equal(as.numeric(ll), as.numeric(ll2))
+  expect_equal(as.numeric(ll), as.numeric(ll2))
 })
 
 test_that("get_loglikelihood - gamm uses the lme part", {
