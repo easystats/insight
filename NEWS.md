@@ -104,6 +104,10 @@
 * `format_value()` is about twice as fast for large numeric vectors, because the
   scientific format is only evaluated for the values that need it.
 
+* `standardize_column_order()` has a method for `compare_performance` objects
+  from package *performance*. It places information criteria weights and Bayes
+  factors next to their criterion (easystats/performance#502).
+
 * `get_statistic()` for `mgcv::gam()` and `scam::scam()` models stores the name of
   the test statistic of each parameter (`"t"`, `"z"`, `"F"` or `"Chi2"`) in the
   new attribute `statistic_type`, because parametric and smooth terms have
