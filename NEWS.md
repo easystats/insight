@@ -90,6 +90,43 @@
 
 ## Changes
 
+* `get_variance()` (and hence `performance::r2_nakagawa()` and
+  `performance::icc()`) computes the distribution-specific variance for
+  further **glmmTMB** families (#889). Zero-inflated and hurdle models
+  (Poisson, nbinom1, nbinom2 and truncated families) use the mean and variance
+  of the full response. Before, zero-inflated Poisson models returned about
+  `log(2)` for a zero-inflation near zero, and truncated Poisson models ignored
+  the zero part. Beta-binomial models include the binomial variance and the
+  variance of the success probability, the generalized Poisson family uses
+  `Var(y) = sigma * mu`, and the log-normal family uses `log(1 + sigma^2 / mu^2)`,
+  because **glmmTMB** parameterizes its standard deviation on the data scale.
+  Truncated negative binomial (nbinom1) models are supported. R2 and ICC values
+  of these models change. For **glmmTMB** models with a modeled dispersion
+  (`dispformula`), the distribution-specific variance is `NA` with a warning.
+  Before, some families, such as nbinom1, nbinom2, tweedie and ordbeta, returned
+  0, which gave a conditional R2 of 1. For truncated models without a
+  zero-inflation part, `model_component = "conditional"` returns the values of
+  the full model.
+
+* `get_variance()`, and with it `performance::r2_nakagawa()` and
+  `performance::icc()`, now compute the distribution-specific variance of beta
+  models with logit or cloglog link on the link scale (#381). Before, all beta
+  models used the log-link approximation of Nakagawa et al. (2017),
+  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
+  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
+  Conditional and marginal R2 and the ICC of beta mixed models were too high,
+  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
+  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
+  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
+  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
+  "trigamma"` uses the exact variance of the linked response,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
+  numerical integration for the cloglog link. Before, `"trigamma"` returned
+  implausibly large values for beta models. The cloglog link, which returned
+  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
+  are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
+  change as a result. The default `approximation` is unchanged.
+
 * New function `format_standardize()`, moved from the *effectsize* package. It
   labels values in units of the standard deviation or the median absolute
   deviation, e.g. `"-1 SD"`, `"Mean"`, `"+1 SD"`. Compared to the *effectsize*
@@ -196,6 +233,11 @@
   `"Coefficient (95% CI)"` instead of `"Coefficient (CI)"`. If the CI level is
   not known, the name still shows `"CI"`.
 
+* `clean_parameters()` returns a `Response` column for **brms** models with
+  `categorical()` or `multinomial()` family. The column holds the response
+  level. The `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
 ## Bug fixes
 
 * `format_table()` renames all standardized columns of a table. Before, a
@@ -238,6 +280,7 @@
 * `get_dispersion()` returned 0 for `glm` models without prior weights and a
   family other than Poisson, binomial and negative binomial (for example
   Gamma).
+
 * `format_value()` no longer warns "invalid factor level, NA generated" for
   factors that contain missing values. The output is unchanged.
 
@@ -245,24 +288,6 @@
   because logical `NA` dispatched to a method that ignored `CI_high`. It now
   returns the CI with the `missing` string in place of the missing limit, as
   `format_ci(NA_real_, 3)` does.
-
-* `get_variance()` (and hence `performance::r2_nakagawa()` and
-  `performance::icc()`) computes the distribution-specific variance for
-  further **glmmTMB** families (#889). Zero-inflated and hurdle models
-  (Poisson, nbinom1, nbinom2 and truncated families) use the mean and variance
-  of the full response. Before, zero-inflated Poisson models returned about
-  `log(2)` for a zero-inflation near zero, and truncated Poisson models ignored
-  the zero part. Beta-binomial models include the binomial variance and the
-  variance of the success probability, the generalized Poisson family uses
-  `Var(y) = sigma * mu`, and the log-normal family uses `log(1 + sigma^2 / mu^2)`,
-  because **glmmTMB** parameterizes its standard deviation on the data scale.
-  Truncated negative binomial (nbinom1) models are supported. R2 and ICC values
-  of these models change. For **glmmTMB** models with a modeled dispersion
-  (`dispformula`), the distribution-specific variance is `NA` with a warning.
-  Before, some families, such as nbinom1, nbinom2, tweedie and ordbeta, returned
-  0, which gave a conditional R2 of 1. For truncated models without a
-  zero-inflation part, `model_component = "conditional"` returns the values of
-  the full model.
 
 * `get_df(type = "betwithin")` follows the between-within rule of SAS `PROC MIXED`
   (`DDFM=BETWITHIN`) for models with one grouping factor. Terms that vary within
@@ -272,7 +297,10 @@
   factor returned the positions of the coefficients instead of degrees of freedom.
   The results agree with SAS for the Potthoff and Roy growth data.
 
-* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+* `find_transformation()` and `get_transformation()` no longer fail with
+  "'length = 2' in coercion to 'logical(1)'" for models whose formula is a
+  `Formula` object, such as models from package *mlogit*.
+
 * `get_loglikelihood()` for Gaussian `glm()` and `gam()` models with weights
   no longer applies the weights twice to the residuals. Before, the result
   differed from `logLik()` and from the equivalent weighted `lm()`.
@@ -290,36 +318,12 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
-* `get_variance()`, and with it `performance::r2_nakagawa()` and
-  `performance::icc()`, now compute the distribution-specific variance of beta
-  models with logit or cloglog link on the link scale (#381). Before, all beta
-  models used the log-link approximation of Nakagawa et al. (2017),
-  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
-  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
-  Conditional and marginal R2 and the ICC of beta mixed models were too high,
-  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
-  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
-  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
-  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
-  "trigamma"` uses the exact variance of the linked response,
-  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
-  numerical integration for the cloglog link. Before, `"trigamma"` returned
-  implausibly large values for beta models. The cloglog link, which returned
-  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
-  are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
-  change as a result. The default `approximation` is unchanged.
-
 * `get_predicted()` for `glmmTMB` models fitted with `REML = TRUE` returned too
   small standard errors and confidence intervals for population-level
   predictions (`include_random = FALSE`), because `predict(se.fit = TRUE)` of
   *glmmTMB* does not match the fixed-effects covariance matrix for REML fits.
   The standard errors are now computed from the covariance matrix, as for
   `lme4` models and for ML fits (easystats/modelbased#137).
-
-* `clean_parameters()` returns a `Response` column for **brms** models with
-  `categorical()` or `multinomial()` family. The column holds the response
-  level. The `mu<level>_` prefix is removed from the cleaned parameter names
-  (easystats/parameters#1277).
 
 * `get_predicted()` for *glmmTMB* models with truncated families (for example
   `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
