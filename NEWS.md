@@ -189,6 +189,24 @@
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
+* `get_variance()` (and hence `performance::r2_nakagawa()` and
+  `performance::icc()`) computes the distribution-specific variance for
+  further **glmmTMB** families (#889). Zero-inflated and hurdle models
+  (Poisson, nbinom1, nbinom2 and truncated families) use the mean and variance
+  of the full response. Before, zero-inflated Poisson models returned about
+  `log(2)` for a zero-inflation near zero, and truncated Poisson models ignored
+  the zero part. Beta-binomial models include the binomial variance and the
+  variance of the success probability, the generalized Poisson family uses
+  `Var(y) = sigma * mu`, and the log-normal family uses `log(1 + sigma^2 / mu^2)`,
+  because **glmmTMB** parameterizes its standard deviation on the data scale.
+  Truncated negative binomial (nbinom1) models are supported. R2 and ICC values
+  of these models change. For **glmmTMB** models with a modeled dispersion
+  (`dispformula`), the distribution-specific variance is `NA` with a warning.
+  Before, some families, such as nbinom1, nbinom2, tweedie and ordbeta, returned
+  0, which gave a conditional R2 of 1. For truncated models without a
+  zero-inflation part, `model_component = "conditional"` returns the values of
+  the full model.
+
 * `get_df(type = "betwithin")` follows the between-within rule of SAS `PROC MIXED`
   (`DDFM=BETWITHIN`) for models with one grouping factor. Terms that vary within
   clusters get `N - clusters - rank` degrees of freedom, and all other terms,

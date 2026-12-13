@@ -773,24 +773,49 @@ test_that("get_predicted with new levels", {
   )
 })
 
-# test_that("get_variance", {
-#
-#   expect_warning(expect_equal(get_variance(m5), list(
-#     var.fixed = 0.32588694431268194762,
-#     var.random = 0.07842738279575413307,
-#     var.residual = 0.41218000030914692111,
-#     var.distribution = 0.41218000030914692111,
-#     var.dispersion = 0,
-#     var.intercept = c(site = 0.07842738279575474369)
-#   ),
-#   tolerance = 1e-3))
-#
-#   expect_warning(expect_equal(get_variance_fixed(m1), c(var.fixed = 1.09712435712435052437), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_random(m1), c(var.random = 0.86712737445492238386), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_residual(m1), c(var.residual = 0.02634500773355940087 ), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_distribution(m1), c(var.distribution = 0.02634500773355940087 ), tolerance = 1e-3))
-#   expect_warning(expect_equal(get_variance_dispersion(m1), c(var.dispersion = 0), tolerance = 1e-3))
-# })
+test_that("get_variance, zero-inflated Poisson and zero-inflated truncated Poisson", {
+  # Distribution variance of the full response (zero part and conditional part)
+  # at the null model: log(1 + cv^2) with cv^2 = (v / m^2 + p) / (1 - p), where
+  # p is the probability of a structural zero and m and v are the mean and
+  # variance of the conditional distribution (Zuur et al. 2012). The expected
+  # values below are computed from the parameters of the null model with
+  # functions of glmmTMB only. The definition is validated against simulated
+  # data, and the Poisson limit (p near 0) in
+  # "test-get_variance_glmmTMB_families.R".
+  null_parameters <- function(m, group) {
+    m0 <- null_model(m, verbose = FALSE)
+    list(
+      mu = exp(
+        unname(glmmTMB::fixef(m0)$cond[1]) + 0.5 * glmmTMB::VarCorr(m0)$cond[[group]][1, 1]
+      ),
+      p = stats::plogis(unname(glmmTMB::fixef(m0)$zi[1]))
+    )
+  }
+
+  # zero-inflated Poisson: m = mu, v = mu
+  par5 <- null_parameters(m5, "site")
+  expected5 <- log1p((1 / par5$mu + par5$p) / (1 - par5$p))
+  expect_equal(expected5, 0.7960703, tolerance = 1e-3)
+  out <- suppressWarnings(get_variance(m5, verbose = FALSE))
+  expect_equal(out$var.fixed, 0.32588694431268194762, tolerance = 1e-3)
+  expect_equal(out$var.random, 0.07842738279575413307, tolerance = 1e-3)
+  expect_equal(out$var.residual, expected5, tolerance = 1e-3)
+  expect_equal(out$var.distribution, expected5, tolerance = 1e-3)
+  expect_equal(out$var.dispersion, 0, tolerance = 1e-3)
+  expect_equal(out$var.intercept, c(site = 0.07842738279575474369), tolerance = 1e-3)
+
+  # zero-inflated truncated Poisson: m and v of the zero-truncated Poisson
+  par1 <- null_parameters(m1, "persons")
+  m_trunc <- par1$mu / (1 - exp(-par1$mu))
+  v_trunc <- glmmTMB::truncated_poisson()$variance(par1$mu)
+  expected1 <- log1p((v_trunc / m_trunc^2 + par1$p) / (1 - par1$p))
+  expect_equal(expected1, 0.9740457, tolerance = 1e-3)
+  expect_equal(get_variance_fixed(m1), c(var.fixed = 1.09712435712435052437), tolerance = 1e-3)
+  expect_equal(get_variance_random(m1), c(var.random = 0.86712737445492238386), tolerance = 1e-3)
+  expect_equal(get_variance_residual(m1), c(var.residual = expected1), tolerance = 1e-3)
+  expect_equal(get_variance_distribution(m1), c(var.distribution = expected1), tolerance = 1e-3)
+  expect_equal(get_variance_dispersion(m1), c(var.dispersion = 0), tolerance = 1e-3)
+})
 
 test_that("find_algorithm", {
   expect_identical(
