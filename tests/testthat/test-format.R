@@ -408,6 +408,23 @@ test_that("format_table, preserve attributes", {
   expect_identical(attributes(d2)$table_caption, "And the caption")
 })
 
+test_that("format_value() does not warn for factors with missing values", {
+  f <- factor(c("a", NA, "b"))
+  expect_no_warning(out <- format_value(f))
+  expect_identical(out, f)
+  expect_identical(format_value(factor(c("a", "b"))), factor(c("a", "b")))
+})
+
+test_that("format_ci() formats a missing limit given as logical NA", {
+  expect_identical(format_ci(NA, 3), "95% CI [, 3.00]")
+  expect_identical(format_ci(NA, 3), format_ci(NA_real_, 3))
+  expect_identical(format_ci(NA, 3, missing = "--"), "95% CI [--, 3.00]")
+  expect_identical(format_ci(c(NA, 1), c(3, 2)), c("95% CI [, 3.00]", "95% CI [1.00, 2.00]"))
+  expect_identical(format_ci(NA, NA), "")
+  expect_identical(format_ci(NA), "")
+})
+
+
 test_that("format_value, negative zero", {
   expect_identical(format_value(-1e-7, digits = 5, zap_small = TRUE), "0.00000")
   expect_identical(format_value(-1e-5, as_percent = TRUE, zap_small = TRUE), "0.00%")

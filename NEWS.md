@@ -208,6 +208,14 @@
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
+* `format_value()` no longer warns "invalid factor level, NA generated" for
+  factors that contain missing values. The output is unchanged.
+
+* `format_ci(NA, 3)` returned an empty string and dropped the finite limit,
+  because logical `NA` dispatched to a method that ignored `CI_high`. It now
+  returns the CI with the `missing` string in place of the missing limit, as
+  `format_ci(NA_real_, 3)` does.
+
 * `get_variance()` (and hence `performance::r2_nakagawa()` and
   `performance::icc()`) computes the distribution-specific variance for
   further **glmmTMB** families (#889). Zero-inflated and hurdle models
