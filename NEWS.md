@@ -249,6 +249,13 @@
   The results agree with SAS for the Potthoff and Roy growth data.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+* `get_loglikelihood()` for Gaussian `glm()` and `gam()` models with weights
+  no longer applies the weights twice to the residuals. Before, the result
+  differed from `logLik()` and from the equivalent weighted `lm()`.
+
+* `get_loglikelihood()` for binomial models with a response like
+  `cbind(successes, total - successes)` used the variables `successes` and
+  `total` as the two response columns. The result differed from `logLik()`.
 
 * `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
   part of the integer digits. Before, `10.5` was formatted as `1.50` and
