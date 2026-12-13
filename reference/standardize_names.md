@@ -29,7 +29,7 @@ standardize_names(
   or
   [`effectsize::effectsize()`](https://easystats.github.io/effectsize/reference/effectsize.html)
   are accepted, but also data frames returned by
-  [`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html) are
+  [`broom::tidy()`](https://rdrr.io/pkg/generics/man/tidy.html) are
   valid objects.
 
 - ...:
@@ -69,8 +69,8 @@ naming scheme, i.e. `Parameter` is renamed to `term`, `Coefficient`
 becomes `estimate` and so on.
 
 For `style = "easystats"`, when `data` is an object from
-[`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html),
-column names are converted from "broom"-style into "easystats"-style.
+[`broom::tidy()`](https://rdrr.io/pkg/generics/man/tidy.html), column
+names are converted from "broom"-style into "easystats"-style.
 
 ## Examples
 

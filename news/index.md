@@ -2708,7 +2708,7 @@ CRAN release: 2022-03-29
 - Fixed incorrect column name conversion in
   [`standardize_names()`](https://easystats.github.io/insight/reference/standardize_names.md)
   for certain columns returned by
-  [`broom::glance()`](https://generics.r-lib.org/reference/glance.html).
+  [`broom::glance()`](https://rdrr.io/pkg/generics/man/glance.html).
 
 - Fixed issue with correctly detecting Tweedie-models in
   [`model_info()`](https://easystats.github.io/insight/reference/model_info.md).

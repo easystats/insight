@@ -50,6 +50,16 @@ get_variance_slope(x, verbose = TRUE, ...)
 get_correlation_slope_intercept(x, verbose = TRUE, ...)
 
 get_correlation_slopes(x, verbose = TRUE, ...)
+
+# S3 method for class 'HLfit'
+get_variance(
+  x,
+  component = "all",
+  null_model = NULL,
+  approximation = "lognormal",
+  verbose = TRUE,
+  ...
+)
 ```
 
 ## Arguments

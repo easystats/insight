@@ -39,7 +39,7 @@ format_table(
 
   A data frame of model's parameters, as returned by various functions
   of the **easystats**-packages. May also be a result from
-  [`broom::tidy()`](https://generics.r-lib.org/reference/tidy.html).
+  [`broom::tidy()`](https://rdrr.io/pkg/generics/man/tidy.html).
 
 - pretty_names:
 
