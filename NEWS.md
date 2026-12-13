@@ -188,6 +188,11 @@
 
 ## Bug fixes
 
+* `format_table()` renames all standardized columns of a table. Before, a
+  table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
+  `Std_MAP`) kept the raw column names and raised warnings about object
+  lengths.
+
 * `get_variance()` and `get_variance_distribution()` for *glmmTMB* beta-binomial
   models with logit link evaluate the variance of the latent log-odds,
   `trigamma(mu * phi) + trigamma((1 - mu) * phi)`, at the mean of the null model
