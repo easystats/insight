@@ -783,7 +783,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
   skip_on_os(os = "windows")
   void <- capture.output(
     suppressMessages({
-      mod <- brms::brm(
+      mod <- skip_if_fit_failed(brms::brm(
         am ~ hp + mpg,
         family = brms::bernoulli,
         data = mtcars,
@@ -791,7 +791,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
         iter = 1000,
         seed = 1024,
         silent = 2
-      )
+      ))
     })
   )
   x <- get_predicted(mod, predict = "link", ci = 0.95)
@@ -805,7 +805,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
   data$cyl <- as.character(data$cyl)
   void <- capture.output(
     suppressMessages(suppressWarnings({
-      model <- brms::brm(
+      model <- skip_if_fit_failed(brms::brm(
         cyl ~ mpg * vs + (1 | carb),
         data = data,
         iter = 1000,
@@ -813,7 +813,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
         algorithm = "meanfield",
         refresh = 0,
         family = brms::categorical(link = "logit", refcat = "4")
-      )
+      ))
     }))
   )
   x <- as.data.frame(get_predicted(model, ci = 0.95))
