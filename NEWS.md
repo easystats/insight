@@ -48,6 +48,14 @@
   with `earth(glm = ...)`. `n_obs()`, `link_function()` and `link_inverse()`
   work for these models (#399).
 
+* `model_info()` and `is_mixed_model()` now work for *lavaan* and *blavaan*
+  models. Before, `model_info()` returned `NULL` with a warning. The result
+  reports `is_bayesian` (*blavaan* only), `is_mixed` (multilevel models),
+  `is_multivariate` (more than one observed endogenous variable), `is_linear`,
+  and the family and link function. Models with ordered indicators are
+  `ordinal` with a `probit` link, all other models are `gaussian` with an
+  `identity` link (@M-Colley, #517).
+
 ## Changes
 
 * Internal: `get_transformation()` selects the transformation functions with a
