@@ -50,6 +50,13 @@
 
 ## Changes
 
+* Internal: `get_transformation()` selects the transformation functions with a
+  `switch()` look-up instead of a chain of conditionals (#335 in the easystats
+  repository). The returned functions are unchanged.
+
+* `format_value()` is about twice as fast for large numeric vectors, because the
+  scientific format is only evaluated for the values that need it.
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
@@ -59,6 +66,12 @@
 
 * The package license changed from GPL-3 to MIT (#368).
 
+* `get_variance()` supports mixed models from package *spaMM* (`HLfit`
+  objects), so that `r2_nakagawa()` and `icc()` work for them (performance#246).
+  For random effects with `rand.family = Gamma(log)`, the variance is computed on
+  the scale of the linear predictor. Other non-gaussian random effects return
+  `NA` with a warning.
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -66,6 +79,19 @@
   including models with multivariate or categorical responses. Before, the
   result depended on whether package *MuMIn* was loaded, which registers its
   own `nobs()` method for these models.
+
+* `get_predicted()` for `glmmTMB` models with gaussian family and identity link
+  now supports `predict = "prediction"` and returns prediction intervals. The
+  standard error is the square root of the squared standard error of the
+  fixed-effects prediction plus the squared residual standard deviation. The
+  first term comes from the fixed-effects covariance matrix, as for `lme4`
+  models. With `include_random = TRUE`, the first term is the conditional
+  standard error returned by `predict()` of *glmmTMB*. The second term varies
+  by row with `dispformula`. Other families still warn and return confidence
+  intervals (easystats/modelbased#137).
+
+* `get_predicted()` no longer fails when `include_random` is a formula such as
+  `~0`. For `glmmTMB` models, `~0` is treated like `include_random = FALSE`.
 
 * `get_residuals()` returns response residuals for binary models from
   `rms::lrm()`, also when the model was fit without `y = TRUE`.
@@ -103,11 +129,19 @@
 
 ## Bug fixes
 
+* `format_value()` no longer returns `-0.00000` for small negative values with
+  `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
+  `width`.
+
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
+  part of the integer digits. Before, `10.5` was formatted as `1.50` and
+  `100.25` as `10.25`.
 
 * `get_data()` with `source = "mf"` now returns the variable name without
   redundant parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
@@ -132,6 +166,13 @@
   `NA` with a warning, is now supported. Ordered beta and beta-binomial models
   are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
   change as a result. The default `approximation` is unchanged.
+
+* `get_predicted()` for `glmmTMB` models fitted with `REML = TRUE` returned too
+  small standard errors and confidence intervals for population-level
+  predictions (`include_random = FALSE`), because `predict(se.fit = TRUE)` of
+  *glmmTMB* does not match the fixed-effects covariance matrix for REML fits.
+  The standard errors are now computed from the covariance matrix, as for
+  `lme4` models and for ML fits (easystats/modelbased#137).
 
 * `clean_parameters()` returns a `Response` column for **brms** models with
   `categorical()` or `multinomial()` family. The column holds the response
