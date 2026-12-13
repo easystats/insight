@@ -552,6 +552,7 @@
           model_null = model_null,
           faminfo = faminfo,
           phi = sig,
+          pmean = pmean,
           verbose = verbose
         )
     }
@@ -1084,19 +1085,39 @@
 
 
 # Variance of the beta-distributed success probability of beta-binomial models
-# on the link scale, evaluated at the mean of the null model. The success
-# probability has mean mu and variance mu * (1 - mu) / (1 + phi), i.e. it
-# follows a Beta(mu * phi, (1 - mu) * phi) distribution. For the logit link,
-# the variance of the log-odds is trigamma(mu * phi) + trigamma((1 - mu) * phi).
-# For other links, we use the delta method.
+# on the link scale. The success probability has mean mu and variance
+# mu * (1 - mu) / (1 + phi), i.e. it follows a Beta(mu * phi, (1 - mu) * phi)
+# distribution. For the logit link, the variance of the log-odds is
+# trigamma(mu * phi) + trigamma((1 - mu) * phi) (easystats/performance#291). We
+# evaluate it at `pmean`, the mean of the null model marginalized over the
+# random effects, which the binomial part uses as well. `.obs_level_variance()`
+# approximates this mean for the logit link only, so for other links we use the
+# delta method at the inverse link of the null model's intercept.
 # -----------------------------------------------------------------------------
 .variance_betabinomial_overdispersion <- function(
   model,
   model_null,
   faminfo,
   phi,
+  pmean = NULL,
   verbose = TRUE
 ) {
+  # without the precision parameter, or for the logit link without the mean of
+  # the null model, the variance is not defined
+  if (
+    length(phi) != 1L ||
+      !is.finite(phi) ||
+      phi <= 0 ||
+      (identical(faminfo$link_function, "logit") && (length(pmean) != 1L || !is.finite(pmean)))
+  ) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Results are not reliable.",
+        "The precision parameter of the beta-binomial model or the mean of the null model is missing."
+      )
+    }
+    return(NA_real_)
+  }
   b0 <- .safe(as.numeric(.collapse_cond(lme4::fixef(model_null))))
   if (is.null(b0) || length(b0) != 1 || is.na(b0)) {
     if (verbose) {
@@ -1114,7 +1135,7 @@
   var_p <- mu * (1 - mu) / (1 + phi)
   switch(
     faminfo$link_function,
-    logit = trigamma(mu * phi) + trigamma((1 - mu) * phi),
+    logit = trigamma(pmean * phi) + trigamma((1 - pmean) * phi),
     probit = var_p / stats::dnorm(stats::qnorm(mu))^2,
     cloglog = ,
     clogloglink = var_p / ((1 - mu) * log(1 - mu))^2,

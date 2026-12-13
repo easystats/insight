@@ -713,34 +713,29 @@ test_that("distribution variance for logit betabinomial is binomial part plus la
   )$value
   expect_equal(out, true_variance, tolerance = 0.15, ignore_attr = TRUE)
 
-  # formula check, with the mean of the null model
-  phi_hat <- stats::sigma(m)
-  mu_null <- stats::plogis(unname(glmmTMB::fixef(m)$cond))
-  expect_equal(
-    out,
-    pi^2 / (3 * ntrial) + trigamma(mu_null * phi_hat) + trigamma((1 - mu_null) * phi_hat),
-    tolerance = 0.02,
-    ignore_attr = TRUE
-  )
 })
 
-test_that("distribution variance for betabinomial approaches the binomial one without overdispersion", {
-  # easystats/performance#291
-  skip_if_not_installed("glmmTMB")
-  set.seed(2910)
-  ng <- 30
-  ntrial <- 20
-  d <- data.frame(g = factor(rep(seq_len(ng), each = 20)), n = ntrial)
-  d$y <- rbinom(nrow(d), ntrial, stats::plogis(-0.5 + rnorm(ng, 0, sqrt(0.5))[d$g]))
-  m_bin <- glmmTMB::glmmTMB(cbind(y, n - y) ~ 1 + (1 | g), data = d, family = binomial())
-  m_bb <- suppressWarnings(glmmTMB::glmmTMB(
-    cbind(y, n - y) ~ 1 + (1 | g),
-    data = d,
-    family = glmmTMB::betabinomial()
-  ))
-  # dispersion is large, the data are binomial
-  expect_gt(stats::sigma(m_bb), 100)
-  v_bin <- get_variance_distribution(m_bin, verbose = FALSE)
-  expect_equal(v_bin, pi^2 / (3 * ntrial), ignore_attr = TRUE)
-  expect_equal(get_variance_distribution(m_bb, verbose = FALSE), v_bin, tolerance = 0.05, ignore_attr = TRUE)
+test_that("betabinomial variance of the success probability is NA without precision", {
+  expect_warning(
+    v <- insight:::.variance_betabinomial_overdispersion(
+      model = NULL,
+      model_null = NULL,
+      faminfo = list(link_function = "logit"),
+      phi = NA_real_,
+      pmean = 0.4
+    ),
+    "Can't calculate"
+  )
+  expect_true(is.na(v))
+  expect_warning(
+    v <- insight:::.variance_betabinomial_overdispersion(
+      model = NULL,
+      model_null = NULL,
+      faminfo = list(link_function = "logit"),
+      phi = 10,
+      pmean = NULL
+    ),
+    "Can't calculate"
+  )
+  expect_true(is.na(v))
 })

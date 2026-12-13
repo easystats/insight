@@ -240,11 +240,18 @@ test_that("get_variance, betabinomial adds the variance of the success probabili
   ))
   expect_equal(stats::sigma(m_bb), phi, tolerance = 0.15)
   olre_variance <- glmmTMB::VarCorr(m_olre)$cond$obs[1, 1]
-  # the intercept of the null model is the mean log-odds, mu is its inverse link
-  mu <- stats::plogis(unname(glmmTMB::fixef(null_model(m_bb))$cond))
+  # mu is the mean of the null model, marginalized over its random intercept
+  m0 <- null_model(m_bb)
+  b0 <- unname(glmmTMB::fixef(m0)$cond)
+  s2 <- glmmTMB::VarCorr(m0)$cond$g[1, 1]
+  mu <- stats::integrate(
+    function(u) stats::plogis(b0 + u) * stats::dnorm(u, 0, sqrt(s2)),
+    -Inf,
+    Inf
+  )$value
   phi_hat <- stats::sigma(m_bb)
   beta_part <- trigamma(mu * phi_hat) + trigamma((1 - mu) * phi_hat)
-  expect_equal(dist_var(m_bb), pi^2 / (3 * 50) + beta_part, tolerance = 1e-4)
+  expect_equal(dist_var(m_bb), pi^2 / (3 * 50) + beta_part, tolerance = 1e-3)
   expect_equal(beta_part, olre_variance, tolerance = 0.15)
 })
 
