@@ -210,12 +210,14 @@ rstan
 rstanarm
 saemix
 sampleSelection
+sdmTMB
 serp
 sjPlot
 smicd
 softmax
 spaMM
 spatialreg
+spatiotemporal
 specificities
 rstpm2
 rstpm
