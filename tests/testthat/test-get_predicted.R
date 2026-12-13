@@ -672,7 +672,7 @@ test_that("lm: get_predicted vs barebones `predict()`", {
 
 test_that("using both `predict` and `type` raises an informative warning", {
   mod <- glm(am ~ hp + factor(cyl), family = binomial, data = mtcars)
-  expect_message(get_predicted(mod, predict = "response", type = "response"))
+  expect_message(get_predicted(mod, predict = "response", type = "response"), regexp = "were given")
 })
 
 
@@ -737,7 +737,7 @@ test_that("bugfix: used to return all zeros", {
     predict = "original",
     ci = 0.95,
     verbose = FALSE
-  )))
+  )), regexp = "response")
 })
 
 # Original Error: "variables were specified with different types from the fit"
