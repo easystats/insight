@@ -83,7 +83,7 @@ supported_models <- function() {
     "H2OModel", "HLfit", "htest", "hurdle", "hglm",
 
     # i ----------------------------
-    "ivFixed", "iv_robust", "ivreg", "ivprobit",
+    "inla", "ivFixed", "iv_robust", "ivreg", "ivprobit",
 
     # j ----------------------------
     "joint",
