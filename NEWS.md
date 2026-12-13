@@ -168,7 +168,9 @@
   `Var(y) = sigma * mu`, and the log-normal family uses `log(1 + sigma^2 / mu^2)`,
   because **glmmTMB** parameterizes its standard deviation on the data scale.
   Truncated negative binomial (nbinom1) models are supported. R2 and ICC values
-  of these models change.
+  of these models change. Models with a modeled dispersion (`dispformula`) return
+  `NA` with a warning, and `model_component = "conditional"` works for truncated
+  models without zero-inflation part.
 
 * `get_df(type = "betwithin")` follows the between-within rule of SAS `PROC MIXED`
   (`DDFM=BETWITHIN`) for models with one grouping factor. Terms that vary within

@@ -41,6 +41,17 @@
     model_component <- "full"
   }
 
+  # a zero-truncated glmmTMB model without zero-inflation part has no zero
+  # part, so its conditional component is the whole model
+  if (
+    !identical(model_component, "full") &&
+      inherits(model, "glmmTMB") &&
+      any(startsWith(faminfo$family, "truncated_")) &&
+      is.null(find_formula(model, verbose = FALSE)$zero_inflated)
+  ) {
+    model_component <- "full"
+  }
+
   # sanity checks - distribution supported with requested component?
   if (
     (any(startsWith(faminfo$family, "truncated_")) ||
@@ -413,6 +424,29 @@
   }
 
   # ------------------------------------------------------------------
+  # With a modeled dispersion (`dispformula = ~ x`), glmmTMB's sigma() is NA
+  # and there is no single dispersion parameter. The families below use it, and
+  # would return a wrong value (0 or NA) without a message about the cause.
+  # ------------------------------------------------------------------
+  if (
+    inherits(model, "glmmTMB") &&
+      isTRUE(faminfo$family %in% .glmmtmb_sigma_families) &&
+      !(length(sig) == 1L && is.finite(sig))
+  ) {
+    if (verbose) {
+      format_warning(
+        paste0(
+          "The distribution-specific variance is not available for `",
+          faminfo$family,
+          "` models with a modeled dispersion (`dispformula`). Returning `NA`."
+        ),
+        "Variance-based indices such as R2 and ICC cannot be computed for this model."
+      )
+    }
+    return(NA_real_)
+  }
+
+  # ------------------------------------------------------------------
   # The variance of the Conway-Maxwell-Poisson distribution has no closed
   # form. For glmmTMB, sigma() returns 1/nu, which is not the variance. We
   # return NA, so that R2 and ICC are NA instead of wrong. See
@@ -756,158 +790,9 @@
       faminfo = faminfo,
       mu = mu,
       sig = sig,
-      model_component = model_component
-    )
-  )
-  
-  # beta models with logit or cloglog link: variance of the linked response,
-  # see `.variance_family_beta_link()`. The log-link approximations
-  # of Nakagawa et al. (2017) below are not valid for these links.
-  if (
-    identical(faminfo$family, "beta") &&
-      faminfo$link_function %in% c("logit", "cloglog", "clogloglink")
-  ) {
-    return(.variance_family_beta_link(mu, sig, faminfo$link_function, approx_method))
-  }
-
-  cvsquared <- tryCatch(
-    {
-      if (faminfo$link_function == "tweedie") {
-        # Tweedie models ------------------------------------------------------
-        # ---------------------------------------------------------------------
-        dispersion_param <- .variance_family_tweedie(model, mu, sig)
-      } else if (
-        identical(model_component, "full") &&
-          (faminfo$is_zero_inflated || faminfo$is_hurdle)
-      ) {
-        # Zero Inflated models ------------------------------------------------
-        # ---------------------------------------------------------------------
-        dispersion_param <- switch(
-          faminfo$family,
-
-          # (zero-inflated) poisson ----
-          # ----------------------------
-          poisson = ,
-          `zero-inflated poisson` = .variance_family_poisson(model, mu, faminfo),
-
-          # (zero-inflated) negative binomial ----
-          # --------------------------------------
-          genpois = ,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          `negative binomial` = ,
-          `zero-inflated negative binomial` = .variance_family_nbinom(
-            model,
-            mu,
-            sig,
-            faminfo
-          ),
-
-          # hurdle and Gamma ----
-          # -------------------------
-          gamma = ,
-          Gamma = ,
-          `hurdle poisson` = ,
-          truncated_poisson = stats::family(model)$variance(mu),
-          truncated_nbinom2 = stats::family(model)$variance(mu, sig),
-
-          # others ----
-          # -----------
-          sig
-        )
-      } else {
-        # All other families (or conditional model only) ------------------
-        # -----------------------------------------------------------------
-        dispersion_param <- switch(
-          faminfo$family,
-
-          # (compoised) poisson ----
-          # ------------------------
-          poisson = 1,
-          `zero-inflated poisson` = 1,
-
-          # Gamma, exponential ----
-          # -----------------------
-          gamma = ,
-          Gamma = stats::family(model)$variance(sig),
-
-          # negative binomial ----
-          # --------------------------------------
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          quasipoisson = ,
-          negbinomial = ,
-          `negative binomial` = ,
-          genpois = ,
-          `zero-inflated negative binomial` = sig,
-
-          # beta-alike ----
-          # ---------------
-          beta = .variance_family_beta(model, mu, sig),
-          ordbeta = .variance_family_orderedbeta(model, mu, sig),
-          betabinomial = .variance_family_betabinom(model, mu, sig),
-
-          ## TODO: check alternatives, but probably less accurate
-          # betabinomial = .variance_family_beta(model, mu, sig),
-          # betabinomial = stats::family(model)$variance(mu, sig),
-
-          # tweed distributions ----
-          # ------------------------
-          tweedie = .variance_family_tweedie(model, mu, sig),
-
-          # default variance for non-captured distributions ----
-          # ----------------------------------------------------
-          .variance_family_default(model, mu, verbose)
-        )
-      }
-
-      if (dispersion_param < 0 && isTRUE(verbose)) {
-        format_warning(
-          "Model's distribution-specific variance is negative. Results are not reliable."
-        )
-      }
-
-      # now compute cvsquared -------------------------------------------
-
-      # for cpglmm with tweedie link, the model is not of tweedie family,
-      # only the link function is tweedie
-      if (faminfo$link_function == "tweedie") {
-        dispersion_param
-      } else if (identical(approx_method, "trigamma")) {
-        switch(
-          faminfo$family,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          genpois = ,
-          `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
-          poisson = ,
-          quasipoisson = mu / dispersion_param,
-          dispersion_param / mu^2
-        )
-      } else {
-        switch(
-          faminfo$family,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          genpois = ,
-          `negative binomial` = (1 / mu) + (1 / dispersion_param),
-          poisson = ,
-          quasipoisson = dispersion_param / mu,
-          dispersion_param / mu^2
-        )
-      }
-    },
+      model_component = model_component,
+      verbose = verbose
+    ),
     error = function(e) {
       if (verbose) {
         format_warning(
@@ -918,6 +803,16 @@
       0
     }
   )
+
+  # beta models with logit or cloglog link: variance of the linked response,
+  # see `.variance_family_beta_link()`. The log-link approximations
+  # of Nakagawa et al. (2017) below are not valid for these links.
+  if (
+    identical(faminfo$family, "beta") &&
+      faminfo$link_function %in% c("logit", "cloglog", "clogloglink")
+  ) {
+    return(.variance_family_beta_link(mu, sig, faminfo$link_function, approx_method))
+  }
 
   cvsquared <- if (!is.null(cv2_direct)) {
     # for the trigamma approximation, we need the inverse
@@ -1097,7 +992,15 @@
 #   For the Poisson and the negative binomial family, this is the variance of
 #   Zuur et al. (2012) for zero-inflated models.
 # -----------------------------------------------------------------------------
-.variance_cv2_glmmTMB <- function(model, model_null, faminfo, mu, sig, model_component) {
+.variance_cv2_glmmTMB <- function(
+  model,
+  model_null,
+  faminfo,
+  mu,
+  sig,
+  model_component,
+  verbose = TRUE
+) {
   if (!inherits(model, "glmmTMB")) {
     return(NULL)
   }
@@ -1142,7 +1045,19 @@
 
   # probability of a zero from the zero-part of the null model. Random effects
   # in the zero-part are ignored
-  zi_intercept <- .collapse_zi(lme4::fixef(model_null))
+  zi_intercept <- if (!is.null(model_null)) .safe(.collapse_zi(lme4::fixef(model_null)))
+  if (is.null(model_null) || is.null(zi_intercept)) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Results are not reliable.",
+        paste(
+          "A reason can be that the null model could not be computed manually.",
+          "Try to fit the null model manually and pass it to `null_model`."
+        )
+      )
+    }
+    return(NA_real_)
+  }
   p <- if (length(zi_intercept) > 0) stats::plogis(unname(zi_intercept[1])) else 0
 
   (v / m^2 + p) / (1 - p)
@@ -1198,6 +1113,14 @@
     NA_real_
   )
 }
+
+
+# Families of glmmTMB models whose distribution-specific variance uses the
+# single dispersion parameter sigma(), see ".variance_cv2_glmmTMB()".
+.glmmtmb_sigma_families <- c(
+  "nbinom1", "nbinom2", "truncated_nbinom1", "truncated_nbinom2",
+  "genpois", "lognormal", "betabinomial"
+)
 
 
 # Get distributional variance for poisson-family

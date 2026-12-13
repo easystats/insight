@@ -247,3 +247,109 @@ test_that("get_variance, betabinomial adds the variance of the success probabili
   expect_equal(dist_var(m_bb), pi^2 / (3 * 50) + beta_part, tolerance = 1e-4)
   expect_equal(beta_part, olre_variance, tolerance = 0.15)
 })
+
+
+test_that("get_variance, conditional component of truncated families without zero-inflation equals the full model", {
+  sim <- sim_data(n = 800, n_groups = 40, seed = 3)
+  d <- sim$data
+  mu <- exp(sim$eta(1, 0.2))
+  d$y_pois <- rtrunc(nrow(d), mu)
+  d$y_nb <- rtrunc(nrow(d), mu, size = 3)
+  fits <- list(
+    glmmTMB::glmmTMB(y_pois ~ x + (1 | g), family = glmmTMB::truncated_poisson(), data = d),
+    glmmTMB::glmmTMB(y_nb ~ x + (1 | g), family = glmmTMB::truncated_nbinom2(), data = d),
+    suppressWarnings(glmmTMB::glmmTMB(y_nb ~ x + (1 | g), family = glmmTMB::truncated_nbinom1(), data = d))
+  )
+  for (m in fits) {
+    full <- get_variance(m, verbose = FALSE)
+    cond <- get_variance(m, model_component = "conditional", verbose = FALSE)
+    expect_true(is.finite(full$var.distribution))
+    expect_equal(cond, full)
+  }
+
+  # with a zero-inflation part (hurdle), the conditional component is not
+  # supported
+  d$y_hurdle <- ifelse(stats::runif(nrow(d)) < 0.3, 0L, d$y_pois)
+  m_hurdle <- glmmTMB::glmmTMB(
+    y_hurdle ~ x + (1 | g),
+    ziformula = ~x,
+    family = glmmTMB::truncated_poisson(),
+    data = d
+  )
+  expect_warning(
+    v <- get_variance(m_hurdle, model_component = "conditional"),
+    "only supported for",
+    fixed = TRUE
+  )
+  expect_true(is.na(v))
+  expect_true(is.finite(get_variance(m_hurdle, verbose = FALSE)$var.distribution))
+})
+
+
+test_that("get_variance, a modeled dispersion returns NA with a warning", {
+  # with `dispformula = ~x`, sigma() is NA. Before, nbinom1 and nbinom2 models
+  # returned 0 (a conditional R2 of 1), and the other families NA without a
+  # message about the cause.
+  sim <- sim_data(n = 800, n_groups = 40, seed = 5)
+  d <- sim$data
+  mu <- exp(sim$eta(1, 0.2))
+  d$y_nb <- stats::rnbinom(nrow(d), mu = mu, size = 3)
+  d$y_ln <- stats::rlnorm(nrow(d), log(mu), 0.4)
+  d$y_tr <- rtrunc(nrow(d), mu, size = 3)
+  d$n <- 20
+  d$k <- stats::rbinom(nrow(d), d$n, stats::rbeta(nrow(d), 2.4, 5.6))
+  fits <- list(
+    nbinom2 = glmmTMB::glmmTMB(y_nb ~ x + (1 | g), dispformula = ~x, family = glmmTMB::nbinom2(), data = d),
+    genpois = glmmTMB::glmmTMB(y_nb ~ x + (1 | g), dispformula = ~x, family = glmmTMB::genpois(), data = d),
+    lognormal = glmmTMB::glmmTMB(y_ln ~ x + (1 | g), dispformula = ~x, family = glmmTMB::lognormal(), data = d),
+    truncated_nbinom2 = glmmTMB::glmmTMB(
+      y_tr ~ x + (1 | g),
+      dispformula = ~x,
+      family = glmmTMB::truncated_nbinom2(),
+      data = d
+    ),
+    betabinomial = glmmTMB::glmmTMB(
+      cbind(k, n - k) ~ x + (1 | g),
+      dispformula = ~x,
+      family = glmmTMB::betabinomial(),
+      data = d
+    )
+  )
+  for (fam in names(fits)) {
+    m <- suppressWarnings(fits[[fam]])
+    expect_warning(
+      v <- get_variance(m),
+      # format_warning() wraps long lines
+      paste0("`", fam, "`[[:space:]]+models[[:space:]]+with[[:space:]]+a[[:space:]]+modeled[[:space:]]+dispersion")
+    )
+    expect_true(is.na(v$var.distribution), info = fam)
+  }
+})
+
+
+test_that("get_variance, zero-part families return NA if the null model is missing", {
+  sim <- sim_data(n = 400, n_groups = 20, seed = 2)
+  d <- sim$data
+  d$y <- ifelse(stats::runif(nrow(d)) < 0.3, 0L, rtrunc(nrow(d), exp(sim$eta(1, 0.2))))
+  m <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    ziformula = ~x,
+    family = glmmTMB::truncated_poisson(),
+    data = d
+  )
+  args <- list(
+    m,
+    model_null = NULL,
+    faminfo = model_info(m, verbose = FALSE),
+    mu = 2,
+    sig = 1,
+    model_component = "full"
+  )
+  expect_warning(
+    out <- do.call(insight:::.variance_cv2_glmmTMB, args),
+    "null model could not be computed",
+    fixed = TRUE
+  )
+  expect_identical(out, NA_real_)
+  expect_silent(do.call(insight:::.variance_cv2_glmmTMB, c(args, list(verbose = FALSE))))
+})
