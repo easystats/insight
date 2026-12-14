@@ -256,6 +256,10 @@
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
 
+* `find_formula()` and functions that depend on it, such as `find_predictors()`,
+  failed for *mclogit* models with random effects written in parentheses, e.g.
+  `random = (~ 1 | g)`, and returned `NULL` (strengejacke/ggeffects#667).
+
 * `get_predicted()` for `mblogit()` models (package *mclogit*) returned
   log-odds instead of probabilities for `predict = "expectation"`, without the
   reference category of the response and without standard errors. It now

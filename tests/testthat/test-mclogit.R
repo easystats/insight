@@ -97,6 +97,22 @@ test_that("find_statistic", {
 })
 
 
+test_that("find_formula, random effects in parentheses", {
+  skip_on_cran()
+  set.seed(667)
+  d <- data.frame(g = factor(rep(1:15, each = 20)), x = rnorm(300))
+  d$y <- factor(sample(c("a", "b", "c"), 300, replace = TRUE))
+  m1 <- suppressWarnings(mclogit::mblogit(y ~ x, data = d, random = ~ 1 | g, trace = FALSE))
+  m2 <- suppressWarnings(mclogit::mblogit(y ~ x, data = d, random = (~ 1 | g), trace = FALSE))
+  f1 <- find_formula(m1)
+  f2 <- find_formula(m2)
+  expect_equal(f2$random, f1$random, ignore_attr = TRUE)
+  expect_equal(f2$conditional, f1$conditional, ignore_attr = TRUE)
+  expect_identical(find_predictors(m2, effects = "all", flatten = TRUE), c("x", "g"))
+  expect_identical(find_random(m2, flatten = TRUE), "g")
+})
+
+
 test_that("get_predicted, mblogit", {
   nd <- data.frame(mpg = c(15, 25), hp = c(150, 100))
 
