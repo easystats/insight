@@ -43,10 +43,10 @@ test_that("format_message", {
 
 test_that("format_alert", {
   msg <- "R is free software and comes with ABSOLUTELY NO WARRANTY. You are welcome to redistribute it under certain conditions. Type 'license()' or 'licence()' for distribution details."
-  expect_message(format_alert(msg))
-  expect_message(format_alert(msg, type = "message"))
-  expect_warning(format_alert(msg, type = "warning"))
-  expect_error(format_alert(msg, type = "error"))
-  expect_warning(format_warning(msg))
-  expect_error(format_error(msg))
+  expect_message(format_alert(msg), regexp = "free software")
+  expect_message(format_alert(msg, type = "message"), regexp = "free software")
+  expect_warning(format_alert(msg, type = "warning"), regexp = "free software")
+  expect_error(format_alert(msg, type = "error"), regexp = "free software")
+  expect_warning(format_warning(msg), regexp = "free software")
+  expect_error(format_error(msg), regexp = "free software")
 })
