@@ -105,7 +105,13 @@ get_statistic(x, robust = FALSE, ...)
 ## Value
 
 A data frame with the model's parameter names and the related test
-statistic.
+statistic. For most models, the attribute `"statistic"` contains the
+name of the test statistic (see
+[`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)).
+For models of class `gam` and `scam`, whose parametric and smooth terms
+have different test statistics, the attribute `"statistic_type"` is a
+character vector with the name of the statistic (`"t"`, `"z"`, `"F"` or
+`"Chi2"`) for each parameter, named by the parameter.
 
 ## Model components
 

@@ -212,6 +212,8 @@ Functions for formatting (summary) output for printing
   : Probability of direction (pd) formatting
 - [`format_rope()`](https://easystats.github.io/insight/reference/format_rope.md)
   : Percentage in ROPE formatting
+- [`format_standardize()`](https://easystats.github.io/insight/reference/format_standardize.md)
+  : Format a standardized vector
 - [`format_string()`](https://easystats.github.io/insight/reference/format_string.md)
   : String Values Formatting
 - [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
@@ -321,6 +323,7 @@ Used in examples or for testing
 - [`get_parameters(`*`<BGGM>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   [`get_parameters(`*`<BFBayesFactor>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   [`get_parameters(`*`<brmsfit>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
+  [`get_parameters(`*`<inla>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   : Get model parameters from Bayesian models
 
 - [`get_parameters(`*`<emmGrid>`*`)`](https://easystats.github.io/insight/reference/get_parameters.emmGrid.md)

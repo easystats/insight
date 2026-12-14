@@ -11,7 +11,7 @@ coef(summary())."><meta property="og:image" content="https://easystats.github.io
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -161,7 +161,12 @@ standard errors is returned.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data frame with the model's parameter names and the related test
-statistic.</p>
+statistic. For most models, the attribute <code>"statistic"</code> contains the name
+of the test statistic (see <code><a href="find_statistic.html">find_statistic()</a></code>). For models of class
+<code>gam</code> and <code>scam</code>, whose parametric and smooth terms have different test
+statistics, the attribute <code>"statistic_type"</code> is a character vector with the
+name of the statistic (<code>"t"</code>, <code>"z"</code>, <code>"F"</code> or <code>"Chi2"</code>) for each parameter,
+named by the parameter.</p>
     </div>
     <div class="section level2">
     <h2 id="model-components">Model components<a class="anchor" aria-label="anchor" href="#model-components"></a></h2>

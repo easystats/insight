@@ -8,8 +8,11 @@ returns it as data frame.
 ``` r
 get_data(x, ...)
 
-# Default S3 method
+# S3 method for class 'segmented'
 get_data(x, source = "environment", verbose = TRUE, ...)
+
+# Default S3 method
+get_data(x, source = "environment", verbose = TRUE, keep_na = FALSE, ...)
 
 # S3 method for class 'glmmTMB'
 get_data(
@@ -83,6 +86,18 @@ get_data(
 - verbose:
 
   Toggle messages and warnings.
+
+- keep_na:
+
+  Logical, if `TRUE`, rows with missing values in the model variables
+  are kept. The returned data then has one row per row of the data in
+  the environment, like
+  [`get_residuals()`](https://easystats.github.io/insight/reference/get_residuals.md)
+  for models fit with `na.action = na.exclude`. The default, `FALSE`,
+  returns only the complete cases that were used to fit the model.
+  Currently, `keep_na = TRUE` applies to `source = "environment"` and to
+  models that use the default method. Other methods and
+  `source = "frame"` ignore it.
 
 - effects:
 

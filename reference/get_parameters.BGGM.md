@@ -38,6 +38,18 @@ get_parameters(
   centrality = "mean",
   ...
 )
+
+# S3 method for class 'inla'
+get_parameters(
+  x,
+  effects = "fixed",
+  component = "all",
+  iterations = 4000,
+  summary = FALSE,
+  centrality = "mean",
+  verbose = TRUE,
+  ...
+)
 ```
 
 ## Arguments
@@ -154,6 +166,16 @@ posteriors are only extracted from the first numerator model (i.e.,
 stored in the `BFBayesFactor` object, index it directly, e.g.
 `foo(model[2])`, `foo(1/model[5])`, etc. See also
 [`bayestestR::weighted_posteriors()`](https://easystats.github.io/bayestestR/reference/weighted_posteriors.html).
+
+## INLA models
+
+INLA returns marginal posterior distributions, not samples. Models of
+class `inla` (**INLA**) use `iterations` (default 4000) draws. If the
+model was fitted with `control.compute = list(config = TRUE)`, joint
+draws of the fixed effects are generated with
+`INLA::inla.posterior.sample()`. Otherwise, each fixed effect is drawn
+independently from its marginal with `INLA::inla.rmarginal()`, which
+ignores posterior correlations between parameters.
 
 ## Model components
 

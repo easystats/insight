@@ -15,7 +15,7 @@ package."><meta property="og:image" content="https://easystats.github.io/insight
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -181,7 +181,7 @@ errors.</p>
 discussed <a href="https://github.com/lme4/lme4/issues/120" class="external-link">here</a> and suggested by
 one of the lme4-authors in <a href="https://github.com/lme4/lme4/issues/120#issuecomment-39920269" class="external-link">this comment</a>,
 this check can be too strict. <code>is_converged()</code> (and its wrapper function,
-<code><a href="https://easystats.github.io/performance/reference/check_convergence.html" class="external-link">performance::check_convergence()</a></code>) thus provides an alternative convergence
+<code><a href="https://rdrr.io/pkg/performance/man/check_convergence.html" class="external-link">performance::check_convergence()</a></code>) thus provides an alternative convergence
 test for <code>merMod</code>-objects.</p>
     </div>
     <div class="section level2">
@@ -284,7 +284,7 @@ successful convergence (convergence code 0) for a singular model,
 <code>is_converged()</code> returns <code>TRUE</code>. For non-singular models, in cases where the
 gradient and Hessian are not available, <code>is_converged()</code> returns <code>FALSE</code> and
 prints a message to indicate that convergence cannot be assessed through the
-usual gradient-based checks. Note that <code><a href="https://easystats.github.io/performance/reference/check_convergence.html" class="external-link">performance::check_convergence()</a></code> is
+usual gradient-based checks. Note that <code><a href="https://rdrr.io/pkg/performance/man/check_convergence.html" class="external-link">performance::check_convergence()</a></code> is
 a wrapper around <code>insight::is_converged()</code>.</p>
     </div>
     <div class="section level2">

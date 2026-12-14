@@ -9,7 +9,7 @@ from regression models."><meta property="og:image" content="https://easystats.gi
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -134,9 +134,11 @@ to linear mixed models only.</p>
 <p>The Between-within denominator degrees of freedom approximation is, similar
 to the "m-l-1" heuristic, recommended in particular for (generalized) linear
 mixed models with repeated measurements (longitudinal design).
-<code>get_df(type = "betwithin")</code> implements a heuristic based on the between-within
-approach, i.e. this type returns different degrees of freedom for within-cluster
-and between-cluster effects. Note that this implementation does not return
+For models with one grouping factor, <code>get_df(type = "betwithin")</code> follows the
+rule of SAS <code>PROC MIXED</code> with <code>DDFM=BETWITHIN</code>. Terms that vary within clusters
+get <code>N - clusters - rank</code> degrees of freedom, and all other terms, including
+the intercept, get <code>clusters - rank</code>. For models with several grouping factors,
+this type uses a heuristic based on random slopes, which does not return
 exactly the same results as shown in <em>Li and Redden 2015</em>, but similar.</p>
 <p><em>Satterthwaite and Kenward-Roger degrees of freedom</em></p>
 <p>Unlike simpler approximation heuristics like the "m-l-1" rule (<code>type = "ml1"</code>),

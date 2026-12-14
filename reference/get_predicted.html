@@ -39,7 +39,7 @@ are not available otherwise."><meta property="og:image" content="https://easysta
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -384,7 +384,10 @@ checked if actually all random effect variables are in <code>data</code>). If <c
 don't take them into account. Can also be a formula to specify which random
 effects to condition on when predicting (passed to the <code>re.form</code> argument).
 If <code>include_random = TRUE</code> and <code>data</code> is provided, make sure to include
-the random effect variables in <code>data</code> as well.</p></dd>
+the random effect variables in <code>data</code> as well.
+For <em>sdmTMB</em> models, <code>include_random = TRUE</code> includes the spatial and
+spatiotemporal random fields and random intercepts (the defaults exclude
+them).</p></dd>
 
 
 <dt id="arg-include-smooth">include_smooth<a class="anchor" aria-label="anchor" href="#arg-include-smooth"></a></dt>

@@ -92,11 +92,14 @@ limited to linear mixed models only.
 The Between-within denominator degrees of freedom approximation is,
 similar to the "m-l-1" heuristic, recommended in particular for
 (generalized) linear mixed models with repeated measurements
-(longitudinal design). `get_df(type = "betwithin")` implements a
-heuristic based on the between-within approach, i.e. this type returns
-different degrees of freedom for within-cluster and between-cluster
-effects. Note that this implementation does not return exactly the same
-results as shown in *Li and Redden 2015*, but similar.
+(longitudinal design). For models with one grouping factor,
+`get_df(type = "betwithin")` follows the rule of SAS `PROC MIXED` with
+`DDFM=BETWITHIN`. Terms that vary within clusters get
+`N - clusters - rank` degrees of freedom, and all other terms, including
+the intercept, get `clusters - rank`. For models with several grouping
+factors, this type uses a heuristic based on random slopes, which does
+not return exactly the same results as shown in *Li and Redden 2015*,
+but similar.
 
 *Satterthwaite and Kenward-Roger degrees of freedom*
 

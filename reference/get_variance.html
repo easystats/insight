@@ -13,7 +13,7 @@ etc."><meta property="og:image" content="https://easystats.github.io/insight/ref
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -150,7 +150,7 @@ a few seconds to calculate.</p></dd>
 <dd><p>Tolerance for singularity check of random effects, to decide
 whether to compute random effect variances or not. Indicates up to which
 value the convergence result is accepted. The larger tolerance is, the
-stricter the test will be. See <code><a href="https://easystats.github.io/performance/reference/check_singularity.html" class="external-link">performance::check_singularity()</a></code>.</p></dd>
+stricter the test will be. See <code><a href="https://rdrr.io/pkg/performance/man/check_singularity.html" class="external-link">performance::check_singularity()</a></code>.</p></dd>
 
 
 <dt id="arg-null-model">null_model<a class="anchor" aria-label="anchor" href="#arg-null-model"></a></dt>
@@ -236,6 +236,17 @@ for Bernoulli models is used, divided by a weighting factor based on the
 number of trials and successes.</p></li>
 <li><p><strong>Gamma:</strong> Models from Gamma-families use μ<sup>2</sup>
 (as obtained from <code>family$variance()</code>).</p></li>
+<li><p><strong>Beta:</strong> Beta models with logit or cloglog link use the variance of the
+linked response, and not the log-link approximation below. With
+\(\mu\) the mean, \(\phi\) the precision, and
+\(V = \mu (1 - \mu) / (1 + \phi)\), <code>"lognormal"</code> and <code>"delta"</code> use the
+delta method, \(V g'(\mu)^2\). For the logit link this is
+\(1 / (\mu (1 - \mu) (1 + \phi))\). <code>"trigamma"</code> uses the exact
+variance of the linked response. For the logit link this is
+\(\psi_1(\mu \phi) + \psi_1((1 - \mu) \phi)\), with \(\psi_1\)
+the trigamma function. For the cloglog link, the exact variance is
+computed by numerical integration. Ordered beta models use the log-link
+approximation below.</p></li>
 <li><p>For all other models, the distribution-specific variance is by default
 based on lognormal approximation,
 log(1 + var(x) / μ<sup>2</sup>)
@@ -244,6 +255,19 @@ with the <code>approximation</code> argument.</p></li>
 <li><p><strong>Zero-inflation models:</strong> The expected variance of a zero-inflated model
 is computed according to <em>Zuur et al. 2012, p277</em>.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="models-with-offset">Models with offset<a class="anchor" aria-label="anchor" href="#models-with-offset"></a></h2>
+
+
+<p>The fixed effects variance does not include the offset. For some families,
+the distribution-specific variance depends on the expected mean of the null
+model, e.g. for Poisson, negative binomial or beta models, or for binomial
+models with <code>approximation = "observation_level"</code>. For models with offset,
+this mean is the average of the expected means of all observations, which
+include their offsets (see <em>Nakagawa et al. 2017</em>, equations 5.8 and 5.9). Thus,
+the variance components do not change when the offset is rescaled, e.g.
+from <code>log(exposure)</code> to <code>log(exposure * 1000)</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="variance-for-the-additive-overdispersion-term">Variance for the additive overdispersion term<a class="anchor" aria-label="anchor" href="#variance-for-the-additive-overdispersion-term"></a></h2>
 
@@ -312,23 +336,36 @@ following mixed models or model families:</p><ul><li><p>Bernoulli (logistic) reg
 <li><p>Tweedie regression</p></li>
 <li><p>Beta regression</p></li>
 <li><p>Ordered beta regression</p></li>
-</ul><p>Following model families are not yet validated, but should work:</p><ul><li><p>Zero-inflated and hurdle models</p></li>
 <li><p>Beta-binomial regression</p></li>
-<li><p>Compound Poisson regression</p></li>
-<li><p>Generalized Poisson regression</p></li>
-<li><p>Log-normal regression</p></li>
+<li><p>Generalized Poisson regression (<code><a href="https://rdrr.io/pkg/glmmTMB/man/nbinom2.html" class="external-link">glmmTMB::genpois()</a></code>)</p></li>
+<li><p>Log-normal regression (<code><a href="https://rdrr.io/pkg/glmmTMB/man/nbinom2.html" class="external-link">glmmTMB::lognormal()</a></code>)</p></li>
+<li><p>Zero-inflated and hurdle models from <strong>glmmTMB</strong> (Poisson, nbinom1 and
+nbinom2 families, and their zero-truncated versions)</p></li>
+</ul><p>The last four were validated against limiting cases (for instance, a
+beta-binomial model with a large precision approaches the binomial model),
+closed-form values and simulated data, see the tests of this package.
+Following model families are not yet validated, but should work:</p><ul><li><p>Compound Poisson regression</p></li>
 <li><p>Skew-normal regression</p></li>
-</ul><p>Extracting variance components for models with zero-inflation part is not
-straightforward, because it is not definitely clear how the distribution-specific
-variance should be calculated. Therefore, it is
-recommended to carefully inspect the results, and probably validate against
-other models, e.g. Bayesian models (although results may be only roughly
-comparable).</p>
+</ul><p>For zero-inflated and hurdle models from <strong>glmmTMB</strong>, the distribution-specific
+variance refers to the full response. With zero probability <code>p</code>, and mean <code>m</code>
+and variance <code>v</code> of the conditional (zero-truncated for hurdle models)
+distribution, the response has mean <code>(1 - p) * m</code> and variance
+<code>(1 - p) * v + p * (1 - p) * m^2</code> (Zuur et al. 2012). The squared coefficient
+of variation of this distribution, evaluated for the null model, enters the
+log-normal approximation of Nakagawa et al. (2017) in the same way as for
+Poisson and negative binomial models. Random effects in the zero-inflation
+part are not considered. Because the zero part adds variance, the R2 of the
+full model is lower than the R2 of the conditional model only.</p>
+<p>For beta-binomial models, the distribution-specific variance is the binomial
+variance plus the variance of the beta-distributed success probability on
+the link scale. For the log-normal family, <strong>glmmTMB</strong> parameterizes the mean
+and the standard deviation on the data scale, so that the distribution-specific
+variance is <code>log(1 + sigma^2 / mu^2)</code>.</p>
 <p>Log-normal regressions (e.g. <code>lognormal()</code> family in <strong>glmmTMB</strong> or
 <code>gaussian("log")</code>) often have a very low fixed effects variance (if they were
 calculated as suggested by <em>Nakagawa et al. 2017</em>). This results in very low
 ICC or r-squared values, which may not be meaningful (see
-<code><a href="https://easystats.github.io/performance/reference/icc.html" class="external-link">performance::icc()</a></code> or <code><a href="https://easystats.github.io/performance/reference/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code>).</p>
+<code><a href="https://rdrr.io/pkg/performance/man/icc.html" class="external-link">performance::icc()</a></code> or <code><a href="https://rdrr.io/pkg/performance/man/r2_nakagawa.html" class="external-link">performance::r2_nakagawa()</a></code>).</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

@@ -365,7 +365,10 @@ get_predicted(x, data = NULL, ...)
   take them into account. Can also be a formula to specify which random
   effects to condition on when predicting (passed to the `re.form`
   argument). If `include_random = TRUE` and `data` is provided, make
-  sure to include the random effect variables in `data` as well.
+  sure to include the random effect variables in `data` as well. For
+  *sdmTMB* models, `include_random = TRUE` includes the spatial and
+  spatiotemporal random fields and random intercepts (the defaults
+  exclude them).
 
 - include_smooth:
 

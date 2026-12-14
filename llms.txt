@@ -30,13 +30,12 @@ badge](https://easystats.r-universe.dev/badges/insight)](https://easystats.r-uni
 [![codecov](https://codecov.io/gh/easystats/insight/branch/main/graph/badge.svg)](https://app.codecov.io/gh/easystats/insight)
 
 The *insight* package is available on CRAN, while its latest development
-version is available on R-universe (from *rOpenSci*) or GitHub.
+version is available on R-universe (from *rOpenSci*).
 
 | Type | Source | Command |
 |----|----|----|
 | Release | CRAN | `install.packages("insight")` |
 | Development | r-universe | `install.packages("insight", repos = "https://easystats.r-universe.dev")` |
-| Development | GitHub | `remotes::install_github("easystats/insight")` |
 
 Once you have downloaded the package, you can then load it using:
 
@@ -657,6 +656,8 @@ Functions for formatting (summary) output for printing
   : Probability of direction (pd) formatting
 - [`format_rope()`](https://easystats.github.io/insight/reference/format_rope.md)
   : Percentage in ROPE formatting
+- [`format_standardize()`](https://easystats.github.io/insight/reference/format_standardize.md)
+  : Format a standardized vector
 - [`format_string()`](https://easystats.github.io/insight/reference/format_string.md)
   : String Values Formatting
 - [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
@@ -766,6 +767,7 @@ Used in examples or for testing
 - [`get_parameters(`*`<BGGM>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   [`get_parameters(`*`<BFBayesFactor>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   [`get_parameters(`*`<brmsfit>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
+  [`get_parameters(`*`<inla>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   : Get model parameters from Bayesian models
 
 - [`get_parameters(`*`<emmGrid>`*`)`](https://easystats.github.io/insight/reference/get_parameters.emmGrid.md)
