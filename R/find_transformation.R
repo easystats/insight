@@ -21,8 +21,9 @@
 #'   a specific values was added to the response variables before
 #'   log-transforming. A subtracted value is returned as negative number,
 #'   e.g. `"log(x+-2)"` for `log(y - 2)`. For unknown transformations, returns
-#'   `NULL`, including `sqrt(2 - y)`. A reflected log-response `log(2 - y)`
-#'   returns `"log(2-x)"`.
+#'   `NULL`, including `sqrt(2 - y)` and shifted logarithms with an explicit
+#'   base, such as `log(y - 1, base = 2)`. A reflected log-response
+#'   `log(2 - y)` returns `"log(2-x)"`.
 #'   With `include_all = TRUE`, unknown transformations are represented by
 #'   `NA_character_` in the named vectors of model terms.
 #'
@@ -126,9 +127,9 @@ find_transformation.character <- function(x, ...) {
   # remove whitespaces
   x <- gsub(" ", "", x, fixed = TRUE)
 
-  # shifted calls like log(scale(y) + 3) or sqrt(abs(y) + 1) cannot be
-  # back-transformed
-  if (.has_nested_call(x, "log") || .has_nested_call(x, "sqrt")) {
+  log_shift <- .find_response_shift(x, "log")
+  sqrt_shift <- .find_response_shift(x, "sqrt")
+  if (isTRUE(log_shift$unsupported) || isTRUE(sqrt_shift$unsupported)) {
     return(NULL)
   }
 
@@ -138,7 +139,7 @@ find_transformation.character <- function(x, ...) {
     if (grepl("log\\(log\\((.*)\\)\\)", x)) {
       transform_fun <- "log-log"
     } else {
-      transform_fun <- .find_log_transformation(x)
+      transform_fun <- .find_log_transformation(x, log_shift)
     }
   } else if (any(grepl("log1p\\((.*)\\)", x))) {
     # log1p-transformation
@@ -156,7 +157,7 @@ find_transformation.character <- function(x, ...) {
     transform_fun <- "exp"
   } else if (any(grepl("sqrt\\((.*)\\)", x))) {
     # sqrt-transformation
-    plus_minus <- .arithmetic_constant(x, "sqrt")
+    plus_minus <- sqrt_shift
     if (is.null(plus_minus)) {
       transform_fun <- "sqrt"
     } else if (plus_minus$sign < 0) {
@@ -189,16 +190,11 @@ find_transformation.character <- function(x, ...) {
 # helper -----------------------------
 
 # log(y + c), log(c + y), log(y - c), log(c - y) and log(y, base = b)
-.find_log_transformation <- function(x) {
-  plus_minus <- NULL
+.find_log_transformation <- function(x, plus_minus) {
   base_value <- NULL
-  # log(x + number), log(number + x), log(x - number), log(number - x)
-  if (any(grepl("[+-]", x))) {
-    plus_minus <- .arithmetic_constant(x, "log")
-    # log(number - x) is a reflected response
-    if (!is.null(plus_minus) && plus_minus$sign < 0) {
-      return(paste0("log(", plus_minus$constant, "-x)"))
-    }
+  # log(number - x) is a reflected response
+  if (!is.null(plus_minus) && plus_minus$sign < 0) {
+    return(paste0("log(", plus_minus$constant, "-x)"))
   }
   if (is.null(plus_minus) && !grepl("+", x, fixed = TRUE) && grepl(",", x, fixed = TRUE)) {
     # check if we have log() with base-definition (e.g. `log(x, base = 5)`)
@@ -224,65 +220,113 @@ find_transformation.character <- function(x, ...) {
 }
 
 
-# TRUE if a shifted term inside `fun(...)` contains a data-dependent call other
-# than parentheses and accessors (`$`, `[[`, `[`, `@`), e.g. `log(scale(y) + 3)` or `log(y / 2 + 1)`. The summands
-# `y + c` are not nested, constants like `exp(1)` do not count.
-.has_nested_call <- function(term, fun) {
+# Find a finite scalar shift in `fun(y + c)` or its other spellings.
+# A shifted logarithm with a base, an invalid constant, or a nested
+# response call has no supported inverse.
+.find_response_shift <- function(term, fun) {
+  shift <- NULL
   for (i in term) {
-    expr <- .safe(str2lang(i), on_error = NULL)
-    while (
-      is.call(expr) &&
-        length(expr) == 2L &&
-        (identical(expr[[1L]], quote(`(`)) || identical(expr[[1L]], quote(I)))
+    expr <- .unwrap_transformation_call(.safe(str2lang(i), on_error = NULL))
+    if (
+      !is.call(expr) || !identical(.transformation_call(expr), fun) || length(expr) < 2L
     ) {
-      expr <- expr[[2L]]
+      next
     }
-    if (is.call(expr) && identical(as.character(expr[[1L]]), fun) && length(expr) == 2L) {
-      summands <- .signed_summands(expr[[2L]])
-      if (length(summands) > 1L) {
-        summands <- Filter(function(s) !.is_constant(s$expr), summands)
-        nested <- setdiff(
-          unlist(lapply(summands, function(s) setdiff(all.names(s$expr), all.vars(s$expr)))),
-          c("(", "$", "[[", "[", "@")
-        )
-        return(length(nested) > 0L)
+    has_base <- identical(fun, "log") && length(expr) > 2L
+    if (has_base) {
+      matched <- .safe(match.call(args(base::log), expr), on_error = NULL)
+      if (is.null(matched$x) || identical(matched$x, quote(expr = ))) {
+        return(list(unsupported = TRUE))
       }
+      response <- .unwrap_transformation_call(matched$x)
+    } else {
+      response <- expr[[2L]]
     }
-  }
-  FALSE
-}
 
-
-# Constant `c` in `fun(y + c)`, `fun(c + y)`, `fun(y - c)` (returned as `-c`)
-# and `fun(c - y)`. The argument is split into signed summands. Exactly one
-# summand must be non-constant. Returns a list with the summed constant and the
-# sign of the non-constant summand (-1 for `c - y`), or NULL if the argument
-# is not a shifted response.
-.arithmetic_constant <- function(term, fun) {
-  for (i in term) {
-    expr <- .safe(str2lang(i), on_error = NULL)
-    # unwrap `(` and `I()` as .transformation_call() does
-    while (
-      is.call(expr) &&
-        length(expr) == 2L &&
-        (identical(expr[[1L]], quote(`(`)) || identical(expr[[1L]], quote(I)))
-    ) {
-      expr <- expr[[2L]]
+    summands <- .signed_summands(response)
+    if (length(summands) < 2L) {
+      next
     }
-    value <- .constant_of_call(expr, fun)
-    if (!is.null(value)) {
+    if (has_base) {
+      return(list(unsupported = TRUE))
+    }
+
+    value <- .response_shift_value(summands)
+    if (isTRUE(value$unsupported)) {
       return(value)
     }
+    if (is.null(shift)) {
+      shift <- value
+    }
   }
-  NULL
+  shift
 }
 
 
-# numeric expression without data variables. Names from base R, such as `pi`,
-# are constants
-.is_constant <- function(e) {
-  all(vapply(all.vars(e), exists, logical(1), envir = baseenv(), inherits = FALSE)) &&
-    is.numeric(.safe(eval(e, baseenv())))
+.response_shift_value <- function(summands) {
+  values <- lapply(summands, function(s) .shift_constant_value(s$expr))
+  constant <- vapply(values, .is_constant, logical(1))
+  nested <- setdiff(
+    unlist(lapply(summands[!constant], function(s) {
+      setdiff(all.names(s$expr), all.vars(s$expr))
+    })),
+    c("(", "$", "[[", "[", "@")
+  )
+  if (length(nested) > 0L || any(!constant & lengths(values) > 0L)) {
+    return(list(unsupported = TRUE))
+  }
+  if (sum(!constant) != 1L) {
+    return(NULL)
+  }
+  total <- sum(
+    unlist(values[constant]) * vapply(summands[constant], function(s) s$sign, numeric(1))
+  )
+  if (!is.finite(total)) {
+    return(list(unsupported = TRUE))
+  }
+  list(constant = total, sign = summands[[which(!constant)]]$sign)
+}
+
+
+# Interpret only numeric literals, pi and the listed arithmetic operations.
+.shift_constant_value <- function(e) {
+  if (is.numeric(e)) {
+    return(e)
+  }
+  if (identical(e, quote(pi))) {
+    return(pi)
+  }
+  if (!is.call(e) || !is.symbol(e[[1L]])) {
+    return(NULL)
+  }
+  operation <- switch(
+    as.character(e[[1L]]),
+    "(" = identity,
+    "+" = `+`,
+    "-" = `-`,
+    "*" = `*`,
+    "/" = `/`,
+    "^" = `^`,
+    sqrt = sqrt,
+    exp = exp,
+    NULL
+  )
+  if (is.null(operation)) {
+    return(NULL)
+  }
+  operands <- lapply(as.list(e)[-1L], .shift_constant_value)
+  if (any(vapply(operands, is.null, logical(1)))) {
+    return(NULL)
+  }
+  if (!all(vapply(operands, .is_constant, logical(1)))) {
+    return(NA_real_)
+  }
+  .safe(suppressWarnings(do.call(operation, operands)), on_error = NA_real_)
+}
+
+
+.is_constant <- function(value) {
+  is.numeric(value) && length(value) == 1L && is.finite(value)
 }
 
 
@@ -290,38 +334,20 @@ find_transformation.character <- function(x, ...) {
   while (is.call(e) && length(e) == 2L && identical(e[[1L]], quote(`(`))) {
     e <- e[[2L]]
   }
-  if (is.call(e) && length(e) == 3L && as.character(e[[1L]]) %in% c("+", "-")) {
+  if (
+    is.call(e) &&
+      length(e) == 3L &&
+      (identical(e[[1L]], quote(`+`)) || identical(e[[1L]], quote(`-`)))
+  ) {
     c(
       .signed_summands(e[[2L]], sign),
-      .signed_summands(e[[3L]], if (identical(as.character(e[[1L]]), "-")) -sign else sign)
+      .signed_summands(e[[3L]], if (identical(e[[1L]], quote(`-`))) -sign else sign)
     )
   } else {
     list(list(expr = e, sign = sign))
   }
 }
 
-
-.constant_of_call <- function(expr, fun) {
-  if (!is.call(expr) || !identical(as.character(expr[[1L]]), fun) || length(expr) != 2L) {
-    return(NULL)
-  }
-  summands <- .signed_summands(expr[[2L]])
-  if (length(summands) < 2L) {
-    return(NULL)
-  }
-  constant <- vapply(summands, function(s) .is_constant(s$expr), logical(1))
-  if (sum(!constant) != 1L) {
-    return(NULL)
-  }
-  list(
-    constant = sum(vapply(
-      summands[constant],
-      function(s) s$sign * eval(s$expr, baseenv()),
-      numeric(1)
-    )),
-    sign = summands[[which(!constant)]]$sign
-  )
-}
 
 .find_transformation_terms <- function(x, verbose = TRUE) {
   model_terms <- find_terms(x, verbose = verbose)
@@ -361,7 +387,7 @@ find_transformation.character <- function(x, ...) {
 }
 
 
-.transformation_call <- function(expr) {
+.unwrap_transformation_call <- function(expr) {
   while (
     is.call(expr) &&
       length(expr) == 2L &&
@@ -369,6 +395,12 @@ find_transformation.character <- function(x, ...) {
   ) {
     expr <- expr[[2L]]
   }
+  expr
+}
+
+
+.transformation_call <- function(expr) {
+  expr <- .unwrap_transformation_call(expr)
   if (!is.call(expr)) {
     return("")
   }

@@ -193,10 +193,51 @@ test_that("find_transformation keeps constants for all spellings", {
 })
 
 test_that("find_transformation, known limitations of the constant detection", {
-  # these return the transformation without the constant, as in earlier versions
-  expect_identical(find_transformation("log(y - 1, base = 2)"), "log(x,base=2)")
-  expect_identical(find_transformation("log(y + 1, base = 10)"), "log")
   expect_identical(find_transformation("log(y + x)"), "log")
+})
+
+test_that("shifted logarithms with an explicit base have no known inverse", {
+  terms <- c(
+    "log(y - 1, base = 2)",
+    "log(y + 1, base = 10)",
+    "log(y + 1, 10)",
+    "log(base = 10, x = (y + 1))",
+    "I(log(y + 1, base = 10))"
+  )
+  for (term in terms) {
+    expect_null(find_transformation(term), info = term)
+    expect_null(get_transformation(term), info = term)
+  }
+  model <- lm(log(mpg - 1, base = 2) ~ hp, data = mtcars)
+  expect_null(get_transformation(model))
+  expect_null(get_loglikelihood_adjustment(model))
+  ll <- get_loglikelihood(model, check_response = TRUE)
+  expect_no_warning(get_loglikelihood(model, check_response = TRUE))
+  expect_equal(as.numeric(ll), as.numeric(stats::logLik(model)), tolerance = 1e-8)
+})
+
+test_that("shift constants use supported finite scalar arithmetic", {
+  terms <- c(
+    "log(y + NA_real_)",
+    "log(y + NaN)",
+    "log(y + Inf)",
+    "sqrt(y + (-Inf))",
+    "log(y + 1:2)",
+    "sqrt(y + c(1, 2))",
+    "log(y + 1e308 + 1e308)",
+    "log(y + cos(0))"
+  )
+  for (term in terms) {
+    expect_null(find_transformation(term), info = term)
+    expect_null(get_transformation(term), info = term)
+  }
+  expect_identical(find_transformation("log(y + 1 / 2)"), "log(x+0.5)")
+  expect_identical(find_transformation("log(y + exp(1))"), paste0("log(x+", exp(1), ")"))
+})
+
+test_that("a simple shift does not hide a later unsupported term", {
+  expect_null(find_transformation(c("log(y + 1)", "log(sqrt(y) + 1)")))
+  expect_null(find_transformation(c("sqrt(y + 1)", "sqrt(abs(y) + 1)")))
 })
 
 test_that("find_transformation returns NULL for shifted nested calls", {

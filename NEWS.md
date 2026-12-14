@@ -279,6 +279,9 @@
   The accessors `$`, `[[`, `[` and `@` are not nested calls: `log(d$y + 1)` and
   `log(d[["y"]] + 1)` return `"log(x+1)"`.
 
+* Shifted logarithms with an explicit base return `NULL`. Shift constants must
+  be finite scalars computed from supported numeric expressions.
+
 * `get_transformation()` returns the functions for `log(c - y)`, with the
   inverse `c - exp(x)`. `get_loglikelihood(check_response = TRUE)`,
   `get_loglikelihood_adjustment()` and, through them,
