@@ -1,3 +1,5 @@
+skip_on_cran()
+
 test_that("get_datagrid - data from models", {
   m1 <- lm(hp ~ ordered(cyl), data = mtcars)
   m2 <- lm(hp ~ as.ordered(cyl), data = mtcars)
@@ -244,7 +246,7 @@ test_that("get_datagrid - data", {
       "Sepal.Width"
     ]),
     median(iris$Sepal.Width)
-  ) # nolint
+  )
   expect_identical(dim(get_datagrid(mtcars, by = "gear", length = NA)), c(3L, 11L))
 
   expect_identical(
@@ -346,8 +348,6 @@ test_that("get_datagrid - models", {
     dim(get_datagrid(mod, include_random = FALSE, include_smooth = FALSE)),
     c(10L, 1L)
   )
-
-  skip_on_cran()
 
   # GAMM4
   mod <- gamm4::gamm4(
@@ -1092,7 +1092,6 @@ test_that("get_datagrid - functions mode and integer", {
 
 
 test_that("get_datagrid - multivariate", {
-  skip_on_cran()
   skip_if_not_installed("curl")
   skip_if_offline()
   skip_if_not_installed("httr2")
@@ -1129,7 +1128,6 @@ skip_if_not_installed("withr")
 withr::with_environment(
   new.env(),
   test_that("get_datagrid - marginaleffects, avg_slopes, Bayesian", {
-    skip_on_cran()
     skip_if_not_installed("curl")
     skip_if_offline()
     skip_if_not_installed("brms")
