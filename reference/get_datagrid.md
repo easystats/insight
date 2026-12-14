@@ -45,6 +45,9 @@ get_datagrid(
   ...
 )
 
+# S3 method for class 'Date'
+get_datagrid(x, length = 10, range = "range", digits = 0, ...)
+
 # S3 method for class 'factor'
 get_datagrid(x, ...)
 
