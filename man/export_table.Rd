@@ -90,9 +90,9 @@ not apply if a data frame has one column, no rows or row groups
 (\code{indent_rows}), if the data frames have different column names, or if
 \code{by}, \code{row_groups} or \code{column_groups} is given.
 For \code{format = "html"}, if the data frames have different \code{table_subtitle}
-attributes, each subtitle is added to the label of its row group. A data
-frame with a \code{Component} column keeps its components, prefixed by its
-caption.}
+attributes or only some have a subtitle, each subtitle appears in its
+own row group labels. A data frame with a \code{Component} column keeps its
+components, prefixed by its caption and any per-table subtitle.}
 
 \item{footer}{Table footer, as string. For markdown-formatted tables, table
 footers, due to the limitation in markdown rendering, are actually just a

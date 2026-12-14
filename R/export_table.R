@@ -37,9 +37,9 @@
 #'   (`indent_rows`), if the data frames have different column names, or if
 #'   `by`, `row_groups` or `column_groups` is given.
 #'   For `format = "html"`, if the data frames have different `table_subtitle`
-#'   attributes, each subtitle is added to the label of its row group. A data
-#'   frame with a `Component` column keeps its components, prefixed by its
-#'   caption.
+#'   attributes or only some have a subtitle, each subtitle appears in its
+#'   own row group labels. A data frame with a `Component` column keeps its
+#'   components, prefixed by its caption and any per-table subtitle.
 #' @param footer Table footer, as string. For markdown-formatted tables, table
 #'   footers, due to the limitation in markdown rendering, are actually just a
 #'   new text line under the table. If `x` is a list of data frames, `footer`
@@ -326,16 +326,7 @@ export_table <- function(
         footer <- ""
       }
     }
-    # footers of each table become source notes, unless a footer is given
-    tables <- Filter(is.data.frame, compact_list(x))
-    table_notes <- NULL
-    if (identical(format, "html") && is.null(footer) && length(tables) > 1) {
-      table_notes <- .html_list_notes(tables, NULL, line_break = "<br>")
-    }
-    x <- .bind_html_tables(x, format)
-    if (!is.null(table_notes) && is.data.frame(x)) {
-      attr(x, "table_footer") <- table_notes
-    }
+    x <- .bind_html_tables(x, format, subtitle, footer)
   }
   align <- .html_list_align(align, list_columns, x)
 
@@ -562,19 +553,35 @@ print.insight_table <- function(x, ...) {
   align
 }
 
-.bind_html_tables <- function(x, format = "html") {
+.bind_html_tables <- function(x, format = "html", subtitle = NULL, footer = NULL) {
   if (!is.data.frame(x) && is.list(x)) {
     if (identical(format, "html")) {
+      x <- compact_list(x)
+      subtitles <- .html_table_subtitles(x, subtitle)
+      tables <- Filter(is.data.frame, x)
+      notes <- if (is.null(footer) && length(tables) > 1) {
+        .html_list_notes(tables, NULL, line_break = "<br>")
+      } else {
+        NULL
+      }
       x <- do.call(
         rbind,
-        lapply(x, function(i) {
+        lapply(seq_along(x), function(index) {
+          i <- x[[index]]
           attr_name <- .check_caption_attr_name(i)
           i_caption <- attr(i, attr_name)[1]
+          if (!is.null(subtitles)) {
+            label <- c(i_caption, "")[1]
+            label[is.na(label)] <- ""
+            i_caption <- .html_group_labels(label, subtitles[index])
+          }
           if ("Component" %in% colnames(i)) {
-            # keep the components of the table, prefixed by its caption
+            # keep the components of the table under its caption and subtitle
             if (!is.null(i_caption) && !is.na(i_caption) && nzchar(i_caption)) {
               i$Component <- paste(i_caption, i$Component, sep = " - ")
             }
+          } else if (!is.null(subtitles)) {
+            i$Component <- rep(i_caption, nrow(i))
           } else {
             i$Component <- i_caption
           }
@@ -585,6 +592,12 @@ print.insight_table <- function(x, ...) {
       # the title. The captions are already the row group labels.
       attr(x, "table_caption") <- NULL
       attr(x, "table_title") <- NULL
+      if (!is.null(subtitles)) {
+        attr(x, "table_subtitle") <- NULL
+      }
+      if (!is.null(notes)) {
+        attr(x, "table_footer") <- notes
+      }
       # the captions are the row group labels. An "Effects" column with one
       # value for each caption only repeats the caption, and gt would label
       # the row groups like "fixed - Fixed Effects"
@@ -792,6 +805,59 @@ print.insight_table <- function(x, ...) {
 }
 
 
+# return the subtitles that belong to individual tables. A supplied subtitle
+# or a subtitle shared by all tables belongs to the whole table.
+.html_table_subtitles <- function(x, subtitle, format = "html") {
+  if (!is.null(subtitle) || !identical(format, "html")) {
+    return(NULL)
+  }
+  subtitles <- vapply(
+    x,
+    function(i) {
+      value <- as.character(unlist(attributes(i)$table_subtitle))
+      if (length(value) && !is.na(value[1])) value[1] else ""
+    },
+    character(1)
+  )
+  if (length(unique(subtitles)) > 1) subtitles else NULL
+}
+
+
+.html_group_labels <- function(labels, subtitles) {
+  has_subtitle <- nzchar(subtitles)
+  has_label <- !is.na(labels) & nzchar(labels)
+  append_subtitle <- has_subtitle & has_label
+  labels[append_subtitle] <- paste0(labels[append_subtitle], " (", subtitles[append_subtitle], ")")
+  use_subtitle <- has_subtitle & !has_label
+  labels[use_subtitle] <- subtitles[use_subtitle]
+  labels
+}
+
+
+.table_list_heading <- function(x, caption, title, subtitles, format) {
+  captions <- .table_list_captions(x, caption, title, format)
+  main_caption <- captions$main
+  no_caption <- captions$none
+  group_labels <- captions$labels
+  captions <- captions$captions
+
+  table_subtitles <- !is.null(subtitles)
+  # distinct captions become row groups, a single shared caption the title
+  add_groups <- table_subtitles || (!no_caption && length(unique(captions)) > 1)
+  if (no_caption) {
+    main_caption <- NULL
+    group_labels <- rep("", length(x))
+  } else if (!add_groups && nzchar(captions[1]) && is.null(main_caption)) {
+    main_caption <- captions[1]
+  }
+  if (table_subtitles) {
+    group_labels <- .html_group_labels(group_labels, subtitles)
+  }
+
+  list(main = main_caption, groups = add_groups, labels = group_labels, none = no_caption)
+}
+
+
 .bind_html_table_list <- function(
   x,
   caption = NULL,
@@ -801,77 +867,30 @@ print.insight_table <- function(x, ...) {
   format = "html"
 ) {
   x <- compact_list(x)
-  n <- length(x)
-  line_break <- .note_line_break(format)
+  subtitles <- .html_table_subtitles(x, subtitle, format)
+  heading <- .table_list_heading(x, caption, title, subtitles, format)
+  notes <- .html_list_notes(x, footer, line_break = .note_line_break(format))
 
-  # the main caption, the captions of each table, and the labels of their
-  # row groups
-  captions <- .table_list_captions(x, caption, title, format)
-  main_caption <- captions$main
-  no_caption <- captions$none
-  group_labels <- captions$labels
-  captions <- captions$captions
-
-  # footers of each table, then the footer argument
-  notes <- .html_list_notes(x, footer, line_break = line_break)
-
-  # subtitles of each table. If they differ, they are added to the labels of
-  # the row groups, and the table has no common subtitle
-  subtitles <- vapply(
-    x,
-    function(i) {
-      value <- as.character(unlist(attributes(i)$table_subtitle))
-      if (length(value) && !is.na(value[1])) value[1] else ""
-    },
-    character(1)
-  )
-  table_subtitles <- is.null(subtitle) &&
-    !identical(format, "tt") &&
-    length(unique(subtitles[nzchar(subtitles)])) > 1
-  if (table_subtitles) {
-    has_subtitle <- nzchar(subtitles)
-    if (no_caption) {
-      group_labels <- rep("", n)
-    }
-    group_labels <- ifelse(
-      has_subtitle & nzchar(group_labels),
-      paste0(group_labels, " (", subtitles, ")"),
-      ifelse(has_subtitle, subtitles, group_labels)
-    )
-  }
-
-  # distinct captions become row groups, a single shared caption the title
-  add_groups <- FALSE
-  if (!no_caption || table_subtitles) {
-    if (table_subtitles || length(unique(captions)) > 1) {
-      add_groups <- TRUE
-    } else if (nzchar(captions[1]) && is.null(main_caption)) {
-      main_caption <- captions[1]
-    }
-  }
-  if (no_caption) {
-    main_caption <- NULL
-  }
   # gt shows no subtitle without a title, so an empty title keeps the
   # subtitle visible. The class keeps `.export_table()` from removing the
   # empty caption, `caption[1]` in `.format_html_table()` drops it again.
   # tinytable has no subtitle
   if (
     identical(format, "html") &&
-      is.null(main_caption) &&
-      !no_caption &&
-      !table_subtitles &&
+      is.null(heading$main) &&
+      !heading$none &&
+      is.null(subtitles) &&
       .has_html_subtitle(x, subtitle)
   ) {
-    main_caption <- structure("", class = "insight_empty_title")
+    heading$main <- structure("", class = "insight_empty_title")
   }
 
   out <- do.call(
     rbind,
-    lapply(seq_len(n), function(i) {
+    lapply(seq_along(x), function(i) {
       d <- x[[i]]
-      if (add_groups) {
-        d$Component <- rep(group_labels[i], nrow(d))
+      if (heading$groups) {
+        d$Component <- rep(heading$labels[i], nrow(d))
       }
       d
     })
@@ -881,17 +900,17 @@ print.insight_table <- function(x, ...) {
   attr(out, "table_caption") <- NULL
   attr(out, "table_title") <- NULL
   attr(out, "table_footer") <- NULL
-  if (table_subtitles) {
+  if (!is.null(subtitles)) {
     attr(out, "table_subtitle") <- NULL
   }
 
   # the HTML format finds the group column itself, tinytable needs it as `by`
   group_by <- NULL
-  if (add_groups && identical(format, "tt")) {
+  if (heading$groups && identical(format, "tt")) {
     group_by <- "Component"
   }
 
-  list(x = out, caption = main_caption, footer = notes, group_by = group_by)
+  list(x = out, caption = heading$main, footer = notes, group_by = group_by)
 }
 
 
@@ -1182,12 +1201,16 @@ print.insight_table <- function(x, ...) {
   # re-align the columns again.
 
   if (!is.null(align) && length(align) == 1) {
+    # the cells are padded to the minimum width in `width` before. Trimming
+    # white space for the alignment would remove this padding, so we keep it.
+    keep_width <- is.numeric(col_width) && length(col_width) == 1
     for (i in seq_len(ncol(final))) {
       # if we have indented groups, we skip the first alignment, else all
       # indentions are lost
       if (skip_first_align && i == 1) {
         next
       }
+      cell_width <- if (keep_width) max(nchar(final[, i], type = "width")) else 0L
       align_char <- ""
       if (!align %in% c("left", "right", "center", "firstleft")) {
         align_char <- substr(align, i, i)
@@ -1195,17 +1218,17 @@ print.insight_table <- function(x, ...) {
 
       # left alignment, or at least first line only left?
       if (align == "left" || (align == "firstleft" && i == 1) || align_char == "l") {
-        final[, i] <- format(trim_ws(final[, i]), justify = "left")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "left")
         col_align[i] <- "left"
 
         # right-alignment
       } else if (align == "right" || align_char == "r") {
-        final[, i] <- format(trim_ws(final[, i]), justify = "right")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "right")
         col_align[i] <- "right"
 
         # else, center
       } else {
-        final[, i] <- format(trim_ws(final[, i]), justify = "centre")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "centre")
         col_align[i] <- "centre"
       }
     }
