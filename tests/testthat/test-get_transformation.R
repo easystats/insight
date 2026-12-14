@@ -107,3 +107,25 @@ test_that("get_transformation handles log(y + c) and sqrt(y + c)", {
   expect_equal(c(fun3$transformation(5), fun3$inverse(5)), c(sqrt(7), 25 - 2))
   expect_equal(get_transformation("log(y + 0.5)")$inverse(1), exp(1) - 0.5)
 })
+
+test_that("get_transformation handles negative constants and constants written first", {
+  m1 <- lm(log(mpg - 2) ~ hp, data = mtcars)
+  m2 <- lm(log(2 + mpg) ~ hp, data = mtcars)
+  m3 <- lm(sqrt(mpg - 3) ~ hp, data = mtcars)
+  m4 <- lm(sqrt(3 + mpg) ~ hp, data = mtcars)
+  expect_identical(find_transformation(m1), "log(x+-2)")
+  expect_identical(find_transformation(m2), "log(x+2)")
+  expect_identical(find_transformation(m3), "sqrt(x+-3)")
+  expect_identical(find_transformation(m4), "sqrt(x+3)")
+  predicted <- predict(m1)[1:3]
+  expect_equal(get_transformation(m1)$inverse(predicted), exp(predicted) + 2)
+  predicted <- predict(m2)[1:3]
+  expect_equal(get_transformation(m2)$inverse(predicted), exp(predicted) - 2)
+  predicted <- predict(m3)[1:3]
+  expect_equal(get_transformation(m3)$inverse(predicted), predicted^2 + 3)
+  expect_equal(get_transformation(m4)$transformation(6), sqrt(9))
+  # not a shifted response, so no transformation is returned
+  m5 <- lm(log(40 - mpg) ~ hp, data = mtcars)
+  expect_null(find_transformation(m5))
+  expect_identical(find_transformation(lm(log(mpg) ~ hp, data = mtcars)), "log")
+})

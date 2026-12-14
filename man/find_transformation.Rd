@@ -22,7 +22,9 @@ variable, but all model terms.}
 A string, with the name of the function of the applied transformation.
 Returns \code{"identity"} for no transformation, and e.g. \code{"log(y+3)"} when
 a specific values was added to the response variables before
-log-transforming. For unknown transformations, returns \code{NULL}.
+log-transforming. A subtracted value is returned as negative number,
+e.g. \code{"log(x+-2)"} for \code{log(y - 2)}. For unknown transformations, returns
+\code{NULL}, including shifts like \code{log(2 - y)}.
 With \code{include_all = TRUE}, unknown transformations are represented by
 \code{NA_character_} in the named vectors of model terms.
 }

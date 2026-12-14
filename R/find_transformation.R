@@ -19,7 +19,9 @@
 #' @return A string, with the name of the function of the applied transformation.
 #'   Returns `"identity"` for no transformation, and e.g. `"log(y+3)"` when
 #'   a specific values was added to the response variables before
-#'   log-transforming. For unknown transformations, returns `NULL`.
+#'   log-transforming. A subtracted value is returned as negative number,
+#'   e.g. `"log(x+-2)"` for `log(y - 2)`. For unknown transformations, returns
+#'   `NULL`, including shifts like `log(2 - y)`.
 #'   With `include_all = TRUE`, unknown transformations are represented by
 #'   `NA_character_` in the named vectors of model terms.
 #'
@@ -131,17 +133,12 @@ find_transformation.character <- function(x, ...) {
     } else {
       plus_minus <- NULL
       base_value <- NULL
-      # make sure we definitly have a "+" in the log-transformation
-      if (grepl("+", x, fixed = TRUE)) {
-        # 1. try: log(x + number)
-        plus_minus <- .safe(
-          eval(parse(text = gsub("log\\(([^,\\+)]*)(.*)\\)", "\\2", x)))
-        )
-        # 2. try: log(number + x)
-        if (is.null(plus_minus)) {
-          plus_minus <- .safe(
-            eval(parse(text = gsub("log\\(([^,\\+)]*)(.*)\\)", "\\1", x)))
-          )
+      # log(x + number), log(number + x), log(x - number)
+      if (any(grepl("[+-]", x))) {
+        plus_minus <- .arithmetic_constant(x, "log")
+        # log(number - x) cannot be back-transformed
+        if (identical(plus_minus, NA_real_)) {
+          return(NULL)
         }
       } else if (grepl(",", x, fixed = TRUE)) {
         # check if we have log() with base-definition (e.g. `log(x, base = 5)`)
@@ -184,8 +181,11 @@ find_transformation.character <- function(x, ...) {
     transform_fun <- "exp"
   } else if (any(grepl("sqrt\\((.*)\\)", x))) {
     # sqrt-transformation
-    plus_minus <- eval(parse(text = gsub("sqrt\\(([^,\\+)]*)(.*)\\)", "\\2", x)))
-    if (is.null(plus_minus) || is.function(plus_minus)) {
+    plus_minus <- .arithmetic_constant(x, "sqrt")
+    if (identical(plus_minus, NA_real_)) {
+      return(NULL)
+    }
+    if (is.null(plus_minus)) {
       transform_fun <- "sqrt"
     } else {
       transform_fun <- paste0("sqrt(x+", plus_minus, ")")
@@ -212,6 +212,49 @@ find_transformation.character <- function(x, ...) {
 
 
 # helper -----------------------------
+
+# Constant `c` in `fun(y + c)`, `fun(c + y)` and `fun(y - c)` (returned as
+# `-c`). Returns NULL if the argument has no numeric constant, and NA for
+# `fun(c - y)`, which is not a shifted response.
+.arithmetic_constant <- function(term, fun) {
+  for (i in term) {
+    value <- .constant_of_call(.safe(str2lang(i), on_error = NULL), fun)
+    if (!is.null(value)) {
+      return(value)
+    }
+  }
+  NULL
+}
+
+
+.is_constant <- function(e) {
+  length(all.vars(e)) == 0L && is.numeric(.safe(eval(e, baseenv())))
+}
+
+
+.constant_of_call <- function(expr, fun) {
+  if (!is.call(expr) || !identical(as.character(expr[[1L]]), fun) || length(expr) != 2L) {
+    return(NULL)
+  }
+  arg <- expr[[2L]]
+  if (!is.call(arg) || length(arg) != 3L || !as.character(arg[[1L]]) %in% c("+", "-")) {
+    return(NULL)
+  }
+  minus <- identical(as.character(arg[[1L]]), "-")
+  first <- .is_constant(arg[[2L]])
+  second <- .is_constant(arg[[3L]])
+  if (first == second) {
+    return(NULL)
+  }
+  value <- eval(arg[[if (first) 2L else 3L]], baseenv())
+  if (first && minus) {
+    NA_real_
+  } else if (minus) {
+    -value
+  } else {
+    value
+  }
+}
 
 .find_transformation_terms <- function(x, verbose = TRUE) {
   model_terms <- find_terms(x, verbose = verbose)

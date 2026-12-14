@@ -263,6 +263,11 @@
   already detected. Previously it returned `NULL` and alerted that the
   functions could not be determined.
 
+* `find_transformation()` returned `"log"` for `log(y - 2)` and `sqrt(y - 3)`,
+  so that predictions were back-transformed without the constant. It now
+  returns `"log(x+-2)"` and `"sqrt(x+-3)"`, detects constants written first
+  (`log(2 + y)`), and returns `NULL` for `log(2 - y)`.
+
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
   multinomial response that has more than two levels. Models with different
   families per response now raise an informative error.
