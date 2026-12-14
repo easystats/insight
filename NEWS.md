@@ -244,7 +244,8 @@
 ## Bug fixes
 
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
-  multinomial response that has more than two levels.
+  multinomial response that has more than two levels. Models with different
+  families per response now raise an informative error.
 
 * `format_table()` renames all standardized columns of a table. Before, a
   table with more than one such column (e.g. `Std_Median`, `Std_Mean` and

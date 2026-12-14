@@ -1486,9 +1486,17 @@ model_info.gbm <- function(x, ...) {
 
 #' @export
 model_info.MCMCglmm <- function(x, ...) {
+  # `original.family` stores the family as specified by the user, one entry
+  # per response. `family` rewrites "categorical" to "multinomialJ".
+  fitfam <- unique(x$Residual$original.family)
+  if (length(fitfam) > 1) {
+    format_error(
+      "Models with different families per response are not supported by `model_info()`."
+    )
+  }
   .retrieve_model_info(
     x = x,
-    fitfam = unique(x$Residual$family)[1],
+    fitfam = fitfam,
     logit.link = FALSE,
     link.fun = "",
     ...

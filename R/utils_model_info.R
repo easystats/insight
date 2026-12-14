@@ -180,8 +180,7 @@
         "multinomial",
         "multinomial2",
         "dirichlet"
-      ) |
-    (inherits(x, "MCMCglmm") && grepl("^multinomial[0-9]+$", fitfam))
+      )
 
   # categorical family --------
 

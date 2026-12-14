@@ -221,5 +221,23 @@ test_that("model_info, categorical response with several traits", {
   )
   out <- model_info(m)
   expect_true(out$is_multinomial)
+  expect_true(out$is_categorical)
   expect_false(out$is_binomial)
+  expect_identical(out$family, "categorical")
+})
+
+test_that("model_info, different families per response", {
+  set.seed(123)
+  d <- data.frame(z = rnorm(200), cnt = rpois(200, 3), x = rnorm(200))
+  m <- MCMCglmm::MCMCglmm(
+    cbind(z, cnt) ~ trait - 1 + trait:x,
+    rcov = ~ idh(trait):units,
+    family = c("gaussian", "poisson"),
+    data = d,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300,
+    thin = 1
+  )
+  expect_error(model_info(m), regex = "different families")
 })
