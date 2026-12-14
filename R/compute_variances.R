@@ -86,18 +86,26 @@
   # variance-covariance matrix etc.
   mixed_effects_info <- get_mixed_info(model, verbose = verbose, ...)
 
-  # we also need necessary model information, like fixed and random effects,
-  # variance-covariance matrix etc. for the null model
-  if (faminfo$is_linear && !faminfo$is_tweedie && !identical(faminfo$family, "lognormal")) {
-    # we don't need these for linear models. The log-normal family has a
-    # standard deviation on the data scale, so it needs the null model's mean
-    me_info_null <- NULL
-  } else {
-    if (is.null(model_null)) {
-      model_null <- .safe(null_model(model, verbose = FALSE))
+  # the null model, its mixed-model information and its random effect
+  # variances are only needed for the distribution-specific variance of some
+  # families (count, Tweedie, beta, beta-binomial, log-normal, and the
+  # observation-level approximation of binomial models). They are fitted
+  # lazily, on first use. The Gaussian family has a standard deviation on the
+  # data scale, only the log-normal family needs the null model's mean
+  needs_null_model <- !(faminfo$is_linear && !faminfo$is_tweedie && !identical(faminfo$family, "lognormal"))
+  null_supplied <- model_null
+  delayedAssign(
+    "model_null",
+    if (!needs_null_model || !is.null(null_supplied)) {
+      null_supplied
+    } else {
+      .safe(null_model(model, verbose = FALSE))
     }
-    me_info_null <- get_mixed_info(model_null, verbose = verbose, ...)
-  }
+  )
+  delayedAssign(
+    "me_info_null",
+    if (needs_null_model) get_mixed_info(model_null, verbose = verbose, ...)
+  )
 
   # Test for non-zero random effects ((near) singularity)
   no_random_variance <- FALSE
@@ -122,7 +130,6 @@
   # initialize return values, if not all components are requested
   var.fixed <- NULL
   var.random <- NULL
-  var.random_null <- NULL
   var.residual <- NULL
   var.distribution <- NULL
   var.dispersion <- NULL
@@ -160,17 +167,20 @@
     var.random <- .compute_variance_random(model, not_obs_terms, mixed_effects_info)
   }
 
-  # Variance of random effects for NULL model
-  if (!singular_fit && !is.null(me_info_null)) {
-    # Separate observation variance from variance of random effects
-    nr <- vapply(me_info_null$re, nrow, numeric(1))
-    not_obs_terms_null <- names(nr[nr != n_obs(model_null)])
-    var.random_null <- .compute_variance_random(
-      model = model_null,
-      not_obs_terms_null,
-      mixed_effects_info = me_info_null
-    )
-  }
+  # Variance of random effects for NULL model (lazy, see above)
+  delayedAssign(
+    "var.random_null",
+    if (!singular_fit && !is.null(me_info_null)) {
+      # Separate observation variance from variance of random effects
+      nr_null <- vapply(me_info_null$re, nrow, numeric(1))
+      not_obs_terms_null <- names(nr_null[nr_null != n_obs(model_null)])
+      .compute_variance_random(
+        model = model_null,
+        not_obs_terms_null,
+        mixed_effects_info = me_info_null
+      )
+    }
+  )
 
   # Residual variance, which is defined as the variance due to
   # additive dispersion and the distribution-specific variance (Johnson et al. 2014)
@@ -505,10 +515,11 @@
     # for observation level approximation, when we don't want the "fixed"
     # residual variance, pi^2/3, but the variance based on the distribution
     # of the response. Ordinal models have no meaningful pmean (glmmTMB fixes
-    # the null model's intercept to zero, the thresholds absorb it)
-    if (faminfo$is_ordinal) {
-      pmean <- NULL
-    } else {
+    # the null model's intercept to zero, the thresholds absorb it). pmean is
+    # also used for the beta-binomial overdispersion. It needs the null model,
+    # which is fitted only if one of the two is requested
+    pmean <- NULL
+    if (!faminfo$is_ordinal && (identical(approx_method, "observation_level") || isTRUE(faminfo$is_betabinomial))) {
       pmean <- .obs_level_variance(model_null, revar_null, model = model, verbose = verbose)
     }
 
