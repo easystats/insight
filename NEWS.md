@@ -271,6 +271,11 @@
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
+* `get_predicted()` for `lm` and `glm` models fit with `na.action = na.exclude`
+  returns one value per row of the original data, as `predict()` does. The
+  rows excluded because of missing values are `NA`, also in the confidence
+  intervals. Before, these rows were dropped.
+
 * `get_predicted()` with `ci` and a `data` argument that contains missing values
   keeps those rows and returns `NA` for their predictions, standard errors, and
   intervals. This includes mixed models fitted with *lme4*.
