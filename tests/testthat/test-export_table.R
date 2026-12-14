@@ -1684,12 +1684,22 @@ test_that("export_table, html edge cases for lists of tables", {
   )
   expect_s3_class(out, "gt_tbl")
 
-  # the subtitle of the first table shows without a main caption
   d_sub <- d_one
   attr(d_sub, "table_subtitle") <- "Sub One"
   out <- export_table(list(d_sub, d_two), format = "html")
+  expect_identical(gt_parts(out)$groups, c("Caption One (Sub One)", "Caption Two"))
+  expect_null(out[["_heading"]]$subtitle)
+  out <- export_table(list(d_two, d_sub), format = "html")
+  expect_identical(gt_parts(out)$groups, c("Caption Two", "Caption One (Sub One)"))
+  expect_null(out[["_heading"]]$subtitle)
+
+  # a subtitle shared by all tables shows without a main caption
+  d_two_sub <- d_two
+  attr(d_two_sub, "table_subtitle") <- "Sub One"
+  out <- export_table(list(d_sub, d_two_sub), format = "html")
   expect_identical(gt_parts(out)$title, "")
   expect_identical(out[["_heading"]]$subtitle, "Sub One")
+  expect_identical(gt_parts(out)$groups, c("Caption One", "Caption Two"))
 
   # a NULL element in a footer list is skipped, not shown as "NA"
   d_null <- data.frame(x = 1:2)
@@ -1928,4 +1938,40 @@ test_that("export_table, width is used together with align", {
   expect_identical(nchar(out2[1]), 30L)
   out3 <- capture.output(print(export_table(d, align = "lcr")))
   expect_lt(nchar(out3[1]), 30L)
+})
+
+test_that("export_table, gt, list of tables with own subtitles and footers, #631", {
+  skip_if_not_installed("gt")
+  a <- data.frame(Parameter = c("a", "b"), Estimate = 1:2, stringsAsFactors = FALSE)
+  b <- data.frame(Parameter = c("a", "c"), Estimate = 3:4, stringsAsFactors = FALSE)
+  attr(a, "table_caption") <- "Model A"
+  attr(b, "table_caption") <- "Model B"
+  attr(a, "table_subtitle") <- "Sub A"
+  attr(b, "table_subtitle") <- "Sub B"
+  out <- gt::as_raw_html(export_table(list(a, b), format = "html"))
+  expect_match(out, "Model A (Sub A)", fixed = TRUE)
+  expect_match(out, "Model B (Sub B)", fixed = TRUE)
+
+  # component labels include subtitles and footers become source notes
+  a$Component <- c("cond", "zi")
+  b$Component <- c("cond", "zi")
+  attr(a, "table_footer") <- "Footer A"
+  attr(b, "table_footer") <- "Footer B"
+  out <- export_table(list(a, b), format = "html")
+  expect_identical(
+    gt_parts(out)$groups,
+    c("Model A (Sub A) - cond", "Model A (Sub A) - zi", "Model B (Sub B) - cond", "Model B (Sub B) - zi")
+  )
+  expect_null(out[["_heading"]]$subtitle)
+  expect_identical(gt_parts(out)$notes, c("Footer A", "Footer B"))
+  html <- gt::as_raw_html(out)
+  expect_match(html, "Model A (Sub A) - cond", fixed = TRUE)
+  expect_match(html, "Model B (Sub B) - zi", fixed = TRUE)
+
+  out <- export_table(list(a, b), format = "html", title = "Models", subtitle = "Overview")
+  expect_identical(out[["_heading"]]$subtitle, "Overview")
+  expect_identical(
+    gt_parts(out)$groups,
+    c("Model A - cond", "Model A - zi", "Model B - cond", "Model B - zi")
+  )
 })

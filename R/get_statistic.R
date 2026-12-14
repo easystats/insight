@@ -1285,6 +1285,25 @@ get_statistic.deltaMethod <- function(x, ...) {
 
 
 #' @export
+get_statistic.gmnl <- function(x, ...) {
+  # `coef(summary(x))` returns only the estimates, the coefficient table is
+  # stored in the `CoefTable` element
+  cs <- summary(x)$CoefTable
+
+  out <- data.frame(
+    Parameter = rownames(cs),
+    Statistic = as.vector(cs[, 3]),
+    stringsAsFactors = FALSE,
+    row.names = NULL
+  )
+
+  out <- text_remove_backticks(out)
+  attr(out, "statistic") <- find_statistic(x)
+  out
+}
+
+
+#' @export
 get_statistic.mlogit <- function(x, ...) {
   if (requireNamespace("mlogit", quietly = TRUE)) {
     cs <- stats::coef(summary(x))

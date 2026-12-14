@@ -1486,9 +1486,17 @@ model_info.gbm <- function(x, ...) {
 
 #' @export
 model_info.MCMCglmm <- function(x, ...) {
+  # `original.family` stores the family as specified by the user, one entry
+  # per response. `family` rewrites "categorical" to "multinomialJ".
+  fitfam <- unique(x$Residual$original.family)
+  if (length(fitfam) > 1) {
+    format_error(
+      "Models with different families per response are not supported by `model_info()`."
+    )
+  }
   .retrieve_model_info(
     x = x,
-    fitfam = x$Residual$family,
+    fitfam = fitfam,
     logit.link = FALSE,
     link.fun = "",
     ...
@@ -1676,6 +1684,20 @@ model_info.earth <- function(x, verbose = TRUE, ...) {
     return(model_info(glm_model, verbose = verbose, ...))
   }
   .retrieve_model_info(x, fitfam = "gaussian", verbose = verbose, ...)
+}
+
+# Sarlm (spatialreg) -------------------------------
+
+#' @export
+model_info.Sarlm <- function(x, verbose = TRUE, ...) {
+  .retrieve_model_info(
+    x = x,
+    fitfam = "gaussian",
+    logit.link = FALSE,
+    link.fun = "identity",
+    verbose = verbose,
+    ...
+  )
 }
 
 # not yet supported -------------------------------

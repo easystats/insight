@@ -90,6 +90,12 @@
 
 ## Changes
 
+* `model_info()` and `get_statistic()` work for `bifeAPEs` objects from
+  `bife::get_APEs()`. Before, `model_info()` returned `NULL`, so
+  `sjPlot::plot_model()` and `sjPlot::tab_model()` failed for them. Average
+  partial effects are on the response scale and are reported as linear
+  coefficients (strengejacke/sjPlot#771).
+
 * `get_variance()` (and hence `performance::r2_nakagawa()` and
   `performance::icc()`) computes the distribution-specific variance for
   further **glmmTMB** families (#889). Zero-inflated and hurdle models
@@ -175,6 +181,9 @@
   excludes them. `re_form` and `re_form_iid` can be passed to `...`
   (easystats/modelbased#591).
 
+* `export_table()` formats long text and Markdown tables in linear time in
+  the number of rows.
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -228,6 +237,12 @@
 * The vignette on formatting, printing and exporting tables has a section on
   APA-style tables made with `export_table(format = "tt")` (#1184).
 
+* `export_table(format = "html")` adds subtitles to their own row group labels
+  when some data frames have different or missing subtitles. Row group labels
+  include the table's `Component` values. Tables with a `Component`,
+  `Effects`, `Group` or `Response` column contribute all footers to the source
+  notes (#631).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 
@@ -243,12 +258,24 @@
 
 ## Bug fixes
 
-* `get_data()` for *MCMCglmm* models recovers the data from the environment
-  when the formulas contain the reserved variable `trait`, e.g. in
-  `random = ~ idh(trait):group`. Before, `trait` was treated as a predictor
-  that is missing from the data, so the function returned `NULL` and
-  `ggeffects::ggpredict()` stopped with "response variable could not be found"
+* `get_data()` recovers data from the environment for *MCMCglmm* models with
+  formulas that use the reserved names `trait` or `units`
   (strengejacke/ggeffects#650).
+
+* `model_info()` no longer fails for *MCMCglmm* models with a categorical or
+  multinomial response that has more than two levels. Models with different
+  families per response now raise an informative error.
+
+* `get_statistic()` works for models from package *gmnl*. Before, it returned
+  an error, because `coef(summary(x))` returns only the estimates for these
+  models. `parameters::model_parameters()`, `sjPlot::plot_model()` and
+  `sjPlot::tab_model()` now work for them, including models with interaction
+  terms (strengejacke/sjPlot#450). For models with alternative-specific
+  constants, `model_parameters()` needs a version of *parameters* that keeps the
+  parameter names of *insight* (`2:(intercept)`).
+
+* `model_info()`, `link_function()` and `link_inverse()` work for models of
+  class `Sarlm` (package *spatialreg*).
 
 * `format_table()` renames all standardized columns of a table. Before, a
   table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
@@ -300,7 +327,23 @@
   keeps those rows and returns `NA` for their predictions, standard errors, and
   intervals. This includes mixed models fitted with *lme4*.
 
+* `get_datagrid()` with `range = "iqr"` no longer errors for numeric
+  variables that contain missing values.
+
+* `get_datagrid()` with `preserve_range = TRUE` drops unobserved factor
+  combinations and restricts numeric values to their observed ranges within
+  each combination, including when the model data have non-default row names.
+
+* `get_priors()` for multivariate *brms* models returns one prior per parameter.
+  Before, the response was ignored when matching priors to parameters, so each
+  parameter was listed with the priors of all responses and with the prior of
+  the residual correlation. Smooth term parameters no longer receive
+  unrelated priors (bayestestR#409).
+
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `is_empty_object()` identifies data frames containing only missing values as
+  empty. `export_table()` returns `NULL` for these data frames.
 
 * `get_predicted()` with `predict = "prediction"` for binomial models with
   `cbind(successes, failures)` responses, or with proportions and prior
