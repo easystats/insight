@@ -7,7 +7,7 @@ test_that("get_priors, brms", {
 
   set.seed(123)
 
-  model <- suppressMessages(brms::brm(mpg ~ wt, data = mtcars, seed = 1, refresh = 0))
+  model <- suppressMessages(skip_if_fit_failed(brms::brm(mpg ~ wt, data = mtcars, seed = 1, refresh = 0)))
   priors <- insight::get_priors(model)
 
   expect_equal(priors$Location, c(19.2, NA, 0), tolerance = 1e-3)
@@ -71,14 +71,14 @@ test_that("get_priors, brms multivariate model", {
   # one row per parameter
   expect_identical(priors$Parameter, insight::find_parameters(m, flatten = TRUE))
   # priors differ between responses
-  expect_equal(
+  expect_identical(
     priors$Location[priors$Parameter == "b_cyl_Intercept"],
     6
   )
-  expect_equal(
+  expect_identical(
     priors$Location[priors$Parameter == "b_carb_Intercept"],
     2
   )
-  expect_equal(priors$Scale[priors$Parameter == "sigma_cyl"], 3)
+  expect_identical(priors$Scale[priors$Parameter == "sigma_cyl"], 3)
   expect_false("lkj" %in% priors$Distribution)
 })

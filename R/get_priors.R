@@ -379,7 +379,10 @@ get_priors.brmsfit <- function(x, verbose = TRUE, ...) {
 
   # multivariate models: parameter names contain the response, e.g.
   # `b_<resp>_Intercept` and `sigma_<resp>`
-  resp <- pr$resp %||% rep("", nrow(pr))
+  resp <- pr$resp
+  if (is.null(resp)) {
+    resp <- rep("", nrow(pr))
+  }
   resp_ <- ifelse(nzchar(resp), paste0(resp, "_"), "")
 
   # class == Intercept -------------------------

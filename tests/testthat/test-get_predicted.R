@@ -136,7 +136,7 @@ test_that("get_predicted - glm", {
   rez <- as.data.frame(get_predicted(x, predict = "prediction", ci = 0.95))
   rezbayes <- summary(get_predicted(xbayes, predict = "prediction", ci = 0.95))
   expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
-  # expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.3)
+  expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.3)
 })
 
 test_that("get_predicted - glm", {
@@ -273,10 +273,10 @@ test_that("get_predicted - lmerMod", {
   )
 
   # Compare to emmeans (not sure what it does)
-  # refgrid <- emmeans::ref_grid(x, at = as.list(get_data(x)), data = get_data(x))
-  # rez_emmeans <- as.data.frame(predict(refgrid, level = 0.95, interval = "prediction"))
+  refgrid <- emmeans::ref_grid(x, at = as.list(get_data(x)), data = get_data(x))
+  rez_emmeans <- as.data.frame(predict(refgrid, level = 0.95, interval = "prediction"))
   # This is completely off
-  # expect_equal(mean(as.data.frame(rez)$CI_low - rez_emmeans$lower.PL), 0, tolerance = 0.5)
+  expect_equal(mean(as.data.frame(rez)$CI_low - rez_emmeans$lower.PL), 0, tolerance = 0.5)
 
   # Compare with glmmTMB
   ref <- get_predicted(
@@ -285,8 +285,8 @@ test_that("get_predicted - lmerMod", {
     ci = 0.95
   )
   expect_equal(mean(abs(rezrela - ref)), 0, tolerance = 0.1) # A bit high
-  # expect_equal(mean(abs(as.data.frame(rezrela)$SE - as.data.frame(ref)$SE)), 0, tolerance = 1e-5)
-  # expect_equal(mean(abs(as.data.frame(rezrela)$CI_low - as.data.frame(ref)$CI_low)), 0, tolerance = 1e-5)
+  expect_equal(mean(abs(as.data.frame(rezrela)$SE - as.data.frame(ref)$SE)), 0, tolerance = 1e-5)
+  expect_equal(mean(abs(as.data.frame(rezrela)$CI_low - as.data.frame(ref)$CI_low)), 0, tolerance = 1e-5)
 
   # Compare with rstanarm
   xref <- suppressWarnings(
@@ -301,7 +301,7 @@ test_that("get_predicted - lmerMod", {
   rez_stan <- get_predicted(xref, predict = "expectation", ci = 0.95)
   expect_equal(mean(abs(rezrela - rez_stan)), 0, tolerance = 0.1)
   # Different indeed
-  # expect_equal(mean(as.data.frame(rezrela)$CI_low - as.data.frame(rez_stan)$CI_low), 0, tolerance = 0.5)
+  expect_equal(mean(as.data.frame(rezrela)$CI_low - as.data.frame(rez_stan)$CI_low), 0, tolerance = 0.5)
 })
 
 
@@ -409,12 +409,11 @@ test_that("get_predicted - glmmTMB", {
   expect_length(rez, 3)
 
   # vs. Bayesian
-  # x <- glmmTMB::glmmTMB(mpg ~ am + (1 | cyl), data = mtcars)
-  # rez <- summary(get_predicted(x))
-  # xref <- rstanarm::stan_lmer(mpg ~ am + (1 | cyl), data = mtcars, refresh = 0, iter = 1000, seed = 333)
-  # rezbayes <- summary(get_predicted(xref))
-  # expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
-  # expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.2)
+  x <- glmmTMB::glmmTMB(mpg ~ am + (1 | cyl), data = mtcars)
+  rez <- summary(get_predicted(x))
+  xref <- rstanarm::stan_glmer(mpg ~ am + (1 | cyl), data = mtcars, refresh = 0, iter = 1000, seed = 333)
+  rezbayes <- summary(get_predicted(xref))
+  expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
 })
 
 
@@ -672,7 +671,7 @@ test_that("lm: get_predicted vs barebones `predict()`", {
 
 test_that("using both `predict` and `type` raises an informative warning", {
   mod <- glm(am ~ hp + factor(cyl), family = binomial, data = mtcars)
-  expect_message(get_predicted(mod, predict = "response", type = "response"))
+  expect_message(get_predicted(mod, predict = "response", type = "response"), regexp = "were given")
 })
 
 
@@ -737,7 +736,7 @@ test_that("bugfix: used to return all zeros", {
     predict = "original",
     ci = 0.95,
     verbose = FALSE
-  )))
+  )), regexp = "response")
 })
 
 # Original Error: "variables were specified with different types from the fit"
@@ -783,7 +782,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
   skip_on_os(os = "windows")
   void <- capture.output(
     suppressMessages({
-      mod <- brms::brm(
+      mod <- skip_if_fit_failed(brms::brm(
         am ~ hp + mpg,
         family = brms::bernoulli,
         data = mtcars,
@@ -791,7 +790,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
         iter = 1000,
         seed = 1024,
         silent = 2
-      )
+      ))
     })
   )
   x <- get_predicted(mod, predict = "link", ci = 0.95)
@@ -805,7 +804,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
   data$cyl <- as.character(data$cyl)
   void <- capture.output(
     suppressMessages(suppressWarnings({
-      model <- brms::brm(
+      model <- skip_if_fit_failed(brms::brm(
         cyl ~ mpg * vs + (1 | carb),
         data = data,
         iter = 1000,
@@ -813,7 +812,7 @@ test_that("brms: `type` in ellipsis used to produce the wrong intervals", {
         algorithm = "meanfield",
         refresh = 0,
         family = brms::categorical(link = "logit", refcat = "4")
-      )
+      ))
     }))
   )
   x <- as.data.frame(get_predicted(model, ci = 0.95))
@@ -962,4 +961,101 @@ test_that("get_predicted works with chisq.test", {
       )
     )
   )
+})
+
+test_that("get_predicted() keeps excluded rows for na.exclude", {
+  set.seed(1)
+  d <- data.frame(x = rnorm(20))
+  d$y <- d$x + rnorm(20)
+  d$y[3] <- NA
+  d$x[7] <- NA
+  d$b <- as.integer(d$y > 0)
+  m_lm <- lm(y ~ x, data = d, na.action = na.exclude)
+  m_glm <- glm(b ~ x, data = d, family = binomial(), na.action = na.exclude)
+  for (m in list(m_lm, m_glm)) {
+    p <- predict(m, type = "response")
+    out <- get_predicted(m, ci = 0.95)
+    expect_length(out, 20L)
+    expect_identical(is.na(as.vector(out)), is.na(unname(p)))
+    expect_equal(as.vector(out), unname(p), ignore_attr = TRUE)
+    df <- as.data.frame(out)
+    expect_identical(nrow(df), 20L)
+    expect_named(df, c("Predicted", "SE", "CI_low", "CI_high"))
+    expect_true(all(is.na(df[c(3, 7), ])))
+    expect_false(anyNA(df[-c(3, 7), ]))
+  }
+  # unchanged for na.omit and for new data
+  m_omit <- lm(y ~ x, data = d)
+  expect_length(get_predicted(m_omit), 18L)
+  expect_length(get_predicted(m_lm, data = data.frame(x = c(0, 1))), 2L)
+})
+
+test_that("get_predicted() with ci and missing values in data", {
+  d <- mtcars
+  d$cyl <- factor(d$cyl)
+  m <- lm(mpg ~ wt + cyl, data = d)
+  nd <- data.frame(
+    wt = c(NA, 2, 3),
+    cyl = factor(c(4, 6, 8), levels = c(4, 6, 8)),
+    row.names = c("row-c", "row-a", "row-b")
+  )
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  ref <- stats::predict(m, nd, interval = "confidence", level = 0.9)
+  expect_equal(out$Predicted, unname(ref[, "fit"]), tolerance = 1e-8)
+  expect_equal(out$CI_low, unname(ref[, "lwr"]), tolerance = 1e-8)
+  expect_equal(out$CI_high, unname(ref[, "upr"]), tolerance = 1e-8)
+  nd$wt <- c(2, NA, 3)
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.9))
+  expect_identical(is.na(out$SE), c(FALSE, TRUE, FALSE))
+  expect_identical(as.data.frame(get_predicted(m, newdata = nd, ci = 0.9)), out)
+
+  g <- glm(am ~ wt + cyl, family = binomial(), data = d)
+  out <- as.data.frame(get_predicted(g, newdata = nd, ci = 0.9))
+  expect_equal(
+    out$Predicted,
+    unname(stats::predict(g, newdata = nd, type = "response")),
+    tolerance = 1e-8
+  )
+  expect_true(all(is.na(out[2L, ])))
+  expect_true(all(is.finite(as.matrix(out[-2L, ]))))
+})
+
+test_that("get_predicted() keeps new-data rows for lmer confidence intervals", {
+  skip_if_not_installed("lme4")
+  model <- lme4::lmer(Reaction ~ Days + (1 | Subject), data = lme4::sleepstudy)
+  nd <- data.frame(
+    Days = c(NA, 8, NA, 0),
+    Subject = c("308", "309", "310", "330"),
+    row.names = c("row-d", "row-b", "row-a", "row-c"),
+    stringsAsFactors = FALSE
+  )
+  complete <- c(2L, 4L)
+  reference <- as.data.frame(get_predicted(model, data = nd[complete, ], ci = 0.9, include_random = FALSE))
+  out <- as.data.frame(get_predicted(model, data = nd, ci = 0.9, include_random = FALSE))
+
+  expect_identical(nrow(out), nrow(nd))
+  expect_true(all(is.na(out[-complete, ])))
+  expect_equal(
+    out$Predicted,
+    unname(stats::predict(model, newdata = nd, re.form = NA)),
+    tolerance = 1e-8
+  )
+  expect_equal(out[complete, ], reference, ignore_attr = TRUE)
+  expect_identical(
+    as.data.frame(get_predicted(model, newdata = nd, ci = 0.9, include_random = FALSE)),
+    out
+  )
+})
+
+test_that("get_predicted() keeps uncertainty missing when a predictor is all NA", {
+  nd <- data.frame(wt = c(NA_real_, NA_real_))
+  models <- list(
+    lm(mpg ~ wt, data = mtcars),
+    glm(am ~ wt, family = binomial(), data = mtcars)
+  )
+  for (model in models) {
+    out <- as.data.frame(get_predicted(model, data = nd, ci = 0.9))
+    expect_identical(nrow(out), nrow(nd))
+    expect_true(all(is.na(out)))
+  }
 })
