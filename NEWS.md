@@ -2,6 +2,15 @@
 
 ## New supported models
 
+* Support for models from package *apollo* (`apollo_estimate()`, class
+  `apollo`). `model_info()`, `find_parameters()`, `get_parameters()`,
+  `get_varcov()`, `get_statistic()`, `find_statistic()` and `n_obs()` work for
+  these models. Fixed parameters are dropped, because they have no standard
+  error. `get_varcov()` returns the classical covariance matrix by default and
+  the robust (sandwich) matrix with `vcov = "robust"`. `get_data()` returns
+  `NULL`, because apollo does not store the data in the model object
+  (strengejacke/sjPlot#539).
+
 * Support for models from package *INLA* (class `inla`, fitted with
   `INLA::inla()`). `model_info()`, `find_formula()`, `find_variables()`,
   `find_response()`, `find_predictors()`, `find_parameters()`, `get_data()`,

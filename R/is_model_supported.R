@@ -45,7 +45,7 @@ supported_models <- function() {
   c(
     # a ----------------------------
     "asym", "aareg", "afex_aov", "aov", "aovlist", "AKP", "Anova.mlm",
-    "anova.rms", "Arima", "averaging",
+    "anova.rms", "apollo", "Arima", "averaging",
 
     # b ----------------------------
     "bamlss", "bamlss.frame", "bayesx", "bayesQR", "BBmm", "BBreg", "bcplm",
