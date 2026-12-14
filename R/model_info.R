@@ -1678,6 +1678,20 @@ model_info.earth <- function(x, verbose = TRUE, ...) {
   .retrieve_model_info(x, fitfam = "gaussian", verbose = verbose, ...)
 }
 
+# Sarlm (spatialreg) -------------------------------
+
+#' @export
+model_info.Sarlm <- function(x, verbose = TRUE, ...) {
+  .retrieve_model_info(
+    x = x,
+    fitfam = "gaussian",
+    logit.link = FALSE,
+    link.fun = "identity",
+    verbose = verbose,
+    ...
+  )
+}
+
 # not yet supported -------------------------------
 
 #' @export

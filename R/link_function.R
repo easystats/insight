@@ -96,6 +96,9 @@ link_function.lme <- link_function.lm
 link_function.earth <- link_function.lm
 
 #' @export
+link_function.Sarlm <- link_function.lm
+
+#' @export
 link_function.mmrm <- link_function.lm
 
 #' @export
