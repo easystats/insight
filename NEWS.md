@@ -263,32 +263,36 @@
   already detected. Previously it returned `NULL` and alerted that the
   functions could not be determined.
 
-* `find_transformation()` returned `"log"` for `log(y - 2)` and `sqrt(y - 3)`,
-  so that predictions were back-transformed without the constant. It now
-  returns `"log(x+-2)"` and `"sqrt(x+-3)"`, detects constants written first
-  (`log(2 + y)`). Constants are summed (`log(y + 1 + 1)`), found inside `I()`
-  and parentheses, and may be named base constants such as `pi`. `log(2 - y)`
-  returns `"log(2-x)"` and `sqrt(2 - y)` returns `NULL`.
+* `find_transformation()` returned `"log"` and `"sqrt"` for `log(y - 2)` and
+  `sqrt(y - 3)`, so that predictions were back-transformed without the
+  constant. It now returns `"log(x+-2)"` and `"sqrt(x+-3)"`, returns
+  `"sqrt(x+3)"` for `sqrt(3 + y)`, and finds constants inside inner parentheses
+  (`log((y + 1))`) and constants computed with `sqrt()` or `exp()`. Shift
+  constants must be finite scalars built from numbers, `pi`, arithmetic
+  operators, `sqrt()` and `exp()`. Other constant expressions return `NULL`.
+  `log(c - y)` returns `"log(c-x)"` (before: `"log"`), and `sqrt(c - y)` returns
+  `NULL`. `get_transformation()` returns `log(c - x)` with the inverse
+  `c - exp(x)`.
 
 * `find_transformation()` and `get_transformation()` return `NULL` (unknown
-  transformation) for responses with a nested call in a shifted term, such as
+  transformation) for shifted terms with a nested call, such as
   `log(scale(y) + 3)`, `log(1 + sqrt(y))`, `log(y / 2 + 1)` or
-  `sqrt(abs(y) + 1)`. Before, they returned `"log"`, `"log(x+1)"` or `"sqrt"` (or
-  a parse error for some `sqrt()` terms), so that back-transformed predictions
-  and log-likelihood adjustments were wrong without a message.
-  The accessors `$`, `[[`, `[` and `@` are not nested calls: `log(d$y + 1)` and
-  `log(d[["y"]] + 1)` return `"log(x+1)"`.
+  `sqrt(abs(y) + 1)`, and for shifted logarithms with an explicit base
+  (`log(y - 1, base = 2)`, `log(y + 1, base = 10)`). Before, they returned
+  `"log"`, `"log(x+1)"`, `"sqrt"` or `"log(x,base=2)"`, which dropped the
+  shift, so that back-transformed predictions and log-likelihood adjustments
+  were wrong without a message. The accessors `$`, `[[`, `[` and `@` are not
+  nested calls: `log(d$y + 1)` and `log(d[["y"]] + 1)` return `"log(x+1)"`.
 
-* Shifted logarithms with an explicit base return `NULL`. Shift constants must
-  be finite scalars computed from supported numeric expressions.
-
-* `get_transformation()` returns the functions for `log(c - y)`, with the
-  inverse `c - exp(x)`. `get_loglikelihood(check_response = TRUE)`,
-  `get_loglikelihood_adjustment()` and, through them,
-  `performance::performance_aic()` now apply the Jacobian to `log(y + c)`,
-  `sqrt(y + c)` and `log(c - y)` responses. For `lm(log(mpg + 0.5) ~ hp + wt)`,
-  `performance_aic()` was -46.43 with a warning before and is 144.56 now
-  (strengejacke/sjPlot#967).
+* `get_loglikelihood(check_response = TRUE)` and
+  `get_loglikelihood_adjustment()` now apply the Jacobian to `log(y + c)`,
+  `sqrt(y + c)` and `log(c - y)` responses, and through them
+  `performance::performance_aic()` changes for these models. For
+  `lm(log(mpg + 0.5) ~ hp + wt)`, `performance_aic()` was -46.43 with a warning
+  before and is 144.56 now (strengejacke/sjPlot#967). Responses with a shifted
+  `log()` or `sqrt()` that has no known inverse (see above) get an unadjusted
+  log-likelihood and a warning. `get_loglikelihood()` does not warn for other
+  unknown transformations such as `scale(y)`, as before.
 
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
   multinomial response that has more than two levels. Models with different

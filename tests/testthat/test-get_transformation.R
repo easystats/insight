@@ -211,8 +211,12 @@ test_that("shifted logarithms with an explicit base have no known inverse", {
   model <- lm(log(mpg - 1, base = 2) ~ hp, data = mtcars)
   expect_null(get_transformation(model))
   expect_null(get_loglikelihood_adjustment(model))
-  ll <- get_loglikelihood(model, check_response = TRUE)
-  expect_no_warning(get_loglikelihood(model, check_response = TRUE))
+  expect_warning(
+    get_loglikelihood(model, check_response = TRUE),
+    regex = "Could not compute corrected"
+  )
+  ll <- get_loglikelihood(model, check_response = TRUE, verbose = FALSE)
+  expect_no_warning(get_loglikelihood(model, check_response = TRUE, verbose = FALSE))
   expect_equal(as.numeric(ll), as.numeric(stats::logLik(model)), tolerance = 1e-8)
 })
 
@@ -268,11 +272,53 @@ test_that("find_transformation, accessors in the response", {
   expect_equal(get_transformation(m1)$inverse(predicted), exp(predicted) - 1, tolerance = 1e-8)
 })
 
-test_that("get_loglikelihood does not adjust for unknown transformations", {
+test_that("get_loglikelihood warns for unknown shifted transformations", {
   m <- lm(log(abs(mpg) + 1) ~ hp, data = mtcars)
   expect_null(find_transformation(m))
   expect_null(get_loglikelihood_adjustment(m))
-  ll <- get_loglikelihood(m, check_response = TRUE)
-  expect_no_warning(get_loglikelihood(m, check_response = TRUE))
+  expect_warning(
+    get_loglikelihood(m, check_response = TRUE),
+    regex = "Could not compute corrected"
+  )
+  ll <- get_loglikelihood(m, check_response = TRUE, verbose = FALSE)
+  expect_no_warning(get_loglikelihood(m, check_response = TRUE, verbose = FALSE))
   expect_equal(as.numeric(ll), as.numeric(stats::logLik(m)), tolerance = 1e-8)
+  m2 <- lm(log(scale(mpg) + 3) ~ hp, data = mtcars)
+  expect_warning(
+    get_loglikelihood(m2, check_response = TRUE),
+    regex = "Could not compute corrected"
+  )
+})
+
+test_that("get_loglikelihood does not warn for unsupported responses without a shifted log", {
+  # unknown transformation without a shifted log() or sqrt()
+  m <- lm(scale(mpg) ~ hp, data = mtcars)
+  expect_no_warning(get_loglikelihood(m, check_response = TRUE))
+  # time series model without formula
+  m_arima <- arima(lh, order = c(1, 0, 0))
+  expect_no_warning(get_loglikelihood(m_arima, check_response = TRUE))
+  # binomial models with a comparison or a proportion as response
+  skip_if_not_installed("lme4")
+  data(sleepstudy, package = "lme4")
+  m_glmer <- suppressMessages(lme4::glmer(
+    I(Reaction > 250) ~ Days + (1 | Subject),
+    data = sleepstudy,
+    family = binomial()
+  ))
+  expect_no_warning(get_loglikelihood(m_glmer, check_response = TRUE))
+  data(cbpp, package = "lme4")
+  cbpp$prop <- cbpp$incidence / cbpp$size
+  m_prop <- suppressMessages(lme4::glmer(
+    prop ~ period + (1 | herd),
+    data = cbpp,
+    weights = size,
+    family = binomial()
+  ))
+  expect_no_warning(get_loglikelihood(m_prop, check_response = TRUE))
+  m_cbind <- suppressMessages(lme4::glmer(
+    cbind(incidence, size - incidence) ~ period + (1 | herd),
+    data = cbpp,
+    family = binomial()
+  ))
+  expect_no_warning(get_loglikelihood(m_cbind, check_response = TRUE))
 })
