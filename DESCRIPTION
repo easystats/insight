@@ -224,6 +224,8 @@ Suggests:
     sampleSelection,
     serp,
     spaMM,
+    spatialreg,
+    spdep,
     speedglm,
     splines,
     statmod,
