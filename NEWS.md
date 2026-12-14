@@ -181,6 +181,9 @@
   excludes them. `re_form` and `re_form_iid` can be passed to `...`
   (easystats/modelbased#591).
 
+* `export_table()` formats long text and Markdown tables in linear time in
+  the number of rows.
+
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
 
@@ -334,6 +337,9 @@
   unrelated priors (bayestestR#409).
 
 * `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
+* `is_empty_object()` identifies data frames containing only missing values as
+  empty. `export_table()` returns `NULL` for these data frames.
 
 * `get_predicted()` with `predict = "prediction"` for binomial models with
   `cbind(successes, failures)` responses, or with proportions and prior
