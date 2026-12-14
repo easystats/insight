@@ -1294,7 +1294,9 @@ get_predicted.phylolm <- function(
   if (!is.null(attrs$names)) {
     row_names <- character(n_total)
     row_names[-excluded] <- attrs$names
-    row_names[excluded] <- names(na_action)
+    if (!is.null(names(na_action))) {
+      row_names[excluded] <- names(na_action)
+    }
     names(out) <- row_names
   }
   for (i in setdiff(names(attrs), c("names", "dim", "dimnames", "class"))) {
