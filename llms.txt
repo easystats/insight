@@ -282,7 +282,7 @@ email or also file an issue.
 
 ## List of Supported Models by Class
 
-Currently, about 270 model classes are supported.
+Currently, about 276 model classes are supported.
 
 \
 [`supported_models`](https://easystats.github.io/insight/reference/is_model_supported.md)`(``)`\
@@ -346,81 +346,84 @@ Currently, about 270 model classes are supported.
 `#> [115] "glmmPQL"                 "glmmTMB"                `\
 `#> [117] "glmrob"                  "glmRob"                 `\
 `#> [119] "glmx"                    "gls"                    `\
-`#> [121] "gmnl"                    "hglm"                   `\
-`#> [123] "HLfit"                   "htest"                  `\
-`#> [125] "hurdle"                  "iv_robust"              `\
-`#> [127] "ivFixed"                 "ivprobit"               `\
-`#> [129] "ivreg"                   "joint"                  `\
-`#> [131] "lavaan"                  "lcmm"                   `\
-`#> [133] "lm"                      "lm_robust"              `\
-`#> [135] "lme"                     "lmerMod"                `\
-`#> [137] "lmerModLmerTest"         "lmodel2"                `\
-`#> [139] "lmrob"                   "lmRob"                  `\
-`#> [141] "logistf"                 "logitmfx"               `\
-`#> [143] "logitor"                 "logitr"                 `\
-`#> [145] "LORgee"                  "lqm"                    `\
-`#> [147] "lqmm"                    "lrm"                    `\
-`#> [149] "manova"                  "MANOVA"                 `\
-`#> [151] "marginaleffects"         "marginaleffects.summary"`\
-`#> [153] "margins"                 "maxLik"                 `\
-`#> [155] "mblogit"                 "mclogit"                `\
-`#> [157] "mcmc"                    "mcmc.list"              `\
-`#> [159] "MCMCglmm"                "mcp1"                   `\
-`#> [161] "mcp12"                   "mcp2"                   `\
-`#> [163] "mdl_ts"                  "med1way"                `\
-`#> [165] "mediate"                 "merMod"                 `\
-`#> [167] "merModList"              "meta_bma"               `\
-`#> [169] "meta_fixed"              "meta_random"            `\
-`#> [171] "metaplus"                "mhurdle"                `\
-`#> [173] "mipo"                    "mira"                   `\
-`#> [175] "mixed"                   "MixMod"                 `\
-`#> [177] "mixor"                   "mjoint"                 `\
-`#> [179] "mle"                     "mle2"                   `\
-`#> [181] "mlm"                     "mlogit"                 `\
-`#> [183] "mmclogit"                "mmlogit"                `\
-`#> [185] "mmrm"                    "mmrm_fit"               `\
-`#> [187] "mmrm_tmb"                "model_fit"              `\
-`#> [189] "MP"                      "multinom"               `\
-`#> [191] "multinom_weightit"       "mvord"                  `\
-`#> [193] "negbinirr"               "negbinmfx"              `\
-`#> [195] "nestedLogit"             "nlme"                   `\
-`#> [197] "ols"                     "onesampb"               `\
-`#> [199] "oohbchoice"              "ordinal_weightit"       `\
-`#> [201] "orm"                     "pgmm"                   `\
-`#> [203] "phyloglm"                "phylolm"                `\
-`#> [205] "plm"                     "PMCMR"                  `\
-`#> [207] "poissonirr"              "poissonmfx"             `\
-`#> [209] "polr"                    "probitmfx"              `\
-`#> [211] "psm"                     "Rchoice"                `\
-`#> [213] "ridgelm"                 "riskRegression"         `\
-`#> [215] "rjags"                   "rlm"                    `\
-`#> [217] "rlmerMod"                "RM"                     `\
-`#> [219] "rma"                     "rma.uni"                `\
-`#> [221] "rms"                     "robmixglm"              `\
-`#> [223] "robtab"                  "rq"                     `\
-`#> [225] "rqs"                     "rqss"                   `\
-`#> [227] "rvar"                    "Sarlm"                  `\
-`#> [229] "scam"                    "sdmTMB"                 `\
-`#> [231] "selection"               "sem"                    `\
-`#> [233] "SemiParBIV"              "semLm"                  `\
-`#> [235] "semLme"                  "seqanova.svyglm"        `\
-`#> [237] "serp"                    "slm"                    `\
-`#> [239] "speedglm"                "speedlm"                `\
-`#> [241] "stanfit"                 "stanmvreg"              `\
-`#> [243] "stanreg"                 "summary.lm"             `\
-`#> [245] "survfit"                 "survreg"                `\
-`#> [247] "svy_vglm"                "svy2lme"                `\
-`#> [249] "svychisq"                "svycoxph"               `\
-`#> [251] "svyglm"                  "svyolr"                 `\
-`#> [253] "svysurvreg"              "systemfit"              `\
-`#> [255] "t1way"                   "tobit"                  `\
-`#> [257] "trimcibt"                "truncreg"               `\
-`#> [259] "unmarkedFit"             "vgam"                   `\
-`#> [261] "vglm"                    "wbgee"                  `\
-`#> [263] "wblm"                    "wbm"                    `\
-`#> [265] "wmcpAKP"                 "yuen"                   `\
-`#> [267] "yuend"                   "zcpglm"                 `\
-`#> [269] "zeroinfl"                "zerotrunc"`
+`#> [121] "gmnl"                    "H2OModel"               `\
+`#> [123] "hglm"                    "HLfit"                  `\
+`#> [125] "htest"                   "hurdle"                 `\
+`#> [127] "inla"                    "iv_robust"              `\
+`#> [129] "ivFixed"                 "ivprobit"               `\
+`#> [131] "ivreg"                   "joint"                  `\
+`#> [133] "lavaan"                  "lcmm"                   `\
+`#> [135] "lm"                      "lm_robust"              `\
+`#> [137] "lme"                     "lmerMod"                `\
+`#> [139] "lmerModLmerTest"         "lmodel2"                `\
+`#> [141] "lmrob"                   "lmRob"                  `\
+`#> [143] "logistf"                 "logitmfx"               `\
+`#> [145] "logitor"                 "logitr"                 `\
+`#> [147] "LORgee"                  "lqm"                    `\
+`#> [149] "lqmm"                    "lrm"                    `\
+`#> [151] "manova"                  "MANOVA"                 `\
+`#> [153] "marginaleffects"         "marginaleffects.summary"`\
+`#> [155] "margins"                 "maxLik"                 `\
+`#> [157] "mblogit"                 "mclogit"                `\
+`#> [159] "mcmc"                    "mcmc.list"              `\
+`#> [161] "MCMCglmm"                "mcp1"                   `\
+`#> [163] "mcp12"                   "mcp2"                   `\
+`#> [165] "mdl_ts"                  "med1way"                `\
+`#> [167] "mediate"                 "merMod"                 `\
+`#> [169] "merModList"              "meta_bma"               `\
+`#> [171] "meta_fixed"              "meta_random"            `\
+`#> [173] "metaplus"                "mhurdle"                `\
+`#> [175] "mipo"                    "mira"                   `\
+`#> [177] "mixed"                   "MixMod"                 `\
+`#> [179] "mixor"                   "mjoint"                 `\
+`#> [181] "mle"                     "mle2"                   `\
+`#> [183] "mlm"                     "mlogit"                 `\
+`#> [185] "mmclogit"                "mmlogit"                `\
+`#> [187] "mmrm"                    "mmrm_fit"               `\
+`#> [189] "mmrm_tmb"                "model_fit"              `\
+`#> [191] "MP"                      "multinom"               `\
+`#> [193] "multinom_weightit"       "mvord"                  `\
+`#> [195] "negbinirr"               "negbinmfx"              `\
+`#> [197] "nestedLogit"             "nlme"                   `\
+`#> [199] "nlrob"                   "nls"                    `\
+`#> [201] "ols"                     "onesampb"               `\
+`#> [203] "oohbchoice"              "ordinal_weightit"       `\
+`#> [205] "orm"                     "pgmm"                   `\
+`#> [207] "phyloglm"                "phylolm"                `\
+`#> [209] "plm"                     "PMCMR"                  `\
+`#> [211] "poissonirr"              "poissonmfx"             `\
+`#> [213] "polr"                    "probitmfx"              `\
+`#> [215] "psm"                     "Rchoice"                `\
+`#> [217] "ridgelm"                 "riskRegression"         `\
+`#> [219] "rjags"                   "rlm"                    `\
+`#> [221] "rlmerMod"                "RM"                     `\
+`#> [223] "rma"                     "rma.uni"                `\
+`#> [225] "rms"                     "robmixglm"              `\
+`#> [227] "robtab"                  "rq"                     `\
+`#> [229] "rqs"                     "rqss"                   `\
+`#> [231] "rvar"                    "SaemixObject"           `\
+`#> [233] "Sarlm"                   "scam"                   `\
+`#> [235] "sdmTMB"                  "selection"              `\
+`#> [237] "sem"                     "SemiParBIV"             `\
+`#> [239] "semLm"                   "semLme"                 `\
+`#> [241] "seqanova.svyglm"         "serp"                   `\
+`#> [243] "slm"                     "speedglm"               `\
+`#> [245] "speedlm"                 "stanfit"                `\
+`#> [247] "stanmvreg"               "stanreg"                `\
+`#> [249] "summary.lm"              "survfit"                `\
+`#> [251] "survreg"                 "svy_vglm"               `\
+`#> [253] "svy2lme"                 "svychisq"               `\
+`#> [255] "svycoxph"                "svyglm"                 `\
+`#> [257] "svyolr"                  "svysurvreg"             `\
+`#> [259] "systemfit"               "t1way"                  `\
+`#> [261] "tobit"                   "trimcibt"               `\
+`#> [263] "truncreg"                "ulam"                   `\
+`#> [265] "unmarkedFit"             "vgam"                   `\
+`#> [267] "vglm"                    "wbgee"                  `\
+`#> [269] "wblm"                    "wbm"                    `\
+`#> [271] "wmcpAKP"                 "yuen"                   `\
+`#> [273] "yuend"                   "zcpglm"                 `\
+`#> [275] "zeroinfl"                "zerotrunc"`
 
 - **Didn’t find a model?** [File an
   issue](https://github.com/easystats/insight/issues) and request
