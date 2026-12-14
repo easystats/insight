@@ -124,8 +124,57 @@ test_that("get_transformation handles negative constants and constants written f
   predicted <- predict(m3)[1:3]
   expect_equal(get_transformation(m3)$inverse(predicted), predicted^2 + 3)
   expect_equal(get_transformation(m4)$transformation(6), sqrt(9))
-  # not a shifted response, so no transformation is returned
-  m5 <- lm(log(40 - mpg) ~ hp, data = mtcars)
-  expect_null(find_transformation(m5))
   expect_identical(find_transformation(lm(log(mpg) ~ hp, data = mtcars)), "log")
+})
+
+test_that("get_transformation handles log(c - y)", {
+  m <- lm(log(40 - mpg) ~ hp, data = mtcars)
+  expect_identical(find_transformation(m), "log(40-x)")
+  fun <- get_transformation(m)
+  expect_equal(fun$transformation(30), log(10), tolerance = 1e-8)
+  predicted <- predict(m)[1:3]
+  expect_equal(fun$inverse(predicted), 40 - exp(predicted), tolerance = 1e-8)
+  expect_equal(fun$inverse(fun$transformation(c(12, 25))), c(12, 25), tolerance = 1e-8)
+  # sqrt(c - y) is not supported
+  expect_null(find_transformation(lm(sqrt(40 - mpg) ~ hp, data = mtcars)))
+})
+
+test_that("find_transformation keeps constants for all spellings", {
+  expected <- c(
+    "log(y + 1)" = "log(x+1)",
+    "log(1 + y)" = "log(x+1)",
+    "I(log(y + 1))" = "log(x+1)",
+    "I(log(y + 2))" = "log(x+2)",
+    "(log(y + 2))" = "log(x+2)",
+    "I(sqrt(y + 3))" = "sqrt(x+3)",
+    "log((y + 1))" = "log",
+    "log(y + 1 + 1)" = "log(x+2)",
+    "log(y + 0.1410131 + 0.01)" = "log(x+0.1510131)",
+    "log(y + 2 - 1)" = "log(x+1)",
+    "log(y + pi)" = "log(x+3.14159265358979)",
+    "log(scale(y) + 3)" = "log(x+3)",
+    "log(y - 1, base = 2)" = "log(x,base=2)",
+    "log(y, base = 10)" = "log(x,base=10)",
+    "log(y, 10)" = "log(x,base=10)",
+    "log(y, base = 1e-1)" = "log(x,base=0.1)",
+    "log(`my-var`, base = 10)" = "log(x,base=10)",
+    "log(y + 1, base = 10)" = "log",
+    "log(y + x)" = "log",
+    "log(2 - y)" = "log(2-x)",
+    "log(40 - y + 2)" = "log(42-x)",
+    "sqrt(y + 3)" = "sqrt(x+3)",
+    "sqrt(3 + y)" = "sqrt(x+3)",
+    "sqrt(y - 3)" = "sqrt(x+-3)",
+    "sqrt(y)" = "sqrt"
+  )
+  for (i in seq_along(expected)) {
+    expect_identical(find_transformation(names(expected)[i]), unname(expected[i]), info = names(expected)[i])
+  }
+  expect_null(find_transformation("sqrt(40 - y)"))
+  # inverse functions include the constant
+  expect_equal(get_transformation("I(log(y + 2))")$inverse(1), exp(1) - 2, tolerance = 1e-8)
+  expect_equal(get_transformation("log(y + 0.1410131 + 0.01)")$inverse(1), exp(1) - 0.1510131, tolerance = 1e-8)
+  expect_equal(get_transformation("log(y + pi)")$inverse(1), exp(1) - pi, tolerance = 1e-8)
+  expect_equal(get_transformation("log(y - 1, base = 2)")$inverse(3), 2^3, tolerance = 1e-8)
+  expect_equal(get_transformation("I(sqrt(y + 3))")$inverse(2), 4 - 3, tolerance = 1e-8)
 })

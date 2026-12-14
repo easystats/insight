@@ -89,6 +89,8 @@ get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
       .get_log_base_transformation(transform_fun)
     } else if (grepl("^(log|sqrt)\\(x\\+.+\\)$", transform_fun)) {
       .get_plus_constant_transformation(transform_fun)
+    } else if (grepl("^log\\(.+-x\\)$", transform_fun)) {
+      .get_reflected_log_transformation(transform_fun)
     }
   )
 
@@ -125,6 +127,19 @@ get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
       inverse = function(x) x^2 - constant
     )
   }
+}
+
+
+# transformations like `log(40-x)`, i.e. log(c - y)
+.get_reflected_log_transformation <- function(transform_fun) {
+  constant <- .safe(as.numeric(gsub("^log\\((.+)-x\\)$", "\\1", transform_fun)))
+  if (is.null(constant) || is.na(constant)) {
+    return(NULL)
+  }
+  list(
+    transformation = function(x) log(constant - x),
+    inverse = function(x) constant - exp(x)
+  )
 }
 
 

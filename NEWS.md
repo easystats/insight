@@ -266,7 +266,17 @@
 * `find_transformation()` returned `"log"` for `log(y - 2)` and `sqrt(y - 3)`,
   so that predictions were back-transformed without the constant. It now
   returns `"log(x+-2)"` and `"sqrt(x+-3)"`, detects constants written first
-  (`log(2 + y)`), and returns `NULL` for `log(2 - y)`.
+  (`log(2 + y)`). Constants are summed (`log(y + 1 + 1)`), found inside `I()`
+  and parentheses, and may be named base constants such as `pi`. `log(2 - y)`
+  returns `"log(2-x)"` and `sqrt(2 - y)` returns `NULL`.
+
+* `get_transformation()` returns the functions for `log(c - y)`, with the
+  inverse `c - exp(x)`. `get_loglikelihood(check_response = TRUE)`,
+  `get_loglikelihood_adjustment()` and, through them,
+  `performance::performance_aic()` now apply the Jacobian to `log(y + c)`,
+  `sqrt(y + c)` and `log(c - y)` responses. For `lm(log(mpg + 0.5) ~ hp + wt)`,
+  `performance_aic()` was -46.43 with a warning before and is 144.56 now
+  (strengejacke/sjPlot#967).
 
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
   multinomial response that has more than two levels. Models with different

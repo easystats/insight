@@ -21,7 +21,8 @@
 #'   a specific values was added to the response variables before
 #'   log-transforming. A subtracted value is returned as negative number,
 #'   e.g. `"log(x+-2)"` for `log(y - 2)`. For unknown transformations, returns
-#'   `NULL`, including shifts like `log(2 - y)`.
+#'   `NULL`, including `sqrt(2 - y)`. A reflected log-response `log(2 - y)`
+#'   returns `"log(2-x)"`.
 #'   With `include_all = TRUE`, unknown transformations are represented by
 #'   `NA_character_` in the named vectors of model terms.
 #'
@@ -133,14 +134,15 @@ find_transformation.character <- function(x, ...) {
     } else {
       plus_minus <- NULL
       base_value <- NULL
-      # log(x + number), log(number + x), log(x - number)
+      # log(x + number), log(number + x), log(x - number), log(number - x)
       if (any(grepl("[+-]", x))) {
         plus_minus <- .arithmetic_constant(x, "log")
-        # log(number - x) cannot be back-transformed
-        if (identical(plus_minus, NA_real_)) {
-          return(NULL)
+        # log(number - x) is a reflected response
+        if (!is.null(plus_minus) && plus_minus$sign < 0) {
+          return(paste0("log(", plus_minus$constant, "-x)"))
         }
-      } else if (grepl(",", x, fixed = TRUE)) {
+      }
+      if (is.null(plus_minus) && !grepl("+", x, fixed = TRUE) && grepl(",", x, fixed = TRUE)) {
         # check if we have log() with base-definition (e.g. `log(x, base = 5)`)
         base_value <- trim_ws(gsub(
           ",",
@@ -154,15 +156,12 @@ find_transformation.character <- function(x, ...) {
           )))
         }
       }
-      if (
-        (is.null(plus_minus) || is.function(plus_minus)) &&
-          (is.null(base_value) || is.na(base_value))
-      ) {
+      if (is.null(plus_minus) && (is.null(base_value) || is.na(base_value))) {
         transform_fun <- "log"
       } else if (!is.null(base_value) && !is.na(base_value)) {
         transform_fun <- paste0("log(x,base=", base_value, ")")
       } else {
-        transform_fun <- paste0("log(x+", plus_minus, ")")
+        transform_fun <- paste0("log(x+", plus_minus$constant, ")")
       }
     }
   } else if (any(grepl("log1p\\((.*)\\)", x))) {
@@ -182,13 +181,13 @@ find_transformation.character <- function(x, ...) {
   } else if (any(grepl("sqrt\\((.*)\\)", x))) {
     # sqrt-transformation
     plus_minus <- .arithmetic_constant(x, "sqrt")
-    if (identical(plus_minus, NA_real_)) {
-      return(NULL)
-    }
     if (is.null(plus_minus)) {
       transform_fun <- "sqrt"
+    } else if (plus_minus$sign < 0) {
+      # sqrt(number - x) cannot be back-transformed
+      return(NULL)
     } else {
-      transform_fun <- paste0("sqrt(x+", plus_minus, ")")
+      transform_fun <- paste0("sqrt(x+", plus_minus$constant, ")")
     }
   } else if (any(startsWith(x, "1/"))) {
     # inverse-transformation
@@ -213,12 +212,23 @@ find_transformation.character <- function(x, ...) {
 
 # helper -----------------------------
 
-# Constant `c` in `fun(y + c)`, `fun(c + y)` and `fun(y - c)` (returned as
-# `-c`). Returns NULL if the argument has no numeric constant, and NA for
-# `fun(c - y)`, which is not a shifted response.
+# Constant `c` in `fun(y + c)`, `fun(c + y)`, `fun(y - c)` (returned as `-c`)
+# and `fun(c - y)`. The argument is split into signed summands. Exactly one
+# summand must be non-constant. Returns a list with the summed constant and the
+# sign of the non-constant summand (-1 for `c - y`), or NULL if the argument
+# is not a shifted response.
 .arithmetic_constant <- function(term, fun) {
   for (i in term) {
-    value <- .constant_of_call(.safe(str2lang(i), on_error = NULL), fun)
+    expr <- .safe(str2lang(i), on_error = NULL)
+    # unwrap `(` and `I()` as .transformation_call() does
+    while (
+      is.call(expr) &&
+        length(expr) == 2L &&
+        (identical(expr[[1L]], quote(`(`)) || identical(expr[[1L]], quote(I)))
+    ) {
+      expr <- expr[[2L]]
+    }
+    value <- .constant_of_call(expr, fun)
     if (!is.null(value)) {
       return(value)
     }
@@ -227,8 +237,23 @@ find_transformation.character <- function(x, ...) {
 }
 
 
+# numeric expression without data variables. Names from base R, such as `pi`,
+# are constants
 .is_constant <- function(e) {
-  length(all.vars(e)) == 0L && is.numeric(.safe(eval(e, baseenv())))
+  all(vapply(all.vars(e), exists, logical(1), envir = baseenv(), inherits = FALSE)) &&
+    is.numeric(.safe(eval(e, baseenv())))
+}
+
+
+.signed_summands <- function(e, sign = 1) {
+  if (is.call(e) && length(e) == 3L && as.character(e[[1L]]) %in% c("+", "-")) {
+    c(
+      .signed_summands(e[[2L]], sign),
+      .signed_summands(e[[3L]], if (identical(as.character(e[[1L]]), "-")) -sign else sign)
+    )
+  } else {
+    list(list(expr = e, sign = sign))
+  }
 }
 
 
@@ -236,24 +261,22 @@ find_transformation.character <- function(x, ...) {
   if (!is.call(expr) || !identical(as.character(expr[[1L]]), fun) || length(expr) != 2L) {
     return(NULL)
   }
-  arg <- expr[[2L]]
-  if (!is.call(arg) || length(arg) != 3L || !as.character(arg[[1L]]) %in% c("+", "-")) {
+  summands <- .signed_summands(expr[[2L]])
+  if (length(summands) < 2L) {
     return(NULL)
   }
-  minus <- identical(as.character(arg[[1L]]), "-")
-  first <- .is_constant(arg[[2L]])
-  second <- .is_constant(arg[[3L]])
-  if (first == second) {
+  constant <- vapply(summands, function(s) .is_constant(s$expr), logical(1))
+  if (sum(!constant) != 1L) {
     return(NULL)
   }
-  value <- eval(arg[[if (first) 2L else 3L]], baseenv())
-  if (first && minus) {
-    NA_real_
-  } else if (minus) {
-    -value
-  } else {
-    value
-  }
+  list(
+    constant = sum(vapply(
+      summands[constant],
+      function(s) s$sign * eval(s$expr, baseenv()),
+      numeric(1)
+    )),
+    sign = summands[[which(!constant)]]$sign
+  )
 }
 
 .find_transformation_terms <- function(x, verbose = TRUE) {

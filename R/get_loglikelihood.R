@@ -694,8 +694,10 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
       if (is.null(trans)) {
         return(NULL)
       }
+      # the Jacobian is the absolute value of the derivative, which is negative
+      # for decreasing transformations like log(c - y)
       suppressWarnings(.weighted_sum(
-        log(
+        log(abs(
           diag(attr(
             with(
               get_data(model, verbose = FALSE),
@@ -708,7 +710,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
             ),
             "gradient"
           ))
-        ),
+        )),
         weights
       ))
     },
