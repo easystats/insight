@@ -267,7 +267,10 @@ checked if actually all random effect variables are in \code{data}). If \code{FA
 don't take them into account. Can also be a formula to specify which random
 effects to condition on when predicting (passed to the \code{re.form} argument).
 If \code{include_random = TRUE} and \code{data} is provided, make sure to include
-the random effect variables in \code{data} as well.}
+the random effect variables in \code{data} as well.
+For \emph{sdmTMB} models, \code{include_random = TRUE} includes the spatial and
+spatiotemporal random fields and random intercepts (the defaults exclude
+them).}
 
 \item{include_smooth}{For General Additive Models (GAMs). If \code{FALSE}, will
 fix the value of the smooth to its average, so that the predictions are not

@@ -516,6 +516,19 @@ get_datagrid.data.frame <- function(
       # Get datagrids
       for (i in seq_along(numvars)) {
         num <- numvars[i]
+        # no spread of values can be created for a variable without values,
+        # unless the values are specified by the user
+        if (
+          all(is.na(x[[num]])) &&
+            is.na(specs[specs$varname == num, "expression"]) &&
+            !is.na(length[i])
+        ) {
+          format_error(paste0(
+            "Variable `",
+            num,
+            "` in `by` contains only missing values. A data grid cannot be created for it."
+          ))
+        }
         nums[[num]] <- get_datagrid(
           x[[num]],
           by = specs[specs$varname == num, "expression"],
@@ -540,43 +553,7 @@ get_datagrid.data.frame <- function(
 
     # Preserve range ---------------------------------------------------------
     if (preserve_range && length(facs) > 0 && length(nums) > 0L) {
-      # Combinations of factors, and the range of the numerics for each of them
-      # as it appears in the data. All combinations are matched at once.
-      facs_combinations <- expand.grid(facs)
-      key_comb <- .datagrid_key(facs_combinations)
-      key_data <- .datagrid_key(x[names(facs_combinations)])
-      key_targets <- .datagrid_key(targets[names(facs_combinations)])
-
-      # no instance of factor combination in the data: drop the chunk and
-      # stop. Combinations before it are filtered by the range of the numerics.
-      first_empty <- which(!key_comb %in% key_data)[1]
-      n_comb <- if (is.na(first_empty)) length(key_comb) else first_empty - 1L
-
-      rows_to_remove <- rep.int(FALSE, nrow(targets))
-      if (n_comb > 0L) {
-        by_comb <- factor(key_data, levels = key_comb[seq_len(n_comb)])
-        for (num in names(nums)) {
-          values <- split(x[[num]], by_comb)
-          mini <- vapply(values, function(i) as.numeric(min(i, na.rm = TRUE)), numeric(1))
-          maxi <- vapply(values, function(i) as.numeric(max(i, na.rm = TRUE)), numeric(1))
-          row_comb <- match(key_targets, key_comb[seq_len(n_comb)])
-          rows_to_remove <- rows_to_remove |
-            ((targets[[num]] < mini[row_comb] | targets[[num]] > maxi[row_comb]) %in% TRUE)
-        }
-      }
-      if (!is.na(first_empty)) {
-        rows_to_remove <- rows_to_remove | key_targets == key_comb[first_empty]
-      }
-      if (any(rows_to_remove)) {
-        targets <- targets[!rows_to_remove, ] # Drop incompatible rows
-        row.names(targets) <- NULL # Reset row.names
-      }
-
-      if (nrow(targets) == 0) {
-        format_error(
-          "No data left was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
-        )
-      }
+      targets <- .datagrid_preserve_range(x, targets, names(facs), names(nums))
     }
   }
 
@@ -675,6 +652,32 @@ get_datagrid.numeric <- function(
 
 #' @export
 get_datagrid.double <- get_datagrid.numeric
+
+
+## Dates ------------------------------------
+
+#' @rdname get_datagrid
+#' @export
+get_datagrid.Date <- function(x, length = 10, range = "range", digits = 0, ...) {
+  # dates are days since 1970-01-01, so we create the spread on the numbers and
+  # round to whole days
+  out <- get_datagrid.numeric(
+    as.numeric(x),
+    length = length,
+    range = range,
+    digits = 0,
+    ...
+  )
+  # an expression in `by` may return dates as text
+  if (is.character(out)) {
+    out <- as.Date(out)
+  } else if (is.numeric(out)) {
+    out_names <- names(out)
+    out <- as.Date(out, origin = "1970-01-01")
+    names(out) <- out_names
+  }
+  out
+}
 
 
 ## Factors & Characters ----------------------------------------------------
@@ -1697,7 +1700,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
     # protect_integers = FALSE
     if (
       isTRUE(list(...)$is_first_predictor) &&
-        all(.is_integer(x)) &&
+        all(.is_integer(x), na.rm = TRUE) &&
         n_unique(x) < length &&
         protect_integers
     ) {
@@ -1710,7 +1713,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
   # we still have these two or three values after creating the spread. This
   # behaviour can only be overriden by setting protect_integers = FALSE
   if (
-    all(.is_integer(x)) && n_unique(x) < length && range == "range" && protect_integers
+    all(.is_integer(x), na.rm = TRUE) && n_unique(x) < length && range == "range" && protect_integers
   ) {
     length <- n_unique(x)
   }
@@ -1772,16 +1775,38 @@ get_datagrid.comparisons <- get_datagrid.slopes
 }
 
 
-# one key per row, to match combinations of factors. Missing values are
-# matched with each other, like in `%in%`.
-.datagrid_key <- function(x) {
-  do.call(
-    paste,
-    c(
-      lapply(x, function(i) ifelse(is.na(i), "\001NA", as.character(i))),
-      sep = "\r"
+# Restrict ranges separately within each observed factor combination.
+.datagrid_preserve_range <- function(x, targets, factor_columns, numeric_columns) {
+  by_comb <- factor(.datagrid_key(x[factor_columns]))
+  row_comb <- match(.datagrid_key(targets[factor_columns]), levels(by_comb))
+  rows_to_remove <- is.na(row_comb)
+
+  for (num in numeric_columns) {
+    values <- split(x[[num]], by_comb)
+    mini <- vapply(values, function(i) as.numeric(min(i, na.rm = TRUE)), numeric(1))
+    maxi <- vapply(values, function(i) as.numeric(max(i, na.rm = TRUE)), numeric(1))
+    outside <- targets[[num]] < mini[row_comb] | targets[[num]] > maxi[row_comb]
+    rows_to_remove <- rows_to_remove | (!is.na(outside) & outside)
+  }
+
+  if (any(rows_to_remove)) {
+    targets <- targets[!rows_to_remove, ]
+    row.names(targets) <- NULL
+  }
+  if (nrow(targets) == 0) {
+    format_error(
+      "No data left was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
     )
-  )
+  }
+
+  targets
+}
+
+
+# Escape separators in factor labels. Missing values remain unquoted.
+.datagrid_key <- function(x) {
+  columns <- lapply(x, function(i) encodeString(as.character(i), quote = "\"", na.encode = FALSE))
+  do.call(paste, c(unname(columns), sep = "\r"))
 }
 
 

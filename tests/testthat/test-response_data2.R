@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not_installed("lme4")
 
 data(cbpp, package = "lme4")
@@ -97,12 +98,12 @@ m6 <-
   )
 
 # TO DO
-# test_that("mod-info", {
-#   get_data(m6)
-#   find_response(m6)
-#   get_response(m6)
-#   find_formula(m6)
-# })
+test_that("mod-info", {
+  get_data(m6)
+  find_response(m6)
+  get_response(m6)
+  find_formula(m6)
+})
 
 test_that("find_statistic", {
   expect_identical(find_statistic(m1), "z-statistic")

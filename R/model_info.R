@@ -456,6 +456,30 @@ model_info.phyloglm <- function(x, verbose = TRUE, ...) {
 }
 
 
+# lavaan and blavaan ------------------------------------
+
+#' @export
+model_info.lavaan <- function(x, verbose = TRUE, ...) {
+  check_if_installed("lavaan")
+  # ordered indicators are modelled with a probit link (threshold model)
+  is_ordered <- length(lavaan::lavInspect(x, "ordered")) > 0
+  # multivariate if more than one observed endogenous variable exists
+  is_multi <- length(lavaan::lavNames(x, "ov.y")) > 1
+  .retrieve_model_info(
+    x = x,
+    fitfam = if (is_ordered) "ordinal" else "gaussian",
+    logit.link = FALSE,
+    link.fun = if (is_ordered) "probit" else "identity",
+    multi.var = is_multi,
+    verbose = verbose,
+    ...
+  )
+}
+
+#' @export
+model_info.blavaan <- model_info.lavaan
+
+
 # Models with ordinal family ------------------------------------
 
 #' @export
