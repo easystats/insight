@@ -20,8 +20,9 @@
 #' `$transformation` (can be used for "back-transformation"). If no
 #' transformation was applied, both list-elements `$transformation` and
 #' `$inverse` just return `function(x) x`. If transformation is unknown,
-#' `NULL` is returned. Transformations of the form `log(y + <number>)` and
-#' `sqrt(y + <number>)` return functions that include the constant.
+#' `NULL` is returned. Transformations of the form `log(y + <number>)`,
+#' `log(<number> - y)` and `sqrt(y + <number>)` return functions that include the
+#' constant.
 #'
 #' @examples
 #' # identity, no transformation

@@ -654,8 +654,8 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
   if (isTRUE(check_response)) {
     # check if we have transformed response, and if so, adjust LogLik
     response_transform <- find_transformation(x)
-    if (is.null(response_transform) && isTRUE(verbose)) {
-      # unknown transformation of the response, e.g. `log(scale(y) + 3)`
+    if (is.null(response_transform) && isTRUE(verbose) && .unknown_transformation_matters(x)) {
+      # unknown transformation of a continuous response, e.g. `log(scale(y) + 3)`
       format_warning(
         "Could not compute corrected log-likelihood for models with transformed response. Log-likelihood value is probably inaccurate."
       )
@@ -689,6 +689,28 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
   # Make of same class as returned by stats::logLik(x)
   class(out) <- c("logLik", class(x))
   out
+}
+
+
+# TRUE for models with a formula and a continuous response, where an unknown
+# transformation of the response changes the log-likelihood
+.unknown_transformation_matters <- function(x) {
+  if (is.null(.safe(find_response(x)))) {
+    return(FALSE)
+  }
+  info <- .safe(model_info(x, verbose = FALSE))
+  if (is.null(info)) {
+    return(FALSE)
+  }
+  discrete <- c(
+    "is_binomial",
+    "is_bernoulli",
+    "is_count",
+    "is_ordinal",
+    "is_categorical",
+    "is_multinomial"
+  )
+  !any(vapply(discrete, function(i) isTRUE(info[[i]]), logical(1)))
 }
 
 

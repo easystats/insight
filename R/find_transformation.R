@@ -138,37 +138,7 @@ find_transformation.character <- function(x, ...) {
     if (grepl("log\\(log\\((.*)\\)\\)", x)) {
       transform_fun <- "log-log"
     } else {
-      plus_minus <- NULL
-      base_value <- NULL
-      # log(x + number), log(number + x), log(x - number), log(number - x)
-      if (any(grepl("[+-]", x))) {
-        plus_minus <- .arithmetic_constant(x, "log")
-        # log(number - x) is a reflected response
-        if (!is.null(plus_minus) && plus_minus$sign < 0) {
-          return(paste0("log(", plus_minus$constant, "-x)"))
-        }
-      }
-      if (is.null(plus_minus) && !grepl("+", x, fixed = TRUE) && grepl(",", x, fixed = TRUE)) {
-        # check if we have log() with base-definition (e.g. `log(x, base = 5)`)
-        base_value <- trim_ws(gsub(
-          ",",
-          "",
-          gsub("log\\(([^,\\+)]*)(.*)\\)", "\\2", x),
-          fixed = TRUE
-        ))
-        if (startsWith(base_value, "base")) {
-          base_value <- suppressWarnings(as.numeric(trim_ws(
-            gsub("base", "", gsub("=", "", base_value, fixed = TRUE), fixed = TRUE)
-          )))
-        }
-      }
-      if (is.null(plus_minus) && (is.null(base_value) || is.na(base_value))) {
-        transform_fun <- "log"
-      } else if (!is.null(base_value) && !is.na(base_value)) {
-        transform_fun <- paste0("log(x,base=", base_value, ")")
-      } else {
-        transform_fun <- paste0("log(x+", plus_minus$constant, ")")
-      }
+      transform_fun <- .find_log_transformation(x)
     }
   } else if (any(grepl("log1p\\((.*)\\)", x))) {
     # log1p-transformation
@@ -218,8 +188,44 @@ find_transformation.character <- function(x, ...) {
 
 # helper -----------------------------
 
+# log(y + c), log(c + y), log(y - c), log(c - y) and log(y, base = b)
+.find_log_transformation <- function(x) {
+  plus_minus <- NULL
+  base_value <- NULL
+  # log(x + number), log(number + x), log(x - number), log(number - x)
+  if (any(grepl("[+-]", x))) {
+    plus_minus <- .arithmetic_constant(x, "log")
+    # log(number - x) is a reflected response
+    if (!is.null(plus_minus) && plus_minus$sign < 0) {
+      return(paste0("log(", plus_minus$constant, "-x)"))
+    }
+  }
+  if (is.null(plus_minus) && !grepl("+", x, fixed = TRUE) && grepl(",", x, fixed = TRUE)) {
+    # check if we have log() with base-definition (e.g. `log(x, base = 5)`)
+    base_value <- trim_ws(gsub(
+      ",",
+      "",
+      gsub("log\\(([^,\\+)]*)(.*)\\)", "\\2", x),
+      fixed = TRUE
+    ))
+    if (startsWith(base_value, "base")) {
+      base_value <- suppressWarnings(as.numeric(trim_ws(
+        gsub("base", "", gsub("=", "", base_value, fixed = TRUE), fixed = TRUE)
+      )))
+    }
+  }
+  if (is.null(plus_minus) && (is.null(base_value) || is.na(base_value))) {
+    "log"
+  } else if (!is.null(base_value) && !is.na(base_value)) {
+    paste0("log(x,base=", base_value, ")")
+  } else {
+    paste0("log(x+", plus_minus$constant, ")")
+  }
+}
+
+
 # TRUE if a shifted term inside `fun(...)` contains a data-dependent call other
-# than parentheses, e.g. `log(scale(y) + 3)` or `log(y / 2 + 1)`. The summands
+# than parentheses and accessors (`$`, `[[`, `[`, `@`), e.g. `log(scale(y) + 3)` or `log(y / 2 + 1)`. The summands
 # `y + c` are not nested, constants like `exp(1)` do not count.
 .has_nested_call <- function(term, fun) {
   for (i in term) {
@@ -237,7 +243,7 @@ find_transformation.character <- function(x, ...) {
         summands <- Filter(function(s) !.is_constant(s$expr), summands)
         nested <- setdiff(
           unlist(lapply(summands, function(s) setdiff(all.names(s$expr), all.vars(s$expr)))),
-          "("
+          c("(", "$", "[[", "[", "@")
         )
         return(length(nested) > 0L)
       }
@@ -281,6 +287,9 @@ find_transformation.character <- function(x, ...) {
 
 
 .signed_summands <- function(e, sign = 1) {
+  while (is.call(e) && length(e) == 2L && identical(e[[1L]], quote(`(`))) {
+    e <- e[[2L]]
+  }
   if (is.call(e) && length(e) == 3L && as.character(e[[1L]]) %in% c("+", "-")) {
     c(
       .signed_summands(e[[2L]], sign),

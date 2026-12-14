@@ -277,7 +277,11 @@
   a parse error for some `sqrt()` terms), so that back-transformed predictions
   and log-likelihood adjustments were wrong without a message.
   `get_loglikelihood(check_response = TRUE)` now warns if the transformation of
-  the response is unknown, and does not adjust the log-likelihood.
+  a continuous response is unknown, and does not adjust the log-likelihood. It
+  does not warn for models without a formula (e.g., `arima()`), for binomial,
+  count, ordinal or categorical responses, or with `verbose = FALSE`. The
+  accessors `$`, `[[`, `[` and `@` are not nested calls: `log(d$y + 1)` and
+  `log(d[["y"]] + 1)` return `"log(x+1)"`.
 
 * `get_transformation()` returns the functions for `log(c - y)`, with the
   inverse `c - exp(x)`. `get_loglikelihood(check_response = TRUE)`,
