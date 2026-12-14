@@ -36,7 +36,7 @@ withr::with_environment(
     )
 
     d <- list(Parameter = names(coef(m2)), Estimate = unname(coef(m2)))
-    expect_warning(text_remove_backticks(d, verbose = TRUE))
+    expect_warning(text_remove_backticks(d, verbose = TRUE), regexp = "Removing backticks")
     expect_equal(
       text_remove_backticks(d),
       list(
