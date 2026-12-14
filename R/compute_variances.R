@@ -525,29 +525,6 @@
     # ----------------------
 
     resid.variance <- sig^2
-  } else if (faminfo$
-            ) {
-    # beta-binomial ----
-    # ------------------
-
-    resid.variance <- switch(
-      faminfo$link_function,
-      logit = ,
-      probit = ,
-      cloglog = ,
-      clogloglink = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        approx_method = approx_method,
-        name = name,
-        model_component = model_component,
-        verbose = verbose
-      ),
-      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
-    )
   } else if (
     faminfo$is_binomial ||
       faminfo$is_betabinomial ||

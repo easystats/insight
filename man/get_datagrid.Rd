@@ -4,6 +4,7 @@
 \alias{get_datagrid}
 \alias{get_datagrid.data.frame}
 \alias{get_datagrid.numeric}
+\alias{get_datagrid.Date}
 \alias{get_datagrid.factor}
 \alias{get_datagrid.default}
 \title{Create a reference grid}
@@ -34,6 +35,8 @@ get_datagrid(x, ...)
   digits = 3,
   ...
 )
+
+\method{get_datagrid}{Date}(x, length = 10, range = "range", digits = 0, ...)
 
 \method{get_datagrid}{factor}(x, ...)
 
