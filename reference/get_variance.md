@@ -90,7 +90,7 @@ get_variance(
   to compute random effect variances or not. Indicates up to which value
   the convergence result is accepted. The larger tolerance is, the
   stricter the test will be. See
-  [`performance::check_singularity()`](https://rdrr.io/pkg/performance/man/check_singularity.html).
+  [`performance::check_singularity()`](https://easystats.github.io/performance/reference/check_singularity.html).
 
 - null_model:
 
@@ -323,8 +323,9 @@ Log-normal regressions (e.g. `lognormal()` family in **glmmTMB** or
 `gaussian("log")`) often have a very low fixed effects variance (if they
 were calculated as suggested by *Nakagawa et al. 2017*). This results in
 very low ICC or r-squared values, which may not be meaningful (see
-[`performance::icc()`](https://rdrr.io/pkg/performance/man/icc.html) or
-[`performance::r2_nakagawa()`](https://rdrr.io/pkg/performance/man/r2_nakagawa.html)).
+[`performance::icc()`](https://easystats.github.io/performance/reference/icc.html)
+or
+[`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)).
 
 ## References
 

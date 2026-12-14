@@ -485,9 +485,9 @@ CRAN release: 2026-10-13
   variance. For nested grouping factors, for example
   `(1 + Days || grp / subgrp)`, `var.random` was `NULL`. This also
   changes
-  [`performance::r2_nakagawa()`](https://rdrr.io/pkg/performance/man/r2_nakagawa.html)
+  [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
   and
-  [`performance::icc()`](https://rdrr.io/pkg/performance/man/icc.html)
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html)
   for these models
   ([\#304](https://github.com/easystats/insight/issues/304),
   easystats/performance#428).
@@ -735,9 +735,9 @@ CRAN release: 2026-10-13
   example `random = ~ 1 | Dog / Side`. It returned the standard
   deviations of the random effects instead of their variances, and it
   gave them the wrong group names. This also gave wrong results for
-  [`performance::icc()`](https://rdrr.io/pkg/performance/man/icc.html)
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html)
   and
-  [`performance::r2()`](https://rdrr.io/pkg/performance/man/r2.html).
+  [`performance::r2()`](https://easystats.github.io/performance/reference/r2.html).
   For groups with three or more correlated random terms, the variances
   and covariances of the random effects were also wrong.
 
@@ -2301,7 +2301,7 @@ CRAN release: 2022-10-23
 - [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
   now correctly handles variables of class numeric matrix created by
   [`scale()`](https://rdrr.io/r/base/scale.html), which fixes a bug in
-  [`performance::check_model()`](https://rdrr.io/pkg/performance/man/check_model.html)
+  [`performance::check_model()`](https://easystats.github.io/performance/reference/check_model.html)
   (easystats/performance#432).
 
 - Fixed issue with `iterations` argument in
