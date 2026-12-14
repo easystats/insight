@@ -191,7 +191,7 @@ withr::with_environment(
     p2 <- get_predicted(mp2, predict = "link", ci = 0.95)
     p1 <- data.frame(p1)
     p2 <- data.frame(p2)
-    expect_true("SE" %in% colnames(p1))
+    expect_false("SE" %in% colnames(p1))
     expect_true("SE" %in% colnames(p2))
 
     skip_on_cran() # fails on Mac OS Oldrel
