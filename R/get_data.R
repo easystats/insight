@@ -2123,7 +2123,11 @@ get_data.MCMCglmm <- function(
   mf <- tryCatch(
     {
       env_dataframes <- names(which(unlist(eapply(.GlobalEnv, is.data.frame))))
+      reserved_vars <- c("trait", "units")
       pv <- find_predictors(x, effects = effects, component = "all", flatten = TRUE)
+      # "trait" and "units" are reserved names in MCMCglmm formulas, e.g.
+      # `idh(trait):units`. They are no columns of the data
+      pv <- setdiff(pv, reserved_vars)
       matchframe <- unlist(lapply(env_dataframes, function(.x) {
         dat <- get(.x)
         all(pv %in% colnames(dat))
@@ -2140,7 +2144,7 @@ get_data.MCMCglmm <- function(
             drop = FALSE
           ],
           all = dat,
-          random = dat[, find_random(x, flatten = TRUE), drop = FALSE]
+          random = dat[, setdiff(find_random(x, flatten = TRUE), reserved_vars), drop = FALSE]
         )
       }
     },

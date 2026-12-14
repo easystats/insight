@@ -69,6 +69,38 @@ test_that("get_data", {
   )
 })
 
+test_that("get_data, reserved variable `trait` in the random part", {
+  set.seed(123)
+  d_trait <- data.frame(
+    y = factor(sample(letters[1:4], 200, replace = TRUE)),
+    x = rnorm(200),
+    g = factor(sample(LETTERS[1:5], 200, replace = TRUE))
+  )
+  # the data is recovered from the global environment
+  assign("d_trait", d_trait, envir = .GlobalEnv)
+  withr::defer(rm("d_trait", envir = .GlobalEnv))
+  m <- MCMCglmm::MCMCglmm(
+    y ~ x,
+    random = ~ idh(trait):g,
+    rcov = ~ idh(trait):units,
+    family = "categorical",
+    data = d_trait,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300,
+    thin = 1,
+    prior = list(
+      R = list(V = diag(3), nu = 3),
+      G = list(G1 = list(V = diag(3), nu = 3))
+    )
+  )
+  out <- get_data(m, verbose = FALSE)
+  expect_identical(nrow(out), 200L)
+  expect_true(all(c("y", "x", "g") %in% colnames(out)))
+  expect_false("trait" %in% colnames(out))
+  expect_identical(colnames(get_data(m, effects = "random", verbose = FALSE)), "g")
+})
+
 test_that("find_formula", {
   expect_length(find_formula(mod_mcmcglmm), 2)
   expect_equal(

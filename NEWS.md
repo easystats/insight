@@ -243,6 +243,13 @@
 
 ## Bug fixes
 
+* `get_data()` for *MCMCglmm* models recovers the data from the environment
+  when the formulas contain the reserved variable `trait`, e.g. in
+  `random = ~ idh(trait):group`. Before, `trait` was treated as a predictor
+  that is missing from the data, so the function returned `NULL` and
+  `ggeffects::ggpredict()` stopped with "response variable could not be found"
+  (strengejacke/ggeffects#650).
+
 * `format_table()` renames all standardized columns of a table. Before, a
   table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
   `Std_MAP`) kept the raw column names and raised warnings about object
