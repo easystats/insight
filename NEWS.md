@@ -249,6 +249,14 @@
 
 ## Bug fixes
 
+* `get_statistic()` works for models from package *gmnl*. Before, it returned
+  an error, because `coef(summary(x))` returns only the estimates for these
+  models. `parameters::model_parameters()`, `sjPlot::plot_model()` and
+  `sjPlot::tab_model()` now work for them, including models with interaction
+  terms (strengejacke/sjPlot#450). For models with alternative-specific
+  constants, `model_parameters()` needs a version of *parameters* that keeps the
+  parameter names of *insight* (`2:(intercept)`).
+
 * `model_info()`, `link_function()` and `link_inverse()` work for models of
   class `Sarlm` (package *spatialreg*).
 
