@@ -77,6 +77,23 @@
     )
   }
 
+  # zero-inflated and hurdle models of brms: the residual variance of the
+  # response is not available, see #889
+  if (
+    inherits(model, "brmsfit") &&
+      (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+  ) {
+    if (verbose) {
+      format_alert(
+        paste(
+          "The distribution-specific variance of zero-inflated and hurdle",
+          "`brms` models is not available. Returning `NULL` instead."
+        )
+      )
+    }
+    return(NULL)
+  }
+
   # rename lme4 neg-binom family
   if (startsWith(faminfo$family, "Negative Binomial")) {
     faminfo$family <- "negative binomial"
@@ -90,9 +107,14 @@
   # variances are only needed for the distribution-specific variance of some
   # families (count, Tweedie, beta, beta-binomial, log-normal, and the
   # observation-level approximation of binomial models). They are fitted
-  # lazily, on first use. The Gaussian family has a standard deviation on the
-  # data scale, only the log-normal family needs the null model's mean
-  needs_null_model <- !(faminfo$is_linear && !faminfo$is_tweedie && !identical(faminfo$family, "lognormal"))
+  # lazily, on first use. Gaussian models use the standard deviation on the
+  # data scale. Cumulative brms models use a constant on the link scale.
+  linear_data_variance <- faminfo$is_linear &&
+    !faminfo$is_tweedie &&
+    !identical(faminfo$family, "lognormal")
+  cumulative_link_variance <- .is_brms_cumulative(model) &&
+    approx_method != "observation_level"
+  needs_null_model <- !linear_data_variance && !cumulative_link_variance
   null_supplied <- model_null
   delayedAssign(
     "model_null",
@@ -300,12 +322,26 @@
 # deviations
 # -----------------------------------------------------------------------------
 .compute_variance_fixed <- function(model, mixed_effects_info) {
-  if (inherits(model, "coxme")) {
+  if (inherits(model, "brmsfit")) {
+    # population-level linear predictor, which includes terms like `mo()`,
+    # `s()`, `me()` and `gp()` that are not part of the model matrix. For
+    # ordinal models, the thresholds are not part of the linear predictor.
+    check_if_installed("brms")
+    linpred <- brms::posterior_linpred(model, re_formula = NA)
+    stats::var(colMeans(linpred))
+  } else if (inherits(model, "coxme")) {
     mixed_effects_info$X <- mixed_effects_info$X[, -1, drop = FALSE] # remove intercept
     with(mixed_effects_info, stats::var(as.vector(beta %*% t(X))))
   } else {
     with(mixed_effects_info, stats::var(as.vector(beta %*% t(X))))
   }
+}
+
+
+# brms models with a cumulative family, for which the latent variable has a
+# fixed residual variance, as for binomial models
+.is_brms_cumulative <- function(model) {
+  inherits(model, "brmsfit") && identical(model$family$family, "cumulative")
 }
 
 
@@ -504,7 +540,8 @@
   } else if (
     faminfo$is_binomial ||
       faminfo$is_betabinomial ||
-      (faminfo$is_ordinal && inherits(model, "glmmTMB"))
+      (faminfo$is_ordinal && inherits(model, "glmmTMB")) ||
+      .is_brms_cumulative(model)
   ) {
     # binomial / bernoulli / cumulative link  ----
     # -------------------------------------------
@@ -519,8 +556,16 @@
     # also used for the beta-binomial overdispersion. It needs the null model,
     # which is fitted only if one of the two is requested
     pmean <- NULL
-    if (!faminfo$is_ordinal && (identical(approx_method, "observation_level") || isTRUE(faminfo$is_betabinomial))) {
-      pmean <- .obs_level_variance(model_null, revar_null, model = model, verbose = verbose)
+    if (
+      !faminfo$is_ordinal &&
+        (identical(approx_method, "observation_level") || isTRUE(faminfo$is_betabinomial))
+    ) {
+      pmean <- .obs_level_variance(
+        model_null,
+        revar_null,
+        model = model,
+        verbose = verbose
+      )
     }
 
     # sanity check - clmm-models are "binomial" but have no pmean

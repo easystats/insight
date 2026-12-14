@@ -21,7 +21,7 @@ count_null_fits <- function(expr) {
 expect_same_variances <- function(m, ...) {
   expected <- get_variance(m, null_model = null_model(m), verbose = FALSE, ...)
   observed <- get_variance(m, verbose = FALSE, ...)
-  expect_identical(names(observed), names(expected))
+  expect_named(observed, names(expected))
   expect_equal(observed, expected, tolerance = 1e-10, ignore_attr = TRUE)
 }
 
