@@ -1,3 +1,5 @@
+skip_on_cran()
+
 test_that("get_datagrid - data from models", {
   m1 <- lm(hp ~ ordered(cyl), data = mtcars)
   m2 <- lm(hp ~ as.ordered(cyl), data = mtcars)
@@ -244,7 +246,7 @@ test_that("get_datagrid - data", {
       "Sepal.Width"
     ]),
     median(iris$Sepal.Width)
-  ) # nolint
+  )
   expect_identical(dim(get_datagrid(mtcars, by = "gear", length = NA)), c(3L, 11L))
 
   expect_identical(
@@ -346,8 +348,6 @@ test_that("get_datagrid - models", {
     dim(get_datagrid(mod, include_random = FALSE, include_smooth = FALSE)),
     c(10L, 1L)
   )
-
-  skip_on_cran()
 
   # GAMM4
   mod <- gamm4::gamm4(
@@ -1092,7 +1092,6 @@ test_that("get_datagrid - functions mode and integer", {
 
 
 test_that("get_datagrid - multivariate", {
-  skip_on_cran()
   skip_if_not_installed("curl")
   skip_if_offline()
   skip_if_not_installed("httr2")
@@ -1129,7 +1128,6 @@ skip_if_not_installed("withr")
 withr::with_environment(
   new.env(),
   test_that("get_datagrid - marginaleffects, avg_slopes, Bayesian", {
-    skip_on_cran()
     skip_if_not_installed("curl")
     skip_if_offline()
     skip_if_not_installed("brms")
@@ -1455,4 +1453,45 @@ test_that("get_datagrid - weighted data grids, models with weights", {
 
   expect_identical(dim(out1), c(18L, 4L))
   expect_identical(dim(out2), c(18L, 5L))
+})
+
+test_that("get_datagrid, numeric variable with only missing values", {
+  d <- data.frame(x = c(NA_real_, NA, NA), g = factor(c("a", "b", "a")))
+  expect_error(get_datagrid(d, by = "x"), "`x`", fixed = TRUE)
+  expect_error(get_datagrid(d, by = "x"), "only missing values", fixed = TRUE)
+  expect_error(get_datagrid(d, by = c("g", "x")), "`x`", fixed = TRUE)
+  # values specified by the user do not need data
+  expect_identical(get_datagrid(d, by = "x = c(1, 2)")$x, c(1, 2))
+})
+
+test_that("get_datagrid, whole numbers with missing values", {
+  expect_identical(get_datagrid(c(1, 2, NA), length = 10), c(1, 2))
+  d <- data.frame(x = c(1, 2, 3, NA))
+  expect_identical(get_datagrid(d, by = "x", length = 10)$x, c(1, 2, 3))
+})
+
+test_that("get_datagrid, Date variables", {
+  d <- data.frame(
+    dt = as.Date("2020-01-01") + c(0:8, NA),
+    y = 1:10,
+    g = rep(c("a", "b"), 5)
+  )
+  out <- get_datagrid(d, by = "dt", length = 3)
+  expect_s3_class(out$dt, "Date")
+  expect_identical(out$dt, as.Date(c("2020-01-01", "2020-01-05", "2020-01-09")))
+  # fewer unique days than `length`: all days
+  expect_identical(nrow(get_datagrid(d, by = "dt")), 9L)
+  out <- get_datagrid(d, by = c("dt", "g"), length = 3)
+  expect_identical(dim(out), c(6L, 3L))
+  expect_s3_class(out$dt, "Date")
+  m <- lm(y ~ dt, data = d)
+  out <- get_datagrid(m, by = "dt", length = 4)
+  expect_s3_class(out$dt, "Date")
+  expect_identical(nrow(out), 4L)
+  # only missing values
+  expect_error(
+    get_datagrid(data.frame(dt = as.Date(NA) + 0:2), by = "dt"),
+    "`dt`",
+    fixed = TRUE
+  )
 })

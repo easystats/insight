@@ -166,6 +166,9 @@
   the scale of the linear predictor. Other non-gaussian random effects return
   `NA` with a warning.
 
+* `get_datagrid()` supports variables of class `Date` in `by`. Before, it failed
+  with "`x` must be a statistical model".
+
 * `get_predicted()` for models from package *sdmTMB* gains `include_random`.
   With `include_random = TRUE`, predictions include the spatial and
   spatiotemporal random fields and random intercepts. The default still
@@ -270,6 +273,16 @@
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
+
+* `get_datagrid()` gives an error that names the variable for numeric variables
+  in `by` that contain only missing values. Before, the error was "missing
+  value where TRUE/FALSE needed".
+
+* `get_datagrid()` no longer fails for numeric variables that contain whole
+  numbers and missing values.
+
+* `export_table()` uses the minimum column width in `width` also when `align`
+  is specified. Before, `width` was ignored in this case.
 
 * `get_predicted()` for `lm` and `glm` models fit with `na.action = na.exclude`
   returns one value per row of the original data, as `predict()` does. The

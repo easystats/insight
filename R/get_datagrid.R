@@ -516,6 +516,19 @@ get_datagrid.data.frame <- function(
       # Get datagrids
       for (i in seq_along(numvars)) {
         num <- numvars[i]
+        # no spread of values can be created for a variable without values,
+        # unless the values are specified by the user
+        if (
+          all(is.na(x[[num]])) &&
+            is.na(specs[specs$varname == num, "expression"]) &&
+            !is.na(length[i])
+        ) {
+          format_error(paste0(
+            "Variable `",
+            num,
+            "` in `by` contains only missing values. A data grid cannot be created for it."
+          ))
+        }
         nums[[num]] <- get_datagrid(
           x[[num]],
           by = specs[specs$varname == num, "expression"],
@@ -676,6 +689,32 @@ get_datagrid.numeric <- function(
 
 #' @export
 get_datagrid.double <- get_datagrid.numeric
+
+
+## Dates ------------------------------------
+
+#' @rdname get_datagrid
+#' @export
+get_datagrid.Date <- function(x, length = 10, range = "range", digits = 0, ...) {
+  # dates are days since 1970-01-01, so we create the spread on the numbers and
+  # round to whole days
+  out <- get_datagrid.numeric(
+    as.numeric(x),
+    length = length,
+    range = range,
+    digits = 0,
+    ...
+  )
+  # an expression in `by` may return dates as text
+  if (is.character(out)) {
+    out <- as.Date(out)
+  } else if (is.numeric(out)) {
+    out_names <- names(out)
+    out <- as.Date(out, origin = "1970-01-01")
+    names(out) <- out_names
+  }
+  out
+}
 
 
 ## Factors & Characters ----------------------------------------------------
@@ -1698,7 +1737,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
     # protect_integers = FALSE
     if (
       isTRUE(list(...)$is_first_predictor) &&
-        all(.is_integer(x)) &&
+        all(.is_integer(x), na.rm = TRUE) &&
         n_unique(x) < length &&
         protect_integers
     ) {
@@ -1711,7 +1750,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
   # we still have these two or three values after creating the spread. This
   # behaviour can only be overriden by setting protect_integers = FALSE
   if (
-    all(.is_integer(x)) && n_unique(x) < length && range == "range" && protect_integers
+    all(.is_integer(x), na.rm = TRUE) && n_unique(x) < length && range == "range" && protect_integers
   ) {
     length <- n_unique(x)
   }
