@@ -1132,12 +1132,16 @@ print.insight_table <- function(x, ...) {
   # re-align the columns again.
 
   if (!is.null(align) && length(align) == 1) {
+    # the cells are padded to the minimum width in `width` before. Trimming
+    # white space for the alignment would remove this padding, so we keep it.
+    keep_width <- is.numeric(col_width) && length(col_width) == 1
     for (i in seq_len(ncol(final))) {
       # if we have indented groups, we skip the first alignment, else all
       # indentions are lost
       if (skip_first_align && i == 1) {
         next
       }
+      cell_width <- if (keep_width) max(nchar(final[, i], type = "width")) else 0L
       align_char <- ""
       if (!align %in% c("left", "right", "center", "firstleft")) {
         align_char <- substr(align, i, i)
@@ -1145,17 +1149,17 @@ print.insight_table <- function(x, ...) {
 
       # left alignment, or at least first line only left?
       if (align == "left" || (align == "firstleft" && i == 1) || align_char == "l") {
-        final[, i] <- format(trim_ws(final[, i]), justify = "left")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "left")
         col_align[i] <- "left"
 
         # right-alignment
       } else if (align == "right" || align_char == "r") {
-        final[, i] <- format(trim_ws(final[, i]), justify = "right")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "right")
         col_align[i] <- "right"
 
         # else, center
       } else {
-        final[, i] <- format(trim_ws(final[, i]), justify = "centre")
+        final[, i] <- format(trim_ws(final[, i]), width = cell_width, justify = "centre")
         col_align[i] <- "centre"
       }
     }
@@ -1357,7 +1361,7 @@ print.insight_table <- function(x, ...) {
   # "final" is a matrix here. we now paste each row into a character string,
   # add separator chars etc. The lines are collected in a vector and pasted
   # once, because appending to one string is quadratic in the number of rows.
-  lines <- character(nrow(final) + 1L)
+  table_lines <- character(nrow(final) + 1L)
   n_lines <- 0L
   for (row in seq_len(nrow(final))) {
     # create a string for each row, where cells from original matrix are
@@ -1380,10 +1384,10 @@ print.insight_table <- function(x, ...) {
         is_last_row = row == nrow(final)
       )
       n_lines <- n_lines + 1L
-      lines[n_lines] <- empty_line_with_cross
+      table_lines[n_lines] <- empty_line_with_cross
     } else {
       n_lines <- n_lines + 1L
-      lines[n_lines] <- final_row
+      table_lines[n_lines] <- final_row
     }
 
     # After first row, we might have a separator row
@@ -1400,11 +1404,11 @@ print.insight_table <- function(x, ...) {
       )
       # add separator row after header line
       n_lines <- n_lines + 1L
-      lines[n_lines] <- header_line
+      table_lines[n_lines] <- header_line
     }
   }
   if (n_lines > 0L) {
-    rows <- paste0(rows, paste0(lines[seq_len(n_lines)], "\n", collapse = ""))
+    rows <- paste0(rows, paste0(table_lines[seq_len(n_lines)], "\n", collapse = ""))
   }
 
   # we table is split into multiple parts, we remove duplicated separator lines
@@ -1851,17 +1855,13 @@ print.insight_table <- function(x, ...) {
     header <- paste0(header, tablecol, "|")
   }
 
-  # Transform to character
-  rows <- NULL
-  for (row in seq_len(nrow(final))) {
-    final_row <- paste0("|", paste0(final[row, ], collapse = "|"), "|", collapse = "")
-    rows <- c(rows, final_row)
-
-    # First row separation
-    if (row == 1) {
-      rows <- c(rows, header)
-    }
-  }
+  # Collect all rows before inserting the separator after the header row.
+  rows <- vapply(
+    seq_len(nrow(final)),
+    function(row) paste0("|", paste(final[row, ], collapse = "|"), "|"),
+    character(1)
+  )
+  rows <- append(rows, header, after = 1L)
 
   if (!is.null(caption)) {
     if (!is.null(subtitle)) {

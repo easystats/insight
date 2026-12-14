@@ -1,7 +1,7 @@
 Type: Package
 Package: insight
 Title: Easy Access to Model Information for Various Model Objects
-Version: 1.7.0.30
+Version: 1.7.0.39
 Authors@R:
     c(person(given = "Daniel",
              family = "Lüdecke",
@@ -99,6 +99,7 @@ Suggests:
     BSDA,
     bdsmatrix,
     betareg,
+    bife,
     biglm,
     BH,
     blavaan (>= 0.5-5),
@@ -150,8 +151,10 @@ Suggests:
     gmnl,
     grDevices,
     gt,
+    h2o,
     httptest2,
     httr2,
+    INLA,
     interp,
     ivreg,
     JM,
@@ -223,6 +226,8 @@ Suggests:
     sampleSelection,
     serp,
     spaMM,
+    spatialreg,
+    spdep,
     speedglm,
     splines,
     statmod,
@@ -243,6 +248,7 @@ Suggests:
     WeightIt,
     withr,
     workflows
+Additional_repositories: https://inla.r-inla-download.org/R/stable
 VignetteBuilder:
     knitr
 Encoding: UTF-8

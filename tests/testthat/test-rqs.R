@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not(getRversion() >= "4.2.0")
 skip_if_not_installed("quantreg")
 
@@ -29,7 +30,7 @@ test_that("find_random", {
 })
 
 test_that("get_random", {
-  expect_warning(get_random(m1))
+  expect_warning(get_random(m1), regexp = "random effects")
 })
 
 test_that("find_response", {
