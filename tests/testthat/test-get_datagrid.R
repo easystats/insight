@@ -1495,3 +1495,60 @@ test_that("get_datagrid, Date variables", {
     fixed = TRUE
   )
 })
+
+test_that("get_datagrid, range = 'iqr' with missing values", {
+  x <- iris$Sepal.Length
+  x[c(1, 50, 100)] <- NA
+  expect_identical(
+    get_datagrid(x, range = "iqr", digits = 15),
+    get_datagrid(x[!is.na(x)], range = "iqr", digits = 15)
+  )
+  expect_equal(
+    get_datagrid(x, range = "iqr", ci = 0.5, length = 2, digits = 15),
+    unname(stats::quantile(x, c(0.25, 0.75), na.rm = TRUE)),
+    tolerance = 1e-12
+  )
+})
+
+test_that("get_datagrid, preserve_range with non-default row names", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b"), each = 10), x = c(1:10, 101:110), y = rnorm(20))
+  d$x[1:2] <- NA
+  m <- lm(y ~ g * x, data = d)
+  out <- get_datagrid(m, by = c("g", "x"), length = 3)
+  expect_identical(as.character(out$g), c("a", "b"))
+  expect_identical(out$x, c(3, 110))
+  # same result for a model fit on data with default row names
+  d2 <- d[3:20, ]
+  row.names(d2) <- NULL
+  out2 <- get_datagrid(lm(y ~ g * x, data = d2), by = c("g", "x"), length = 3)
+  expect_identical(out$x, out2$x)
+  # changing the numeric range within a factor level
+  d3 <- d2[!(d2$g == "a" & d2$x > 5), ]
+  out3 <- get_datagrid(lm(y ~ g * x, data = d3), by = c("g", "x"), length = 3)
+  expect_identical(out3$x, c(3, 110))
+})
+
+test_that("get_datagrid preserves ranges for all observed factor combinations", {
+  d <- data.frame(
+    a = factor(c("low", "low", "high", "high"), levels = c("low", "high")),
+    b = factor(c("x", "x", "y", "y")),
+    num = c(1, 2, 9, 10)
+  )
+  grid <- get_datagrid(d, by = c("a", "b", "num"), length = 3, preserve_range = TRUE)
+  expect_identical(as.character(grid$a), c("low", "high"))
+  expect_identical(as.character(grid$b), c("x", "y"))
+  expect_identical(grid$num, c(1, 10))
+})
+
+test_that("get_datagrid preserves ranges for labels containing separators", {
+  d <- data.frame(
+    a = factor(c("a\rb", "a\rb", "a", "a"), levels = c("a\rb", "a")),
+    sep = factor(c("c", "c", "b\rc", "b\rc"), levels = c("c", "b\rc")),
+    num = c(1, 2, 9, 10)
+  )
+  grid <- get_datagrid(d, by = c("a", "sep", "num"), length = 3, preserve_range = TRUE)
+  expect_identical(as.character(grid$a), c("a\rb", "a"))
+  expect_identical(as.character(grid$sep), c("c", "b\rc"))
+  expect_identical(grid$num, c(1, 10))
+})
