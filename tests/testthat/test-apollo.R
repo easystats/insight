@@ -189,3 +189,54 @@ test_that("model_info, apollo, mixed logit", {
   expect_false(info$is_binomial)
   expect_identical(find_parameters(m_mixl, flatten = TRUE), names(beta_mixl))
 })
+
+test_that("model_info, apollo, nested logit", {
+  control_nl <- control
+  control_nl$modelName <- "NL_test"
+  beta_nl <- c(asc_bus = 0, b_time = 0, b_cost = 0, lambda_PT = 0.9)
+  probabilities_nl <- function(apollo_beta, apollo_inputs, functionality = "estimate") {
+    apollo_attach(apollo_beta, apollo_inputs)
+    on.exit(apollo_detach(apollo_beta, apollo_inputs))
+    V <- list(
+      car = b_time * time_car + b_cost * cost_car,
+      bus = asc_bus + b_time * time_bus + b_cost * cost_bus,
+      rail = b_time * time_rail + b_cost * cost_rail
+    )
+    nl_settings <- list(
+      alternatives = c(car = 1, bus = 2, rail = 4),
+      avail = list(car = av_car, bus = av_bus, rail = av_rail),
+      choiceVar = choice,
+      utilities = V,
+      nlNests = list(root = 1, PT = lambda_PT),
+      nlStructure = list(root = c("car", "PT"), PT = c("bus", "rail"))
+    )
+    P <- list(model = apollo_nl(nl_settings, functionality))
+    P <- apollo_panelProd(P, apollo_inputs, functionality)
+    P <- apollo_prepareProb(P, apollo_inputs, functionality)
+    return(P)
+  }
+  d_nl <- d[d$choice %in% c(1, 2, 4), ]
+  inputs_nl <- withr::with_output_sink(
+    nullfile(),
+    apollo_validateInputs(
+      apollo_beta = beta_nl,
+      apollo_fixed = character(0),
+      database = d_nl,
+      apollo_control = control_nl
+    )
+  )
+  m_nl <- withr::with_output_sink(
+    nullfile(),
+    apollo_estimate(
+      beta_nl,
+      character(0),
+      probabilities_nl,
+      inputs_nl,
+      estimate_settings = settings
+    )
+  )
+  expect_identical(unname(m_nl$modelTypeList), "NL")
+  # the nesting parameter lambda_PT is not a logit coefficient
+  expect_false(model_info(m_nl)$is_logit)
+  expect_identical(find_parameters(m_nl, flatten = TRUE), names(beta_nl))
+})

@@ -7,9 +7,11 @@
   `get_varcov()`, `get_statistic()`, `find_statistic()` and `n_obs()` work for
   these models. Fixed parameters are dropped, because they have no standard
   error. `get_varcov()` returns the matrix that `summary()` of apollo uses (bootstrap
-  if available, otherwise robust); `vcov` also accepts `"classical"`. Mixed
-  logit models and models with several likelihoods get the generic
-  `model_info()`. `get_data()` returns
+  if available, otherwise robust); `vcov` also accepts `"classical"`. `model_info()`
+  reports a logit link for multinomial logit and exploded logit models. Nested
+  logit, cross-nested logit and mixed logit models and models with several
+  likelihoods get the generic `model_info()`, because their nesting or
+  distribution parameters are not logit coefficients. `get_data()` returns
   `NULL`, because apollo does not store the data in the model object
   (strengejacke/sjPlot#539).
 

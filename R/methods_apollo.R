@@ -16,10 +16,11 @@ model_info.apollo <- function(x, verbose = TRUE, ...) {
   if (is.na(model_type)) {
     return(.retrieve_model_info(x, verbose = verbose, ...))
   }
-  if (model_type %in% c("MNL", "NL", "CNL", "EL")) {
-    # discrete choice models with logit kernel. Apollo estimates one set of
-    # coefficients, not one set per response level, so the family is not
-    # "categorical".
+  if (model_type %in% c("MNL", "EL")) {
+    # discrete choice models with logit kernel and coefficients only. Apollo
+    # estimates one set of coefficients, not one set per response level, so the
+    # family is not "categorical". NL and CNL models have nesting or allocation
+    # parameters that are not logit coefficients and get the generic info.
     .retrieve_model_info(
       x,
       fitfam = "logit",
