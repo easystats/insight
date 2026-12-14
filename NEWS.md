@@ -243,6 +243,9 @@
 
 ## Bug fixes
 
+* `model_info()`, `link_function()` and `link_inverse()` work for models of
+  class `Sarlm` (package *spatialreg*).
+
 * `format_table()` renames all standardized columns of a table. Before, a
   table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
   `Std_MAP`) kept the raw column names and raised warnings about object
