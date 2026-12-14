@@ -1488,7 +1488,7 @@ model_info.gbm <- function(x, ...) {
 model_info.MCMCglmm <- function(x, ...) {
   .retrieve_model_info(
     x = x,
-    fitfam = x$Residual$family,
+    fitfam = unique(x$Residual$family)[1],
     logit.link = FALSE,
     link.fun = "",
     ...

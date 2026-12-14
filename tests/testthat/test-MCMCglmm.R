@@ -201,3 +201,25 @@ test_that("is_multivariate", {
 test_that("find_statistic", {
   expect_null(find_statistic(mod_mcmcglmm))
 })
+
+test_that("model_info, categorical response with several traits", {
+  set.seed(123)
+  d <- data.frame(
+    y = factor(sample(letters[1:4], 200, replace = TRUE)),
+    x = rnorm(200)
+  )
+  m <- MCMCglmm::MCMCglmm(
+    y ~ x,
+    rcov = ~ idh(trait):units,
+    family = "categorical",
+    data = d,
+    verbose = FALSE,
+    nitt = 1300,
+    burnin = 300,
+    thin = 1,
+    prior = list(R = list(V = diag(3), nu = 3))
+  )
+  out <- model_info(m)
+  expect_true(out$is_multinomial)
+  expect_false(out$is_binomial)
+})
