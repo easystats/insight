@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_on_os(c("mac", "linux"))
 skip_if_not_installed("MCMCglmm")
 
