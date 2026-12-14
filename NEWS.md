@@ -90,6 +90,12 @@
 
 ## Changes
 
+* `model_info()` and `get_statistic()` work for `bifeAPEs` objects from
+  `bife::get_APEs()`. Before, `model_info()` returned `NULL`, so
+  `sjPlot::plot_model()` and `sjPlot::tab_model()` failed for them. Average
+  partial effects are on the response scale and are reported as linear
+  coefficients (strengejacke/sjPlot#771).
+
 * `get_variance()` (and hence `performance::r2_nakagawa()` and
   `performance::icc()`) computes the distribution-specific variance for
   further **glmmTMB** families (#889). Zero-inflated and hurdle models
