@@ -152,7 +152,7 @@ test_that("find_transformation keeps constants for all spellings", {
     "log(y + 0.1410131 + 0.01)" = "log(x+0.1510131)",
     "log(y + 2 - 1)" = "log(x+1)",
     "log(y + pi)" = "log(x+3.14159265358979)",
-    "log(scale(y) + 3)" = "log(x+3)",
+    "log(scale(y) + 3)" = "log",
     "log(y - 1, base = 2)" = "log(x,base=2)",
     "log(y, base = 10)" = "log(x,base=10)",
     "log(y, 10)" = "log(x,base=10)",
@@ -171,6 +171,25 @@ test_that("find_transformation keeps constants for all spellings", {
     expect_identical(find_transformation(names(expected)[i]), unname(expected[i]), info = names(expected)[i])
   }
   expect_null(find_transformation("sqrt(40 - y)"))
+  # shifted calls inside log() and sqrt() keep the result of earlier versions
+  nested <- c(
+    "log(scale(y) + 3)" = "log",
+    "log(sqrt(y) + 1)" = "log",
+    "log(abs(y) + 1)" = "log",
+    "log(exp(y) + 1)" = "log",
+    "log(log(y) + 1)" = "log",
+    "log(I(y) + 1)" = "log",
+    "log(sqrt(y) - 1)" = "log",
+    "log(2 - sqrt(y))" = "log",
+    "log(scale(y) - 3)" = "log",
+    "log(1 + sqrt(y))" = "log(x+1)",
+    "sqrt(abs(y) + 1)" = "sqrt",
+    "sqrt(scale(y) + 3)" = "sqrt"
+  )
+  for (i in seq_along(nested)) {
+    expect_identical(find_transformation(names(nested)[i]), unname(nested[i]), info = names(nested)[i])
+  }
+  expect_equal(get_transformation("log(scale(y) + 3)")$inverse(1), exp(1), tolerance = 1e-8)
   # inverse functions include the constant
   expect_equal(get_transformation("I(log(y + 2))")$inverse(1), exp(1) - 2, tolerance = 1e-8)
   expect_equal(get_transformation("log(y + 0.1410131 + 0.01)")$inverse(1), exp(1) - 0.1510131, tolerance = 1e-8)
