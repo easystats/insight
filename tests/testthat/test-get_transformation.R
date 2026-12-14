@@ -152,7 +152,6 @@ test_that("find_transformation keeps constants for all spellings", {
     "log(y + 0.1410131 + 0.01)" = "log(x+0.1510131)",
     "log(y + 2 - 1)" = "log(x+1)",
     "log(y + pi)" = "log(x+3.14159265358979)",
-    "log(scale(y) + 3)" = "log",
     "log(y - 1, base = 2)" = "log(x,base=2)",
     "log(y, base = 10)" = "log(x,base=10)",
     "log(y, 10)" = "log(x,base=10)",
@@ -171,25 +170,26 @@ test_that("find_transformation keeps constants for all spellings", {
     expect_identical(find_transformation(names(expected)[i]), unname(expected[i]), info = names(expected)[i])
   }
   expect_null(find_transformation("sqrt(40 - y)"))
-  # shifted calls inside log() and sqrt() keep the result of earlier versions
+  # shifted calls inside log() and sqrt() have no known inverse
   nested <- c(
-    "log(scale(y) + 3)" = "log",
-    "log(sqrt(y) + 1)" = "log",
-    "log(abs(y) + 1)" = "log",
-    "log(exp(y) + 1)" = "log",
-    "log(log(y) + 1)" = "log",
-    "log(I(y) + 1)" = "log",
-    "log(sqrt(y) - 1)" = "log",
-    "log(2 - sqrt(y))" = "log",
-    "log(scale(y) - 3)" = "log",
-    "log(1 + sqrt(y))" = "log(x+1)",
-    "sqrt(abs(y) + 1)" = "sqrt",
-    "sqrt(scale(y) + 3)" = "sqrt"
+    "log(scale(y) + 3)", "log(sqrt(y) + 1)", "log(abs(y) + 1)", "log(exp(y) + 1)",
+    "log(log(y) + 1)", "log(I(y) + 1)", "log(sqrt(y) - 1)", "log(2 - sqrt(y))",
+    "log(scale(y) - 3)", "log(1 + sqrt(y))", "log(y / 2 + 1)", "log(y^2 + 1)",
+    "log(-y + 3)", "sqrt(abs(y) + 1)", "sqrt(scale(y) + 3)", "sqrt(log(y) + 1)",
+    "sqrt(y / 2 + 1)"
   )
-  for (i in seq_along(nested)) {
-    expect_identical(find_transformation(names(nested)[i]), unname(nested[i]), info = names(nested)[i])
+  for (i in nested) {
+    expect_null(find_transformation(i), info = i)
+    expect_null(get_transformation(i), info = i)
   }
-  expect_equal(get_transformation("log(scale(y) + 3)")$inverse(1), exp(1), tolerance = 1e-8)
+  m <- lm(log(abs(mpg) + 1) ~ hp, data = mtcars)
+  expect_null(find_transformation(m))
+  expect_null(get_loglikelihood_adjustment(m))
+  expect_warning(get_loglikelihood(m, check_response = TRUE), regex = "Could not compute")
+  # find_terms() splits this response at the "+"
+  expect_null(find_transformation(lm(log(1 + sqrt(mpg)) ~ hp, data = mtcars)))
+  # constants made of calls are still constants
+  expect_identical(find_transformation("log(y + sqrt(4))"), "log(x+2)")
   # inverse functions include the constant
   expect_equal(get_transformation("I(log(y + 2))")$inverse(1), exp(1) - 2, tolerance = 1e-8)
   expect_equal(get_transformation("log(y + 0.1410131 + 0.01)")$inverse(1), exp(1) - 0.1510131, tolerance = 1e-8)

@@ -267,8 +267,17 @@
   so that predictions were back-transformed without the constant. It now
   returns `"log(x+-2)"` and `"sqrt(x+-3)"`, detects constants written first
   (`log(2 + y)`). Constants are summed (`log(y + 1 + 1)`), found inside `I()`
-  and parentheses, and may be named base constants such as `pi`. Shifts of nested calls such as `log(scale(y) + 3)` return what earlier versions returned. `log(2 - y)`
+  and parentheses, and may be named base constants such as `pi`. `log(2 - y)`
   returns `"log(2-x)"` and `sqrt(2 - y)` returns `NULL`.
+
+* `find_transformation()` and `get_transformation()` return `NULL` (unknown
+  transformation) for responses with a nested call in a shifted term, such as
+  `log(scale(y) + 3)`, `log(1 + sqrt(y))`, `log(y / 2 + 1)` or
+  `sqrt(abs(y) + 1)`. Before, they returned `"log"`, `"log(x+1)"` or `"sqrt"` (or
+  a parse error for some `sqrt()` terms), so that back-transformed predictions
+  and log-likelihood adjustments were wrong without a message.
+  `get_loglikelihood(check_response = TRUE)` now warns if the transformation of
+  the response is unknown, and does not adjust the log-likelihood.
 
 * `get_transformation()` returns the functions for `log(c - y)`, with the
   inverse `c - exp(x)`. `get_loglikelihood(check_response = TRUE)`,

@@ -654,7 +654,12 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
   if (isTRUE(check_response)) {
     # check if we have transformed response, and if so, adjust LogLik
     response_transform <- find_transformation(x)
-    if (!is.null(response_transform) && !identical(response_transform, "identity")) {
+    if (is.null(response_transform) && isTRUE(verbose)) {
+      # unknown transformation of the response, e.g. `log(scale(y) + 3)`
+      format_warning(
+        "Could not compute corrected log-likelihood for models with transformed response. Log-likelihood value is probably inaccurate."
+      )
+    } else if (!is.null(response_transform) && !identical(response_transform, "identity")) {
       # get log-likelihood adjustment-value
       ll_adjustment <- get_loglikelihood_adjustment(x)
       if (is.null(ll_adjustment) && isTRUE(verbose)) {

@@ -126,14 +126,17 @@ find_transformation.character <- function(x, ...) {
   # remove whitespaces
   x <- gsub(" ", "", x, fixed = TRUE)
 
+  # shifted calls like log(scale(y) + 3) or sqrt(abs(y) + 1) cannot be
+  # back-transformed
+  if (.has_nested_call(x, "log") || .has_nested_call(x, "sqrt")) {
+    return(NULL)
+  }
+
   # log-transformation
   if (any(grepl("log\\((.*)\\)", x))) {
     # do we have log-log models?
     if (grepl("log\\(log\\((.*)\\)\\)", x)) {
       transform_fun <- "log-log"
-    } else if (.has_nested_call(x, "log")) {
-      # shifted calls like log(scale(y) + 3): keep the previous result
-      transform_fun <- .legacy_log_transformation(x)
     } else {
       plus_minus <- NULL
       base_value <- NULL
@@ -183,24 +186,14 @@ find_transformation.character <- function(x, ...) {
     transform_fun <- "exp"
   } else if (any(grepl("sqrt\\((.*)\\)", x))) {
     # sqrt-transformation
-    if (.has_nested_call(x, "sqrt")) {
-      # shifted calls like sqrt(abs(y) + 1): keep the previous result
-      plus_minus <- .safe(eval(parse(text = gsub("sqrt\\(([^,\\+)]*)(.*)\\)", "\\2", x))))
-      if (is.null(plus_minus) || is.function(plus_minus)) {
-        transform_fun <- "sqrt"
-      } else {
-        transform_fun <- paste0("sqrt(x+", plus_minus, ")")
-      }
+    plus_minus <- .arithmetic_constant(x, "sqrt")
+    if (is.null(plus_minus)) {
+      transform_fun <- "sqrt"
+    } else if (plus_minus$sign < 0) {
+      # sqrt(number - x) cannot be back-transformed
+      return(NULL)
     } else {
-      plus_minus <- .arithmetic_constant(x, "sqrt")
-      if (is.null(plus_minus)) {
-        transform_fun <- "sqrt"
-      } else if (plus_minus$sign < 0) {
-        # sqrt(number - x) cannot be back-transformed
-        return(NULL)
-      } else {
-        transform_fun <- paste0("sqrt(x+", plus_minus$constant, ")")
-      }
+      transform_fun <- paste0("sqrt(x+", plus_minus$constant, ")")
     }
   } else if (any(startsWith(x, "1/"))) {
     # inverse-transformation
@@ -225,8 +218,9 @@ find_transformation.character <- function(x, ...) {
 
 # helper -----------------------------
 
-# TRUE if the shifted term inside `fun(...)` contains a call to a function other
-# than arithmetic operators and parentheses, e.g. `log(scale(y) + 3)`.
+# TRUE if a shifted term inside `fun(...)` contains a data-dependent call other
+# than parentheses, e.g. `log(scale(y) + 3)` or `log(y / 2 + 1)`. The summands
+# `y + c` are not nested, constants like `exp(1)` do not count.
 .has_nested_call <- function(term, fun) {
   for (i in term) {
     expr <- .safe(str2lang(i), on_error = NULL)
@@ -240,49 +234,16 @@ find_transformation.character <- function(x, ...) {
     if (is.call(expr) && identical(as.character(expr[[1L]]), fun) && length(expr) == 2L) {
       summands <- .signed_summands(expr[[2L]])
       if (length(summands) > 1L) {
+        summands <- Filter(function(s) !.is_constant(s$expr), summands)
         nested <- setdiff(
           unlist(lapply(summands, function(s) setdiff(all.names(s$expr), all.vars(s$expr)))),
-          c("+", "-", "*", "/", "^", "(")
+          "("
         )
         return(length(nested) > 0L)
       }
     }
   }
   FALSE
-}
-
-
-# result of find_transformation() for log() before constants were parsed
-.legacy_log_transformation <- function(x) {
-  plus_minus <- NULL
-  base_value <- NULL
-  if (grepl("+", x, fixed = TRUE)) {
-    plus_minus <- .safe(eval(parse(text = gsub("log\\(([^,\\+)]*)(.*)\\)", "\\2", x))))
-    if (is.null(plus_minus)) {
-      plus_minus <- .safe(eval(parse(text = gsub("log\\(([^,\\+)]*)(.*)\\)", "\\1", x))))
-    }
-  } else if (grepl(",", x, fixed = TRUE)) {
-    base_value <- trim_ws(gsub(
-      ",",
-      "",
-      gsub("log\\(([^,\\+)]*)(.*)\\)", "\\2", x),
-      fixed = TRUE
-    ))
-    if (startsWith(base_value, "base")) {
-      base_value <- suppressWarnings(as.numeric(trim_ws(
-        gsub("base", "", gsub("=", "", base_value, fixed = TRUE), fixed = TRUE)
-      )))
-    }
-  }
-  if (
-    (is.null(plus_minus) || is.function(plus_minus)) && (is.null(base_value) || is.na(base_value))
-  ) {
-    "log"
-  } else if (!is.null(base_value) && !is.na(base_value)) {
-    paste0("log(x,base=", base_value, ")")
-  } else {
-    paste0("log(x+", plus_minus, ")")
-  }
 }
 
 
@@ -376,12 +337,20 @@ find_transformation.character <- function(x, ...) {
     !is.null(model_terms[["response"]]) &&
       inherits(conditional, "formula") &&
       length(unclass(conditional)) == 3L &&
-      .transformation_call(conditional[[2L]]) %in% c("+", "-", "*", "/", "^", "**", ":")
+      (.transformation_call(conditional[[2L]]) %in% c("+", "-", "*", "/", "^", "**", ":") ||
+        .has_unbalanced_parentheses(model_terms[["response"]]))
   ) {
     model_terms[["response"]] <- safe_deparse(conditional[[2L]])
   }
   model_terms
 }
+
+# find_terms() splits `log(1 + sqrt(y))` into "log(1" and "sqrt(y))"
+.has_unbalanced_parentheses <- function(x) {
+  any(lengths(regmatches(x, gregexpr("(", x, fixed = TRUE))) !=
+    lengths(regmatches(x, gregexpr(")", x, fixed = TRUE))))
+}
+
 
 .transformation_call <- function(expr) {
   while (
