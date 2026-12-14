@@ -299,7 +299,7 @@ The same table renders to HTML, LaTeX, Word, and other formats.
 | 1                               | B     | \[ 1.23, 3.61\]  | 0.340 |
 | Note. CI = confidence interval. |       |                  |       |
 
-Table 1 {#tinytable_36qqyu8trdp8ulg3frmp .table .tinytable
+Table 1 {#tinytable_ip9dl0r0ikw6gsnct78k .table .tinytable
 style="width: auto; margin-left: auto; margin-right: auto;"
 quarto-disable-processing="true"}
 
