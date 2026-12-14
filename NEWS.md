@@ -243,6 +243,12 @@
 
 ## Bug fixes
 
+* `get_statistic()` works for models from package *gmnl*. Before, it returned
+  an error, because `coef(summary(x))` returns only the estimates for these
+  models. `parameters::model_parameters()`, `sjPlot::plot_model()` and
+  `sjPlot::tab_model()` now work for them, including models with interaction
+  terms (strengejacke/sjPlot#450).
+
 * `format_table()` renames all standardized columns of a table. Before, a
   table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
   `Std_MAP`) kept the raw column names and raised warnings about object
