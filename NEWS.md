@@ -234,6 +234,12 @@
 * The vignette on formatting, printing and exporting tables has a section on
   APA-style tables made with `export_table(format = "tt")` (#1184).
 
+* `export_table(format = "html")` adds subtitles to their own row group labels
+  when some data frames have different or missing subtitles. Row group labels
+  include the table's `Component` values. Tables with a `Component`,
+  `Effects`, `Group` or `Response` column contribute all footers to the source
+  notes (#631).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 
