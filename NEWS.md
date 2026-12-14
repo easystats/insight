@@ -249,6 +249,10 @@
 
 ## Bug fixes
 
+* `model_info()` no longer fails for *MCMCglmm* models with a categorical or
+  multinomial response that has more than two levels. Models with different
+  families per response now raise an informative error.
+
 * `get_statistic()` works for models from package *gmnl*. Before, it returned
   an error, because `coef(summary(x))` returns only the estimates for these
   models. `parameters::model_parameters()`, `sjPlot::plot_model()` and
