@@ -6,8 +6,10 @@
   `apollo`). `model_info()`, `find_parameters()`, `get_parameters()`,
   `get_varcov()`, `get_statistic()`, `find_statistic()` and `n_obs()` work for
   these models. Fixed parameters are dropped, because they have no standard
-  error. `get_varcov()` returns the classical covariance matrix by default and
-  the robust (sandwich) matrix with `vcov = "robust"`. `get_data()` returns
+  error. `get_varcov()` returns the matrix that `summary()` of apollo uses (bootstrap
+  if available, otherwise robust); `vcov` also accepts `"classical"`. Mixed
+  logit models and models with several likelihoods get the generic
+  `model_info()`. `get_data()` returns
   `NULL`, because apollo does not store the data in the model object
   (strengejacke/sjPlot#539).
 

@@ -3,8 +3,9 @@
 # `apollo_estimate()` returns a list of class `c("apollo", "bgw_mle")` (or
 # `c("apollo", "maxLik")`). It stores the estimates (`estimate`), the names of
 # fixed parameters (`apollo_fixed`), the classical covariance matrix (`varcov`,
-# based on the Hessian) and the robust (sandwich) covariance matrix
-# (`robvarcov`). Both matrices hold the free parameters only. The model
+# based on the Hessian), the robust (sandwich) covariance matrix (`robvarcov`)
+# and, if requested, the bootstrap covariance matrix (`bootvarcov`). These
+# matrices hold the free parameters only. The model
 # formulation is an R function and the data are a user-defined global object,
 # so neither a formula nor the data are stored in the fitted object.
 
@@ -12,6 +13,9 @@
 #' @export
 model_info.apollo <- function(x, verbose = TRUE, ...) {
   model_type <- .apollo_model_type(x)
+  if (is.na(model_type)) {
+    return(.retrieve_model_info(x, verbose = verbose, ...))
+  }
   if (model_type %in% c("MNL", "NL", "CNL", "EL")) {
     # discrete choice models with logit kernel. Apollo estimates one set of
     # coefficients, not one set per response level, so the family is not
@@ -72,13 +76,26 @@ get_parameters.apollo <- function(x, ...) {
 
 #' @export
 get_varcov.apollo <- function(x, vcov = NULL, verbose = TRUE, ...) {
-  vcov <- if (is.null(vcov)) "classical" else vcov
-  if (!is.character(vcov) || length(vcov) != 1L || !vcov %in% c("classical", "robust")) {
+  # like `summary.apollo()`: bootstrap if available, robust otherwise
+  if (is.null(vcov)) {
+    vcov <- if (!is.null(x$bootvarcov)) {
+      "bootstrap"
+    } else if (!is.null(x$robvarcov)) {
+      "robust"
+    } else {
+      "classical"
+    }
+  }
+  if (!is.character(vcov) || length(vcov) != 1L || !vcov %in% c("classical", "robust", "bootstrap")) {
     format_error(
-      "For models from package *apollo*, `vcov` must be `\"classical\"` or `\"robust\"`."
+      "For models from package *apollo*, `vcov` must be `\"classical\"`, `\"robust\"` or `\"bootstrap\"`."
     )
   }
-  vc <- if (vcov == "robust") x$robvarcov else x$varcov
+  vc <- switch(vcov,
+    classical = x$varcov,
+    robust = x$robvarcov,
+    bootstrap = x$bootvarcov
+  )
   if (is.null(vc)) {
     format_error(sprintf(
       "The %s covariance matrix is not available in this model.",
@@ -87,7 +104,10 @@ get_varcov.apollo <- function(x, vcov = NULL, verbose = TRUE, ...) {
   }
   params <- .apollo_parameter_names(x)
   vc <- as.matrix(vc)
-  dimnames(vc) <- list(params, params)
+  if (is.null(rownames(vc)) || is.null(colnames(vc))) {
+    dimnames(vc) <- list(params, params)
+  }
+  vc <- vc[params, params, drop = FALSE]
   .process_vcov(vc, verbose, ...)
 }
 
@@ -133,9 +153,12 @@ n_obs.apollo <- function(x, ...) {
 
 
 .apollo_model_type <- function(x) {
-  model_type <- unname(x$modelTypeList)
-  if (is.null(model_type) || length(model_type) == 0L) {
+  model_type <- as.character(unname(x$modelTypeList))
+  # mixed logit models and models that combine several likelihoods have no
+  # single model type; their parameters (e.g. standard deviations of random
+  # coefficients) must not be treated as logit coefficients
+  if (length(model_type) != 1L || isTRUE(x$apollo_control$mixing)) {
     return(NA_character_)
   }
-  as.character(model_type[1])
+  model_type
 }
