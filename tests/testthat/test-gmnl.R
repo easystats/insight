@@ -97,7 +97,7 @@ test_that("get_statistic and parameters, model with interaction", {
     sep = ""
   )
   void <- capture.output(
-    m2 <- gmnl::gmnl(
+    m2 <- gmnl::gmnl( # nolint: implicit_assignment_linter.
       choice ~ pf + cl + loc + wk + tod + seas + pf:cl | 0,
       data = electr,
       model = "mnl"
@@ -110,4 +110,30 @@ test_that("get_statistic and parameters, model with interaction", {
   expect_identical(attr(out, "statistic"), "z-statistic")
   expect_true("pf:cl" %in% find_parameters(m2, flatten = TRUE))
   expect_equal(get_parameters(m2)$Estimate, unname(ct[, 1]), tolerance = 1e-4)
+})
+
+test_that("get_statistic() keeps alternative-specific constants", {
+  data("Electricity", package = "mlogit")
+  electr <- mlogit::mlogit.data(
+    Electricity,
+    id.var = "id",
+    choice = "choice",
+    varying = 3:26,
+    shape = "wide",
+    sep = ""
+  )
+  void <- capture.output(
+    m3 <- gmnl::gmnl( # nolint: implicit_assignment_linter.
+      choice ~ pf + cl + loc + wk + tod + seas,
+      data = electr,
+      model = "mnl"
+    )
+  )
+  ct <- summary(m3)$CoefTable
+  out <- get_statistic(m3)
+  expect_identical(nrow(out), 9L)
+  expect_identical(out$Parameter, get_parameters(m3)$Parameter)
+  expect_identical(out$Parameter, find_parameters(m3, flatten = TRUE))
+  expect_identical(out$Parameter[1:3], c("2:(intercept)", "3:(intercept)", "4:(intercept)"))
+  expect_equal(out$Statistic, unname(ct[, 3]), tolerance = 1e-4)
 })
