@@ -271,6 +271,12 @@
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
 
+* `get_predicted()` with `ci` and a `data` argument that contains missing values
+  keeps those rows and returns `NA` for their predictions, standard errors, and
+  intervals. This includes mixed models fitted with *lme4*.
+
+* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+
 * `get_predicted()` with `predict = "prediction"` for binomial models with
   `cbind(successes, failures)` responses, or with proportions and prior
   weights, now uses the number of trials of each observation. Before, it used
