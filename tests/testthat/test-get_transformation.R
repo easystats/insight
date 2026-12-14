@@ -95,3 +95,15 @@ test_that("get_transformation - simple transformations", {
     expect_equal(c(fun$transformation(5), fun$inverse(5)), expected[[nm]], info = nm)
   }
 })
+
+test_that("get_transformation handles log(y + c) and sqrt(y + c)", {
+  m1 <- lm(log(mpg + 0.5) ~ hp, data = mtcars)
+  m2 <- lm(log(0.5 + mpg) ~ hp, data = mtcars)
+  m3 <- lm(sqrt(mpg + 2) ~ hp, data = mtcars)
+  expect_silent(fun1 <- get_transformation(m1))
+  expect_equal(c(fun1$transformation(5), fun1$inverse(5)), c(log(5.5), exp(5) - 0.5))
+  expect_equal(get_transformation(m2, verbose = FALSE)$inverse(5), exp(5) - 0.5)
+  fun3 <- get_transformation(m3)
+  expect_equal(c(fun3$transformation(5), fun3$inverse(5)), c(sqrt(7), 25 - 2))
+  expect_equal(get_transformation("log(y + 0.5)")$inverse(1), exp(1) - 0.5)
+})

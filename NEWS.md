@@ -258,6 +258,11 @@
 
 ## Bug fixes
 
+* `get_transformation()` returns the transformation and inverse functions for
+  responses like `log(y + 0.5)` or `sqrt(y + 3)`, which `find_transformation()`
+  already detected. Previously it returned `NULL` and alerted that the
+  functions could not be determined.
+
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
   multinomial response that has more than two levels. Models with different
   families per response now raise an informative error.

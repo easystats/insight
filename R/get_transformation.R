@@ -20,7 +20,8 @@
 #' `$transformation` (can be used for "back-transformation"). If no
 #' transformation was applied, both list-elements `$transformation` and
 #' `$inverse` just return `function(x) x`. If transformation is unknown,
-#' `NULL` is returned.
+#' `NULL` is returned. Transformations of the form `log(y + <number>)` and
+#' `sqrt(y + <number>)` return functions that include the constant.
 #'
 #' @examples
 #' # identity, no transformation
@@ -86,6 +87,8 @@ get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
     ),
     if (startsWith(transform_fun, "log(x,base=")) {
       .get_log_base_transformation(transform_fun)
+    } else if (grepl("^(log|sqrt)\\(x\\+.+\\)$", transform_fun)) {
+      .get_plus_constant_transformation(transform_fun)
     }
   )
 
@@ -103,6 +106,26 @@ get_transformation <- function(x, include_all = FALSE, verbose = TRUE) {
   out
 }
 
+
+
+# transformations like `log(x+0.5)` or `sqrt(x+3)`, with a constant
+.get_plus_constant_transformation <- function(transform_fun) {
+  constant <- .safe(as.numeric(gsub("^(log|sqrt)\\(x\\+(.+)\\)$", "\\2", transform_fun)))
+  if (is.null(constant) || is.na(constant)) {
+    return(NULL)
+  }
+  if (startsWith(transform_fun, "log(")) {
+    list(
+      transformation = function(x) log(x + constant),
+      inverse = function(x) exp(x) - constant
+    )
+  } else {
+    list(
+      transformation = function(x) sqrt(x + constant),
+      inverse = function(x) x^2 - constant
+    )
+  }
+}
 
 
 .get_log_base_transformation <- function(transform_fun) {
