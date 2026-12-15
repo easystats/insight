@@ -90,6 +90,15 @@
 
 ## Changes
 
+* `get_variance()` (and hence `performance::r2_nakagawa()`,
+  `performance::icc()` and `sjPlot::tab_model()`) fits the null model only when
+  the requested components need it: the distribution-specific variance of
+  count, Tweedie, beta, beta-binomial and log-normal models, and the
+  observation-level approximation of binomial models. Gaussian, binomial and
+  Gamma mixed models are no longer refitted, and the variance components of
+  `component = "fixed"` and `"random"` never need the null model. The returned
+  values are unchanged (strengejacke/sjPlot#697).
+
 * `model_info()` and `get_statistic()` work for `bifeAPEs` objects from
   `bife::get_APEs()`. Before, `model_info()` returned `NULL`, so
   `sjPlot::plot_model()` and `sjPlot::tab_model()` failed for them. Average
