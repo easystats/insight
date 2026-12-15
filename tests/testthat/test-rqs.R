@@ -1,3 +1,4 @@
+skip_on_cran()
 skip_if_not(getRversion() >= "4.2.0")
 skip_if_not_installed("quantreg")
 

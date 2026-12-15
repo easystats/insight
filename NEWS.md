@@ -2,16 +2,6 @@
 
 ## New supported models
 
-* Support for models from package *INLA* (class `inla`, fitted with
-  `INLA::inla()`). `model_info()`, `find_formula()`, `find_variables()`,
-  `find_response()`, `find_predictors()`, `find_parameters()`, `get_data()`,
-  `n_obs()`, `link_function()`, `link_inverse()`, `find_algorithm()` and
-  `get_priors()` work for these models. `get_parameters()` returns posterior
-  draws of the fixed effects. Joint draws need a model fitted with
-  `control.compute = list(config = TRUE)`. Otherwise, draws come from the
-  marginals and ignore posterior correlations. `f()` terms are returned as
-  `random` part of the formula (#75).
-
 * Support for models from `rethinking::ulam()` (`ulam`). `model_info()`,
   `find_response()`, `get_response()`, `get_data()`, `n_obs()`,
   `find_parameters()`, `get_parameters()` and `find_algorithm()` work for these
@@ -90,12 +80,75 @@
 
 ## Changes
 
+* `get_variance()` (and hence `performance::r2_nakagawa()`,
+  `performance::icc()` and `sjPlot::tab_model()`) fits the null model only when
+  the requested components need it: the distribution-specific variance of
+  count, Tweedie, beta, beta-binomial and log-normal models, and the
+  observation-level approximation of binomial models. Gaussian, binomial and
+  Gamma mixed models are no longer refitted, and the variance components of
+  `component = "fixed"` and `"random"` never need the null model. The returned
+  values are unchanged (strengejacke/sjPlot#697).
+
+* `model_info()` and `get_statistic()` work for `bifeAPEs` objects from
+  `bife::get_APEs()`. Before, `model_info()` returned `NULL`, so
+  `sjPlot::plot_model()` and `sjPlot::tab_model()` failed for them. Average
+  partial effects are on the response scale and are reported as linear
+  coefficients (strengejacke/sjPlot#771).
+
+* `get_variance()` (and hence `performance::r2_nakagawa()` and
+  `performance::icc()`) computes the distribution-specific variance for
+  further **glmmTMB** families (#889). Zero-inflated and hurdle models
+  (Poisson, nbinom1, nbinom2 and truncated families) use the mean and variance
+  of the full response. Before, zero-inflated Poisson models returned about
+  `log(2)` for a zero-inflation near zero, and truncated Poisson models ignored
+  the zero part. Beta-binomial models include the binomial variance and the
+  variance of the success probability, the generalized Poisson family uses
+  `Var(y) = sigma * mu`, and the log-normal family uses `log(1 + sigma^2 / mu^2)`,
+  because **glmmTMB** parameterizes its standard deviation on the data scale.
+  Truncated negative binomial (nbinom1) models are supported. R2 and ICC values
+  of these models change. For **glmmTMB** models with a modeled dispersion
+  (`dispformula`), the distribution-specific variance is `NA` with a warning.
+  Before, some families, such as nbinom1, nbinom2, tweedie and ordbeta, returned
+  0, which gave a conditional R2 of 1. For truncated models without a
+  zero-inflation part, `model_component = "conditional"` returns the values of
+  the full model.
+
+* `get_variance()`, and with it `performance::r2_nakagawa()` and
+  `performance::icc()`, now compute the distribution-specific variance of beta
+  models with logit or cloglog link on the link scale (#381). Before, all beta
+  models used the log-link approximation of Nakagawa et al. (2017),
+  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
+  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
+  Conditional and marginal R2 and the ICC of beta mixed models were too high,
+  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
+  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
+  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
+  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
+  "trigamma"` uses the exact variance of the linked response,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
+  numerical integration for the cloglog link. Before, `"trigamma"` returned
+  implausibly large values for beta models. The cloglog link, which returned
+  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
+  are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
+  change as a result. The default `approximation` is unchanged.
+
+* New function `format_standardize()`, moved from the *effectsize* package. It
+  labels values in units of the standard deviation or the median absolute
+  deviation, e.g. `"-1 SD"`, `"Mean"`, `"+1 SD"`. Compared to the *effectsize*
+  version, `protect_integers` is passed to `format_value()`, missing values
+  in `x` stay `NA`, and `x` is standardized when it has the same values as
+  `reference` (easystats/modelbased#760).
+
 * Internal: `get_transformation()` selects the transformation functions with a
   `switch()` look-up instead of a chain of conditionals (#335 in the easystats
   repository). The returned functions are unchanged.
 
 * `format_value()` is about twice as fast for large numeric vectors, because the
   scientific format is only evaluated for the values that need it.
+
+* `standardize_column_order()` has a method for `compare_performance` objects
+  from package *performance*. It places information criteria weights and Bayes
+  factors next to their criterion (easystats/performance#502).
 
 * `get_statistic()` for `mgcv::gam()` and `scam::scam()` models stores the name of
   the test statistic of each parameter (`"t"`, `"z"`, `"F"` or `"Chi2"`) in the
@@ -117,6 +170,18 @@
   For random effects with `rand.family = Gamma(log)`, the variance is computed on
   the scale of the linear predictor. Other non-gaussian random effects return
   `NA` with a warning.
+
+* `get_datagrid()` supports variables of class `Date` in `by`. Before, it failed
+  with "`x` must be a statistical model".
+
+* `get_predicted()` for models from package *sdmTMB* gains `include_random`.
+  With `include_random = TRUE`, predictions include the spatial and
+  spatiotemporal random fields and random intercepts. The default still
+  excludes them. `re_form` and `re_form_iid` can be passed to `...`
+  (easystats/modelbased#591).
+
+* `export_table()` formats long text and Markdown tables in linear time in
+  the number of rows.
 
 * `get_sigma()` for `svyglm` models returns the square root of the dispersion.
   It previously returned the dispersion, which is a variance.
@@ -171,6 +236,12 @@
 * The vignette on formatting, printing and exporting tables has a section on
   APA-style tables made with `export_table(format = "tt")` (#1184).
 
+* `export_table(format = "html")` adds subtitles to their own row group labels
+  when some data frames have different or missing subtitles. Row group labels
+  include the table's `Component` values. Tables with a `Component`,
+  `Effects`, `Group` or `Response` column contribute all footers to the source
+  notes (#631).
+
 * `format_table(group_in_parameter = TRUE)` includes grouping factors in
   random-effect standard deviation and correlation labels (#406).
 
@@ -179,7 +250,48 @@
   `"Coefficient (95% CI)"` instead of `"Coefficient (CI)"`. If the CI level is
   not known, the name still shows `"CI"`.
 
+* `clean_parameters()` returns a `Response` column for **brms** models with
+  `categorical()` or `multinomial()` family. The column holds the response
+  level. The `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
+* `model_info()`, `link_function()` and `link_inverse()` work for models of
+  class `Sarlm` (package *spatialreg*).
+
+* `model_info()` now works for *glmnet* models (easystats/performance#301).
+
+* `get_predicted()` now returns response means and confidence intervals for
+  extended-support beta regression models from *betareg* (#1121).
+
+* `check_if_installed()` now reports the original load error when an installed
+  package cannot be loaded. Installation prompts only include packages that are
+  missing or require an update (easystats/performance#692).
+
 ## Bug fixes
+
+* `model_info()` no longer fails for *MCMCglmm* models with a categorical or
+  multinomial response that has more than two levels. Models with different
+  families per response now raise an informative error.
+
+* `get_statistic()` works for models from package *gmnl*. Before, it returned
+  an error, because `coef(summary(x))` returns only the estimates for these
+  models. `parameters::model_parameters()`, `sjPlot::plot_model()` and
+  `sjPlot::tab_model()` now work for them, including models with interaction
+  terms (strengejacke/sjPlot#450). For models with alternative-specific
+  constants, `model_parameters()` needs a version of *parameters* that keeps the
+  parameter names of *insight* (`2:(intercept)`).
+
+* `format_table()` renames all standardized columns of a table. Before, a
+  table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
+  `Std_MAP`) kept the raw column names and raised warnings about object
+  lengths.
+
+* `get_variance()` and `get_variance_distribution()` for *glmmTMB* beta-binomial
+  models with logit link evaluate the variance of the latent log-odds,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)`, at the mean of the null model
+  marginalized over the random effects, the mean that the binomial part uses.
+  Before, `mu` was the inverse link of the null model's intercept. A missing
+  precision parameter gives `NA` with a warning (easystats/performance#291).
 
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
@@ -188,9 +300,81 @@
 * `get_variance()` averages the conditional residual variances of `nlme::lme()`
   models with a residual variance function (#206).
 
+* `find_formula()` and functions that depend on it, such as `find_predictors()`,
+  failed for *mclogit* models with random effects written in parentheses, e.g.
+  `random = (~ 1 | g)`, and returned `NULL` (strengejacke/ggeffects#667).
+
+* `get_predicted()` for `mblogit()` models (package *mclogit*) returned
+  log-odds instead of probabilities for `predict = "expectation"`, without the
+  reference category of the response and without standard errors. It now
+  returns the predicted probabilities of all response categories, with standard
+  errors and confidence intervals. `predict = "link"` and
+  `predict = "classification"` are also supported.
+
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
+
+* `get_datagrid()` gives an error that names the variable for numeric variables
+  in `by` that contain only missing values. Before, the error was "missing
+  value where TRUE/FALSE needed".
+
+* `get_datagrid()` no longer fails for numeric variables that contain whole
+  numbers and missing values.
+
+* `export_table()` uses the minimum column width in `width` also when `align`
+  is specified. Before, `width` was ignored in this case.
+
+* `get_predicted()` for `lm` and `glm` models fit with `na.action = na.exclude`
+  returns one value per row of the original data, as `predict()` does. The
+  rows excluded because of missing values are `NA`, also in the confidence
+  intervals. Before, these rows were dropped.
+
+* `get_predicted()` with `ci` and a `data` argument that contains missing values
+  keeps those rows and returns `NA` for their predictions, standard errors, and
+  intervals. This includes mixed models fitted with *lme4*.
+
+* `get_datagrid()` with `range = "iqr"` no longer errors for numeric
+  variables that contain missing values.
+
+* `get_datagrid()` with `preserve_range = TRUE` drops unobserved factor
+  combinations and restricts numeric values to their observed ranges within
+  each combination, including when the model data have non-default row names.
+
+* `get_priors()` for multivariate *brms* models returns one prior per parameter.
+  Before, the response was ignored when matching priors to parameters, so each
+  parameter was listed with the priors of all responses and with the prior of
+  the residual correlation. Smooth term parameters no longer receive
+  unrelated priors (bayestestR#409).
+
+* `find_transformation()` and `get_transformation()` no longer fail with
+  "'length = 2' in coercion to 'logical(1)'" for models whose formula is a
+  `Formula` object, such as models from package *mlogit*.
+
+* `is_empty_object()` identifies data frames containing only missing values as
+  empty. `export_table()` returns `NULL` for these data frames.
+
+* `get_predicted()` with `predict = "prediction"` for binomial models with
+  `cbind(successes, failures)` responses, or with proportions and prior
+  weights, now uses the number of trials of each observation. Before, it used
+  one trial, which gave intervals that were too wide.
+
+* `get_predicted()` with `predict = "prediction"` for Gamma `glm` and `glmer`
+  models returned the error "object 'ci_low' not found". It now returns
+  quantiles of the Gamma distribution. For other families without prediction
+  intervals, it warns and returns confidence intervals.
+
+* `get_dispersion()` returned 0 for `glm` models without prior weights and a
+  family other than Poisson, binomial and negative binomial (for example
+  Gamma).
+
+* `format_value()` no longer warns "invalid factor level, NA generated" for
+  factors that contain missing values. The output is unchanged.
+
+* `format_ci(NA, 3)` returned an empty string and dropped the finite limit,
+  because logical `NA` dispatched to a method that ignored `CI_high`. It now
+  returns the CI with the `missing` string in place of the missing limit, as
+  `format_ci(NA_real_, 3)` does.
 
 * `get_df(type = "betwithin")` follows the between-within rule of SAS `PROC MIXED`
   (`DDFM=BETWITHIN`) for models with one grouping factor. Terms that vary within
@@ -200,7 +384,13 @@
   factor returned the positions of the coefficients instead of degrees of freedom.
   The results agree with SAS for the Potthoff and Roy growth data.
 
-* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+* `get_loglikelihood()` for Gaussian `glm()` and `gam()` models with weights
+  no longer applies the weights twice to the residuals. Before, the result
+  differed from `logLik()` and from the equivalent weighted `lm()`.
+
+* `get_loglikelihood()` for binomial models with a response like
+  `cbind(successes, total - successes)` used the variables `successes` and
+  `total` as the two response columns. The result differed from `logLik()`.
 
 * `format_value()` with `lead_zero = FALSE` no longer removes a zero that is
   part of the integer digits. Before, `10.5` was formatted as `1.50` and
@@ -211,36 +401,12 @@
   named `((mpg))` while `find_response()` returned `mpg`. This made raw data
   unavailable in *ggeffects* plots (strengejacke/sjPlot#951).
 
-* `get_variance()`, and with it `performance::r2_nakagawa()` and
-  `performance::icc()`, now compute the distribution-specific variance of beta
-  models with logit or cloglog link on the link scale (#381). Before, all beta
-  models used the log-link approximation of Nakagawa et al. (2017),
-  `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`, which is too small
-  for other links by the factor `(1 - mu)^2`, or about 4 at `mu = 0.5`.
-  Conditional and marginal R2 and the ICC of beta mixed models were too high,
-  for example 0.96 instead of 0.82 for the conditional R2 in a simulated model
-  with `mu` around 0.6 and `phi = 15`. Now `approximation = "lognormal"` and
-  `"delta"` use the delta method, `Var(Y) * g'(mu)^2`, which is
-  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link. `approximation =
-  "trigamma"` uses the exact variance of the linked response,
-  `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the logit link and
-  numerical integration for the cloglog link. Before, `"trigamma"` returned
-  implausibly large values for beta models. The cloglog link, which returned
-  `NA` with a warning, is now supported. Ordered beta and beta-binomial models
-  are unchanged. R2 and ICC values of beta GLMMs with logit or cloglog link
-  change as a result. The default `approximation` is unchanged.
-
 * `get_predicted()` for `glmmTMB` models fitted with `REML = TRUE` returned too
   small standard errors and confidence intervals for population-level
   predictions (`include_random = FALSE`), because `predict(se.fit = TRUE)` of
   *glmmTMB* does not match the fixed-effects covariance matrix for REML fits.
   The standard errors are now computed from the covariance matrix, as for
   `lme4` models and for ML fits (easystats/modelbased#137).
-
-* `clean_parameters()` returns a `Response` column for **brms** models with
-  `categorical()` or `multinomial()` family. The column holds the response
-  level. The `mu<level>_` prefix is removed from the cleaned parameter names
-  (easystats/parameters#1277).
 
 * `get_predicted()` for *glmmTMB* models with truncated families (for example
   `truncated_poisson()` or `truncated_nbinom2()`) now computes confidence
@@ -264,6 +430,17 @@
   test's data name contained "and" or "by", such as `brand` or `standby`. The
   data name is now split only at the words "and" and "by".
 
+* `get_variance()` now returns the same distribution-specific variance when
+  the offset of a model is rescaled, e.g. from `offset(log(exposure))` to
+  `offset(log(exposure * 1000))`. Before, it used the expected mean of the null
+  model at an offset of zero. Thus, `performance::r2_nakagawa()` and
+  `performance::icc()` depended on the scale of the offset for count and beta
+  models, and for binomial models with `approximation = "observation_level"`.
+  The expected mean is now averaged over all observations, including their
+  offsets. This includes the variance of the success probability of
+  beta-binomial models. A warning is given if the model has an offset that the
+  null model lacks (#1332).
+
 * `get_predicted()` now returns predictions for binary `rms::lrm()` models.
   Before, it returned `NULL` with a warning, because `predict.lrm()` does not
   accept `type = "link"` or `type = "response"` (easystats/performance#471).
@@ -280,8 +457,6 @@
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).
 
-* `model_info()` now works for *glmnet* models (easystats/performance#301).
-
 * Fixed issue in `get_parameters()`, where the warning for a model whose
   parameters can't be retrieved named the class of the error instead of the
   class of the model.
@@ -289,9 +464,6 @@
 * `get_modelmatrix()` with `data` no longer fails, or warns about invalid
   factor levels, when a factor in `data` has fewer levels than in the model
   data (strengejacke/ggeffects#649).
-
-* `get_predicted()` now returns response means and confidence intervals for
-  extended-support beta regression models from *betareg* (#1121).
 
 * `get_varcov()` for *pscl* hurdle and zero-inflated models now keeps component
   prefixes so covariance labels match `get_parameters()`. Single-coefficient
@@ -301,10 +473,6 @@
   Jacobian adjustments for `identity` and `expm1` response transformations, as
   well as for unweighted models with other transformations such as `log(x + 1)`
   or `log(log(x))`.
-
-* `check_if_installed()` now reports the original load error when an installed
-  package cannot be loaded. Installation prompts only include packages that are
-  missing or require an update (easystats/performance#692).
 
 * `get_modelmatrix()` for *brms* models now keeps the interaction and
   transformed terms of the population-level formula. Before, it used only the
@@ -318,6 +486,29 @@
   matched, it returned a wrong `var.fixed`. Its `var.random` also left out a
   random slope on a transformed term, such as `(1 + log(Base) | patient)`,
   when `log(Base)` was also a population-level term.
+
+* `get_modelmatrix()` for *brms* models gives no columns for autocorrelation
+  terms such as `ar()`, `arma()` and `cosy()`. Before, it returned a column for
+  each variable of the term. A formula with `Intercept` as variable, such as
+  `0 + x + Intercept + z`, keeps the column `(Intercept)` at its position in
+  the formula, and `Intercept:z` is named as in *brms* (#1307).
+
+* `get_modelmatrix()` now works for multivariate and nonlinear *brms* models,
+  where it failed with an error. It returns a named list with one model matrix
+  per response or per nonlinear parameter, like the matrices of
+  `brms::standata()`. For intercept-only *brms* models, it returns one row per
+  row of `data` when `data` is given (#1307).
+
+* `find_auxiliary()`, and `get_data()` when it falls back to the model frame, no
+  longer fail for *brms* models fitted with `empty = TRUE`, which have no draws.
+
+* `get_variance()` for *brms* models computes `var.fixed` from the
+  population-level linear predictor, `brms::posterior_linpred(re_formula = NA)`.
+  Terms such as `mo()`, `s()`, `me()` and `gp()` now contribute to `var.fixed`,
+  which left them out before. Models with `cumulative()` family return a
+  residual variance of `pi^2 / 3` for the logit link (`1` for probit, `pi^2 / 6`
+  for cloglog), where they returned `NULL`. Zero-inflated and hurdle *brms*
+  models return `NULL` with a message, where the residual variance was 0 (#1307).
 
 * `null_model()` now works for *brms* models. Before, it returned `NULL`, so
   `get_variance()` returned a `var.distribution` of 0 for every non-Gaussian

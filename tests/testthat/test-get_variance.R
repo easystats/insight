@@ -425,12 +425,15 @@ test_that("distribution variance for betabinomial uses the model's link", {
   p <- 1 - exp(-exp(eta))
   d$y <- rbinom(300, d$n, rbeta(300, p * 10, (1 - p) * 10))
 
-  # expected value, with the inverse link stated independently of the model
+  # expected value, with the inverse link stated independently of the model:
+  # the binomial variance pi^2 / 6 / n of the cloglog link, plus the variance of
+  # the Beta(mu * phi, (1 - mu) * phi) success probability on the cloglog scale
+  # (delta method)
   expected_variance <- function(m, inverse_link) {
     b0 <- unname(glmmTMB::fixef(null_model(m))$cond)
     mu <- inverse_link(b0)
     phi <- stats::sigma(m)
-    log1p(mu * (1 - mu) / (1 + phi) / mu^2)
+    pi^2 / 6 / 20 + mu * (1 - mu) / (1 + phi) / ((1 - mu) * log(1 - mu))^2
   }
 
   m_cloglog <- glmmTMB::glmmTMB(
@@ -443,6 +446,73 @@ test_that("distribution variance for betabinomial uses the model's link", {
     expected_variance(m_cloglog, function(eta) 1 - exp(-exp(eta))),
     tolerance = 1e-4,
     ignore_attr = TRUE
+  )
+})
+
+test_that("distribution variance does not depend on the scale of the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1332)
+  d <- data.frame(g = factor(rep(1:30, each = 10)), x = rnorm(300))
+  d$expo <- exp(rnorm(300, 0, 0.7))
+  re <- rnorm(30, 0, 0.5)[d$g]
+  d$y <- rpois(300, d$expo * exp(0.5 + 0.4 * d$x + re))
+  d$y_bin <- rbinom(300, 1, 1 - exp(-d$expo * exp(-1.5 + 0.4 * d$x + re)))
+
+  # lambda is the mean of the expected counts of all observations, which
+  # include the offset (Nakagawa et al. 2017, eq. 5.8 and 5.9)
+  m0 <- glmmTMB::glmmTMB(
+    y ~ 1 + (1 | g) + offset(log(expo)),
+    family = poisson,
+    data = d
+  )
+  lambda <- mean(d$expo) *
+    exp(unname(glmmTMB::fixef(m0)$cond) + 0.5 * glmmTMB::VarCorr(m0)$cond$g[1])
+
+  m1 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g) + offset(log(expo)),
+    family = poisson,
+    data = d
+  )
+  m2 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = poisson,
+    data = d
+  )
+  m3 <- glmmTMB::glmmTMB(
+    y ~ x + (1 | g),
+    offset = log(expo / 1000),
+    family = poisson,
+    data = d
+  )
+  m4 <- lme4::glmer(
+    y ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = poisson,
+    data = d
+  )
+  for (m in list(m1, m2, m3, m4)) {
+    expect_equal(
+      get_variance_distribution(m),
+      log1p(1 / lambda),
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
+
+  # binomial models, observation level approximation
+  b1 <- glmmTMB::glmmTMB(
+    y_bin ~ x + (1 | g) + offset(log(expo)),
+    family = binomial(link = "cloglog"),
+    data = d
+  )
+  b2 <- glmmTMB::glmmTMB(
+    y_bin ~ x + (1 | g) + offset(log(expo * 1000)),
+    family = binomial(link = "cloglog"),
+    data = d
+  )
+  expect_equal(
+    get_variance_distribution(b1, approximation = "observation_level"),
+    get_variance_distribution(b2, approximation = "observation_level"),
+    tolerance = 1e-4
   )
 })
 
@@ -672,4 +742,47 @@ test_that("get_variance() computes the compois distribution variance, #1127", {
   ))
   expect_warning(v <- get_variance(m), "dispformula", fixed = TRUE)
   expect_true(is.na(v$var.distribution))
+})
+
+test_that("distribution variance warns if the null model lacks the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1332)
+  d <- data.frame(g = factor(rep(1:30, each = 10)), x = rnorm(300))
+  d$expo <- runif(300, 1, 10)
+  d$y <- rpois(300, d$expo * exp(0.2 + 0.3 * d$x + rnorm(30, 0, 0.5)[d$g]))
+  m <- glmmTMB::glmmTMB(y ~ x + (1 | g) + offset(log(expo)), family = poisson(), data = d)
+  # a null model that dropped the offset
+  m0 <- glmmTMB::glmmTMB(y ~ 1 + (1 | g), family = poisson(), data = d)
+  expect_warning(
+    get_variance_distribution(m, null_model = m0),
+    "Could not extract the offset of the null model",
+    fixed = TRUE
+  )
+  # no warning when the null model keeps the offset
+  expect_silent(get_variance_distribution(m))
+})
+
+test_that("distribution variance of beta-binomial models does not depend on the scale of the offset, #1332", {
+  skip_if_not_installed("glmmTMB")
+  set.seed(1333)
+  d <- data.frame(g = factor(rep(1:30, each = 20)), x = rnorm(600), n = 20)
+  d$o <- rnorm(600, 0, 0.5)
+  p <- stats::plogis(-0.5 + 0.3 * d$x + d$o + rnorm(30, 0, 0.4)[d$g])
+  d$k <- rbinom(600, d$n, rbeta(600, p * 10, (1 - p) * 10))
+  m1 <- glmmTMB::glmmTMB(
+    cbind(k, n - k) ~ x + (1 | g) + offset(o),
+    family = glmmTMB::betabinomial(),
+    data = d
+  )
+  m2 <- glmmTMB::glmmTMB(
+    cbind(k, n - k) ~ x + (1 | g) + offset(o + 2),
+    family = glmmTMB::betabinomial(),
+    data = d
+  )
+  expect_equal(
+    get_variance_distribution(m1, verbose = FALSE),
+    get_variance_distribution(m2, verbose = FALSE),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
 })
