@@ -117,7 +117,11 @@ export_table(
   `Effects`, `Group` or `Response` column. For `format = "tt"`, it also
   does not apply if a data frame has one column, no rows or row groups
   (`indent_rows`), if the data frames have different column names, or if
-  `by`, `row_groups` or `column_groups` is given.
+  `by`, `row_groups` or `column_groups` is given. For `format = "html"`,
+  if the data frames have different `table_subtitle` attributes or only
+  some have a subtitle, each subtitle appears in its own row group
+  labels. A data frame with a `Component` column keeps its components,
+  prefixed by its caption and any per-table subtitle.
 
 - footer:
 

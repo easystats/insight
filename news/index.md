@@ -2885,7 +2885,7 @@ CRAN release: 2021-10-16
   supports: [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html),
   [`MASS::rlm`](https://rdrr.io/pkg/MASS/man/rlm.html),
   [`rms::lrm`](https://rdrr.io/pkg/rms/man/lrm.html), `fixest`,
-  `bife::bife`,
+  [`bife::bife`](https://rdrr.io/pkg/bife/man/bife.html),
   [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html).
 
 - [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)

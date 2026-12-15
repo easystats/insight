@@ -20,6 +20,14 @@ get_modelmatrix(x, ...)
   Passed down to other methods (mainly
   [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)).
 
+## Value
+
+A model matrix. For multivariate *brms* models, a named list with one
+model matrix per response. For nonlinear *brms* models, a named list
+with one model matrix per nonlinear parameter. These lists correspond to
+the matrices `X_<response>` and `X_<parameter>` of
+[`brms::standata()`](https://paulbuerkner.com/brms/reference/standata.html).
+
 ## Examples
 
 ``` r

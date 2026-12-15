@@ -770,7 +770,6 @@ Used in examples or for testing
 - [`get_parameters(`*`<BGGM>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   [`get_parameters(`*`<BFBayesFactor>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   [`get_parameters(`*`<brmsfit>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
-  [`get_parameters(`*`<inla>`*`)`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
   : Get model parameters from Bayesian models
 
 - [`get_parameters(`*`<emmGrid>`*`)`](https://easystats.github.io/insight/reference/get_parameters.emmGrid.md)

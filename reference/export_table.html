@@ -15,7 +15,7 @@ the table_width argument to control this behaviour."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.38</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7.0.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -181,7 +181,11 @@ caption. This does not apply if any data frame has a <code>Component</code>,
 <code>Effects</code>, <code>Group</code> or <code>Response</code> column. For <code>format = "tt"</code>, it also does
 not apply if a data frame has one column, no rows or row groups
 (<code>indent_rows</code>), if the data frames have different column names, or if
-<code>by</code>, <code>row_groups</code> or <code>column_groups</code> is given.</p></dd>
+<code>by</code>, <code>row_groups</code> or <code>column_groups</code> is given.
+For <code>format = "html"</code>, if the data frames have different <code>table_subtitle</code>
+attributes or only some have a subtitle, each subtitle appears in its
+own row group labels. A data frame with a <code>Component</code> column keeps its
+components, prefixed by its caption and any per-table subtitle.</p></dd>
 
 
 <dt id="arg-footer">footer<a class="anchor" aria-label="anchor" href="#arg-footer"></a></dt>
