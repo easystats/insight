@@ -471,8 +471,8 @@
 
   if (inherits(model, "lme") && !is.null(model$modelStruct$varStruct)) {
     # nlme stores the inverse residual standard deviation multipliers.
-    weights <- nlme::varWeights(model$modelStruct$varStruct)
-    return(mean((sig / weights)^2))
+    var_weights <- nlme::varWeights(model$modelStruct$varStruct)
+    return(mean((sig / var_weights)^2))
   }
 
   # ------------------------------------------------------------------
