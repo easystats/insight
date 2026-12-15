@@ -29,6 +29,7 @@
 #' find_parameters(m)
 #' @export
 find_parameters.zeroinfl <- function(x, component = "all", flatten = FALSE, ...) {
+  ## TODO: remove once "pscl" is fixed
   # pscl:::coef.zeroinfl(x) throws warning:
   # Replacing special names '.Names' is deprecated; use 'names' instead.
   cf <- suppressWarnings(names(stats::coef(x)))
