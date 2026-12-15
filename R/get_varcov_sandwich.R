@@ -141,7 +141,7 @@
   }
 
   # try with arguments
-  .vcov <- try(do.call(fun, c(list(x), vcov_args)), silent = TRUE)
+  .vcov <- suppressWarnings(try(do.call(fun, c(list(x), vcov_args)), silent = TRUE))
   if (!inherits(.vcov, "try-error")) {
     .vcov <- as.matrix(.vcov) # weird matrix classes in clubSandwich and vcovAdj
     error_msg <- NULL
