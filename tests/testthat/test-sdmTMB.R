@@ -149,7 +149,7 @@ test_that("find_predictors, time column passed through a variable", {
     mesh = mesh_sim,
     time = time_col
   )
-  expect_true(is.name(m_time$call$time))
+  expect_type(m_time$call$time, "symbol")
   expect_identical(
     find_predictors(m_time),
     list(conditional = c("b1", "b2"), time = "year")
