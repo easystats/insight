@@ -106,7 +106,10 @@ get_parameters.zcpglm <- function(x, component = "all", ...) {
 # helper -------------------
 
 .return_zeroinf_parms <- function(x, component) {
-  cf <- stats::coef(x)
+  ## TODO: remove once "pscl" is fixed
+  # pscl:::coef.zeroinfl(x) throws warning:
+  # Replacing special names '.Names' is deprecated; use 'names' instead.
+  cf <- suppressWarnings(stats::coef(x))
 
   conditional <- startsWith(names(cf), "count_")
   zero_inflated <- startsWith(names(cf), "zero_")

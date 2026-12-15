@@ -2,16 +2,6 @@
 
 ## New supported models
 
-* Support for models from package *INLA* (class `inla`, fitted with
-  `INLA::inla()`). `model_info()`, `find_formula()`, `find_variables()`,
-  `find_response()`, `find_predictors()`, `find_parameters()`, `get_data()`,
-  `n_obs()`, `link_function()`, `link_inverse()`, `find_algorithm()` and
-  `get_priors()` work for these models. `get_parameters()` returns posterior
-  draws of the fixed effects. Joint draws need a model fitted with
-  `control.compute = list(config = TRUE)`. Otherwise, draws come from the
-  marginals and ignore posterior correlations. `f()` terms are returned as
-  `random` part of the formula (#75).
-
 * Support for models from `rethinking::ulam()` (`ulam`). `model_info()`,
   `find_response()`, `get_response()`, `get_data()`, `n_obs()`,
   `find_parameters()`, `get_parameters()` and `find_algorithm()` work for these
@@ -89,6 +79,15 @@
   `identity` link (@M-Colley, #517).
 
 ## Changes
+
+* `get_variance()` (and hence `performance::r2_nakagawa()`,
+  `performance::icc()` and `sjPlot::tab_model()`) fits the null model only when
+  the requested components need it: the distribution-specific variance of
+  count, Tweedie, beta, beta-binomial and log-normal models, and the
+  observation-level approximation of binomial models. Gaussian, binomial and
+  Gamma mixed models are no longer refitted, and the variance components of
+  `component = "fixed"` and `"random"` never need the null model. The returned
+  values are unchanged (strengejacke/sjPlot#697).
 
 * `model_info()` and `get_statistic()` work for `bifeAPEs` objects from
   `bife::get_APEs()`. Before, `model_info()` returned `NULL`, so
@@ -256,6 +255,18 @@
   level. The `mu<level>_` prefix is removed from the cleaned parameter names
   (easystats/parameters#1277).
 
+* `model_info()`, `link_function()` and `link_inverse()` work for models of
+  class `Sarlm` (package *spatialreg*).
+
+* `model_info()` now works for *glmnet* models (easystats/performance#301).
+
+* `get_predicted()` now returns response means and confidence intervals for
+  extended-support beta regression models from *betareg* (#1121).
+
+* `check_if_installed()` now reports the original load error when an installed
+  package cannot be loaded. Installation prompts only include packages that are
+  missing or require an update (easystats/performance#692).
+
 ## Bug fixes
 
 * `get_transformation()` returns the transformation and inverse functions for
@@ -305,9 +316,6 @@
   terms (strengejacke/sjPlot#450). For models with alternative-specific
   constants, `model_parameters()` needs a version of *parameters* that keeps the
   parameter names of *insight* (`2:(intercept)`).
-
-* `model_info()`, `link_function()` and `link_inverse()` work for models of
-  class `Sarlm` (package *spatialreg*).
 
 * `format_table()` renames all standardized columns of a table. Before, a
   table with more than one such column (e.g. `Std_Median`, `Std_Mean` and
@@ -372,7 +380,9 @@
   the residual correlation. Smooth term parameters no longer receive
   unrelated priors (bayestestR#409).
 
-* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
+* `find_transformation()` and `get_transformation()` no longer fail with
+  "'length = 2' in coercion to 'logical(1)'" for models whose formula is a
+  `Formula` object, such as models from package *mlogit*.
 
 * `is_empty_object()` identifies data frames containing only missing values as
   empty. `export_table()` returns `NULL` for these data frames.
@@ -406,10 +416,6 @@
   random slope counted as within terms, and models with a random slope of a
   factor returned the positions of the coefficients instead of degrees of freedom.
   The results agree with SAS for the Potthoff and Roy growth data.
-
-* `find_transformation()` and `get_transformation()` no longer fail with
-  "'length = 2' in coercion to 'logical(1)'" for models whose formula is a
-  `Formula` object, such as models from package *mlogit*.
 
 * `get_loglikelihood()` for Gaussian `glm()` and `gam()` models with weights
   no longer applies the weights twice to the residuals. Before, the result
@@ -484,8 +490,6 @@
 * `find_transformation()` and `get_transformation()` now report unsupported
   transformations as unknown (#584).
 
-* `model_info()` now works for *glmnet* models (easystats/performance#301).
-
 * Fixed issue in `get_parameters()`, where the warning for a model whose
   parameters can't be retrieved named the class of the error instead of the
   class of the model.
@@ -493,9 +497,6 @@
 * `get_modelmatrix()` with `data` no longer fails, or warns about invalid
   factor levels, when a factor in `data` has fewer levels than in the model
   data (strengejacke/ggeffects#649).
-
-* `get_predicted()` now returns response means and confidence intervals for
-  extended-support beta regression models from *betareg* (#1121).
 
 * `get_varcov()` for *pscl* hurdle and zero-inflated models now keeps component
   prefixes so covariance labels match `get_parameters()`. Single-coefficient
@@ -505,10 +506,6 @@
   Jacobian adjustments for `identity` and `expm1` response transformations, as
   well as for unweighted models with other transformations such as `log(x + 1)`
   or `log(log(x))`.
-
-* `check_if_installed()` now reports the original load error when an installed
-  package cannot be loaded. Installation prompts only include packages that are
-  missing or require an update (easystats/performance#692).
 
 * `get_modelmatrix()` for *brms* models now keeps the interaction and
   transformed terms of the population-level formula. Before, it used only the
@@ -522,6 +519,29 @@
   matched, it returned a wrong `var.fixed`. Its `var.random` also left out a
   random slope on a transformed term, such as `(1 + log(Base) | patient)`,
   when `log(Base)` was also a population-level term.
+
+* `get_modelmatrix()` for *brms* models gives no columns for autocorrelation
+  terms such as `ar()`, `arma()` and `cosy()`. Before, it returned a column for
+  each variable of the term. A formula with `Intercept` as variable, such as
+  `0 + x + Intercept + z`, keeps the column `(Intercept)` at its position in
+  the formula, and `Intercept:z` is named as in *brms* (#1307).
+
+* `get_modelmatrix()` now works for multivariate and nonlinear *brms* models,
+  where it failed with an error. It returns a named list with one model matrix
+  per response or per nonlinear parameter, like the matrices of
+  `brms::standata()`. For intercept-only *brms* models, it returns one row per
+  row of `data` when `data` is given (#1307).
+
+* `find_auxiliary()`, and `get_data()` when it falls back to the model frame, no
+  longer fail for *brms* models fitted with `empty = TRUE`, which have no draws.
+
+* `get_variance()` for *brms* models computes `var.fixed` from the
+  population-level linear predictor, `brms::posterior_linpred(re_formula = NA)`.
+  Terms such as `mo()`, `s()`, `me()` and `gp()` now contribute to `var.fixed`,
+  which left them out before. Models with `cumulative()` family return a
+  residual variance of `pi^2 / 3` for the logit link (`1` for probit, `pi^2 / 6`
+  for cloglog), where they returned `NULL`. Zero-inflated and hurdle *brms*
+  models return `NULL` with a message, where the residual variance was 0 (#1307).
 
 * `null_model()` now works for *brms* models. Before, it returned `NULL`, so
   `get_variance()` returned a `var.distribution` of 0 for every non-Gaussian
