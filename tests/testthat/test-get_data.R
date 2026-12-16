@@ -182,13 +182,10 @@ test_that("get_data lavaan", {
   )
   expect_identical(nrow(out1), 301L)
 
-  # rm(holz_data)
-  # out2 <- get_data(m_holz)
-  # expect_named(
-  #   out2,
-  #   c("x1", "x2","x3", "x4", "x5", "x6", "x7", "x8", "x9")
-  # )
-  # expect_identical(nrow(out2), 301L)
+  rm(holz_data)
+  out2 <- get_data(m_holz)
+  expect_named(out2, colnames(out1))
+  expect_identical(nrow(out2), 301L)
 })
 
 
@@ -520,12 +517,6 @@ test_that("subsets", {
   expect_identical(nrow(out), 50L)
 })
 
-# d <- iris
-# m <- lm(Petal.Length ~ poly(Sepal.Length), data = d)
-# d <<- mtcars
-# expect_warning(expect_warning(out <- get_data(m)))
-# expect_equal(colnames(out), c("Petal.Length", "Sepal.Length"))
-
 test_that("log", {
   m <- lm(log(Sepal.Length) ~ sqrt(Sepal.Width), data = iris)
   out <- get_data(m)
@@ -564,13 +555,13 @@ test_that("workaround bug in estimatr", {
 test_that("get_data colnames", {
   skip_on_os("windows")
   skip_if_not_installed("brms")
-  m <- suppressMessages(suppressWarnings(brms::brm(
+  m <- suppressMessages(suppressWarnings(skip_if_fit_failed(brms::brm(
     mpg ~ hp + mo(cyl),
     data = mtcars,
     refresh = 0,
     iter = 200,
     chains = 1
-  )))
+  ))))
   out <- get_data(m)
   expect_type(out$cyl, "double")
   expect_true(all(colnames(out) %in% c("mpg", "hp", "cyl")))
@@ -704,4 +695,18 @@ test_that("get_data, redundant parentheses around variables", {
   # special model frame columns are kept
   m4 <- lm(mpg ~ wt, data = mtcars, weights = cyl)
   expect_true("(weights)" %in% colnames(get_data(m4, source = "mf")))
+})
+
+
+test_that("get_data() keep_na keeps rows with missing values, #341", {
+  d <- mtcars
+  d$mpg[c(2, 5)] <- NA
+  m <- lm(mpg ~ wt, data = d, na.action = na.exclude)
+  expect_identical(nrow(get_data(m)), 30L)
+  out <- get_data(m, keep_na = TRUE)
+  expect_identical(nrow(out), nrow(d))
+  expect_identical(nrow(out), length(get_residuals(m)))
+  expect_identical(which(is.na(out$mpg)), c(2L, 5L))
+  # source = "frame" ignores keep_na
+  expect_identical(nrow(get_data(m, source = "frame", keep_na = TRUE)), 30L)
 })
