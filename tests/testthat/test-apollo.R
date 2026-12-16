@@ -40,25 +40,27 @@ apollo_probabilities <- function(apollo_beta, apollo_inputs, functionality = "es
   P <- list(model = apollo_mnl(mnl_settings, functionality))
   P <- apollo_panelProd(P, apollo_inputs, functionality)
   P <- apollo_prepareProb(P, apollo_inputs, functionality)
-  return(P)
+  P
 }
 
 settings <- list(hessianRoutine = "numDeriv", silent = TRUE, writeIter = FALSE)
-invisible(utils::capture.output(
+invisible(utils::capture.output({
   inputs <- apollo_validateInputs(
     apollo_beta = beta,
     apollo_fixed = fixed,
     database = d,
     apollo_control = control
   )
-))
-invisible(utils::capture.output(m <- apollo_estimate(
-  beta,
-  fixed,
-  apollo_probabilities,
-  inputs,
-  estimate_settings = settings
-)))
+}))
+invisible(utils::capture.output({
+  m <- apollo_estimate(
+    beta,
+    fixed,
+    apollo_probabilities,
+    inputs,
+    estimate_settings = settings
+  )
+}))
 free <- c("asc_bus", "asc_air", "b_time", "b_cost")
 
 test_that("model_info, apollo", {
@@ -134,17 +136,17 @@ test_that("model_info, apollo, mixed logit", {
   beta_mixl <- c(mu_b_time = -1, sigma_b_time = 0.1, b_cost = 0, asc_bus = 0)
   draws_settings <- list(
     interNDraws = 20,
-    interUnifDraws = c(),
-    interNormDraws = c("draws_time"),
+    interUnifDraws = NULL,
+    interNormDraws = "draws_time",
     intraDrawsType = "halton",
     intraNDraws = 0,
-    intraUnifDraws = c(),
-    intraNormDraws = c()
+    intraUnifDraws = NULL,
+    intraNormDraws = NULL
   )
   random_coeff <- function(apollo_beta, apollo_inputs) {
     randcoeff <- list()
     randcoeff[["b_time"]] <- mu_b_time + sigma_b_time * draws_time
-    return(randcoeff)
+    randcoeff
   }
   probabilities_mixl <- function(apollo_beta, apollo_inputs, functionality = "estimate") {
     apollo_attach(apollo_beta, apollo_inputs)
@@ -163,10 +165,10 @@ test_that("model_info, apollo, mixed logit", {
     P <- apollo_panelProd(P, apollo_inputs, functionality)
     P <- apollo_avgInterDraws(P, apollo_inputs, functionality)
     P <- apollo_prepareProb(P, apollo_inputs, functionality)
-    return(P)
+    P
   }
   d_mixl <- d[d$choice %in% 1:2 & d$av_car == 1 & d$av_bus == 1, ]
-  invisible(utils::capture.output(
+  invisible(utils::capture.output({
     inputs_mixl <- apollo_validateInputs(
       apollo_beta = beta_mixl,
       apollo_fixed = character(0),
@@ -175,14 +177,16 @@ test_that("model_info, apollo, mixed logit", {
       apollo_draws = draws_settings,
       apollo_randCoeff = random_coeff
     )
-  ))
-  invisible(utils::capture.output(m_mixl <- apollo_estimate(
-    beta_mixl,
-    character(0),
-    probabilities_mixl,
-    inputs_mixl,
-    estimate_settings = settings
-  )))
+  }))
+  invisible(utils::capture.output({
+    m_mixl <- apollo_estimate(
+      beta_mixl,
+      character(0),
+      probabilities_mixl,
+      inputs_mixl,
+      estimate_settings = settings
+    )
+  }))
   expect_identical(unname(m_mixl$modelTypeList), "MNL")
   info <- model_info(m_mixl)
   expect_false(info$is_logit)
@@ -213,7 +217,7 @@ test_that("model_info, apollo, nested logit", {
     P <- list(model = apollo_nl(nl_settings, functionality))
     P <- apollo_panelProd(P, apollo_inputs, functionality)
     P <- apollo_prepareProb(P, apollo_inputs, functionality)
-    return(P)
+    P
   }
   d_nl <- d[d$choice %in% c(1, 2, 4), ]
   inputs_nl <- withr::with_output_sink(

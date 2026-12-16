@@ -81,10 +81,10 @@ get_varcov.apollo <- function(x, vcov = NULL, verbose = TRUE, ...) {
   if (is.null(vcov)) {
     vcov <- if (!is.null(x$bootvarcov)) {
       "bootstrap"
-    } else if (!is.null(x$robvarcov)) {
-      "robust"
-    } else {
+    } else if (is.null(x$robvarcov)) {
       "classical"
+    } else {
+      "robust"
     }
   }
   if (!is.character(vcov) || length(vcov) != 1L || !vcov %in% c("classical", "robust", "bootstrap")) {
