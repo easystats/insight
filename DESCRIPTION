@@ -174,7 +174,6 @@ Suggests:
     mclust,
     MCMCglmm,
     merTools,
-    metaBMA,
     metadat,
     metafor,
     metaplus,
