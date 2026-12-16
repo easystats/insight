@@ -12,7 +12,7 @@ withr::with_environment(
     # assign function, without loading the package
     gr <- brms::gr
     m <- suppressWarnings(suppressMessages(
-      brms::brm(count ~ Trt + (1 | gr(patient, by = Trt)), data = epilepsy, refresh = 0)
+      skip_if_fit_failed(brms::brm(count ~ Trt + (1 | gr(patient, by = Trt)), data = epilepsy, refresh = 0))
     ))
     expect_equal(
       find_formula(m),

@@ -41,15 +41,15 @@
     model_component <- "full"
   }
 
-  # sanity checks - distribution supported?
-  if (any(faminfo$family == "truncated_nbinom1")) {
-    if (verbose) {
-      format_warning(sprintf(
-        "Truncated negative binomial families are currently not supported by `%s`.",
-        name_fun
-      ))
-    }
-    return(NA)
+  # a zero-truncated glmmTMB model without zero-inflation part has no zero
+  # part, so its conditional component is the whole model
+  if (
+    !identical(model_component, "full") &&
+      inherits(model, "glmmTMB") &&
+      any(startsWith(faminfo$family, "truncated_")) &&
+      is.null(find_formula(model, verbose = FALSE)$zero_inflated)
+  ) {
+    model_component <- "full"
   }
 
   # sanity checks - distribution supported with requested component?
@@ -77,6 +77,23 @@
     )
   }
 
+  # zero-inflated and hurdle models of brms: the residual variance of the
+  # response is not available, see #889
+  if (
+    inherits(model, "brmsfit") &&
+      (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+  ) {
+    if (verbose) {
+      format_alert(
+        paste(
+          "The distribution-specific variance of zero-inflated and hurdle",
+          "`brms` models is not available. Returning `NULL` instead."
+        )
+      )
+    }
+    return(NULL)
+  }
+
   # rename lme4 neg-binom family
   if (startsWith(faminfo$family, "Negative Binomial")) {
     faminfo$family <- "negative binomial"
@@ -86,17 +103,31 @@
   # variance-covariance matrix etc.
   mixed_effects_info <- get_mixed_info(model, verbose = verbose, ...)
 
-  # we also need necessary model information, like fixed and random effects,
-  # variance-covariance matrix etc. for the null model
-  if (faminfo$is_linear && !faminfo$is_tweedie) {
-    # we don't need these for linear models
-    me_info_null <- NULL
-  } else {
-    if (is.null(model_null)) {
-      model_null <- .safe(null_model(model, verbose = FALSE))
+  # the null model, its mixed-model information and its random effect
+  # variances are only needed for the distribution-specific variance of some
+  # families (count, Tweedie, beta, beta-binomial, log-normal, and the
+  # observation-level approximation of binomial models). They are fitted
+  # lazily, on first use. Gaussian models use the standard deviation on the
+  # data scale. Cumulative brms models use a constant on the link scale.
+  linear_data_variance <- faminfo$is_linear &&
+    !faminfo$is_tweedie &&
+    !identical(faminfo$family, "lognormal")
+  cumulative_link_variance <- .is_brms_cumulative(model) &&
+    approx_method != "observation_level"
+  needs_null_model <- !linear_data_variance && !cumulative_link_variance
+  null_supplied <- model_null
+  delayedAssign(
+    "model_null",
+    if (!needs_null_model || !is.null(null_supplied)) {
+      null_supplied
+    } else {
+      .safe(null_model(model, verbose = FALSE))
     }
-    me_info_null <- get_mixed_info(model_null, verbose = verbose, ...)
-  }
+  )
+  delayedAssign(
+    "me_info_null",
+    if (needs_null_model) get_mixed_info(model_null, verbose = verbose, ...)
+  )
 
   # Test for non-zero random effects ((near) singularity)
   no_random_variance <- FALSE
@@ -121,7 +152,6 @@
   # initialize return values, if not all components are requested
   var.fixed <- NULL
   var.random <- NULL
-  var.random_null <- NULL
   var.residual <- NULL
   var.distribution <- NULL
   var.dispersion <- NULL
@@ -159,17 +189,20 @@
     var.random <- .compute_variance_random(model, not_obs_terms, mixed_effects_info)
   }
 
-  # Variance of random effects for NULL model
-  if (!singular_fit && !is.null(me_info_null)) {
-    # Separate observation variance from variance of random effects
-    nr <- vapply(me_info_null$re, nrow, numeric(1))
-    not_obs_terms_null <- names(nr[nr != n_obs(model_null)])
-    var.random_null <- .compute_variance_random(
-      model = model_null,
-      not_obs_terms_null,
-      mixed_effects_info = me_info_null
-    )
-  }
+  # Variance of random effects for NULL model (lazy, see above)
+  delayedAssign(
+    "var.random_null",
+    if (!singular_fit && !is.null(me_info_null)) {
+      # Separate observation variance from variance of random effects
+      nr_null <- vapply(me_info_null$re, nrow, numeric(1))
+      not_obs_terms_null <- names(nr_null[nr_null != n_obs(model_null)])
+      .compute_variance_random(
+        model = model_null,
+        not_obs_terms_null,
+        mixed_effects_info = me_info_null
+      )
+    }
+  )
 
   # Residual variance, which is defined as the variance due to
   # additive dispersion and the distribution-specific variance (Johnson et al. 2014)
@@ -289,12 +322,26 @@
 # deviations
 # -----------------------------------------------------------------------------
 .compute_variance_fixed <- function(model, mixed_effects_info) {
-  if (inherits(model, "coxme")) {
+  if (inherits(model, "brmsfit")) {
+    # population-level linear predictor, which includes terms like `mo()`,
+    # `s()`, `me()` and `gp()` that are not part of the model matrix. For
+    # ordinal models, the thresholds are not part of the linear predictor.
+    check_if_installed("brms")
+    linpred <- brms::posterior_linpred(model, re_formula = NA)
+    stats::var(colMeans(linpred))
+  } else if (inherits(model, "coxme")) {
     mixed_effects_info$X <- mixed_effects_info$X[, -1, drop = FALSE] # remove intercept
     with(mixed_effects_info, stats::var(as.vector(beta %*% t(X))))
   } else {
     with(mixed_effects_info, stats::var(as.vector(beta %*% t(X))))
   }
+}
+
+
+# brms models with a cumulative family, for which the latent variable has a
+# fixed residual variance, as for binomial models
+.is_brms_cumulative <- function(model) {
+  inherits(model, "brmsfit") && identical(model$family$family, "cumulative")
 }
 
 
@@ -423,13 +470,38 @@
   }
 
   # ------------------------------------------------------------------
-  # The variance of the Conway-Maxwell-Poisson distribution has no closed
-  # form. For "compois", it is computed numerically, see
-  # `.variance_family_compois()`. For the zero-truncated version, we return
-  # NA, so that R2 and ICC are NA instead of wrong. See
-  # https://github.com/easystats/insight/issues/1127
+  # With a modeled dispersion (`dispformula = ~ x`), glmmTMB's sigma() is NA
+  # and there is no single dispersion parameter. Without this check, some
+  # families return 0 (a conditional R2 of 1), and others NA without a
+  # message about the cause.
   # ------------------------------------------------------------------
-  if (isTRUE(faminfo$family == "truncated_compois")) {
+  if (inherits(model, "glmmTMB") && !(length(sig) == 1L && is.finite(sig))) {
+    if (verbose) {
+      format_warning(
+        paste0(
+          "The distribution-specific variance is not available for `",
+          faminfo$family,
+          "` models with a modeled dispersion (`dispformula`). Returning `NA`."
+        ),
+        "Variance-based indices such as R2 and ICC cannot be computed for this model."
+      )
+    }
+    return(NA_real_)
+  }
+
+  # ------------------------------------------------------------------
+  # The variance of the Conway-Maxwell-Poisson distribution has no closed
+  # form. For glmmTMB's compois(), the variance is computed numerically from
+  # the mean and sigma() (= 1 / nu) with `family(model)$variance(mu, sigma)`.
+  # See https://github.com/easystats/insight/issues/1127
+  # The truncated variant has no variance function in glmmTMB, and the
+  # zero-inflated variant needs a mixture variance. For both, we return NA,
+  # so that R2 and ICC are NA instead of wrong.
+  # ------------------------------------------------------------------
+  is_zi_compois <- isTRUE(faminfo$family == "compois") &&
+    (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+
+  if (isTRUE(faminfo$family == "truncated_compois") || is_zi_compois) {
     if (verbose) {
       format_warning(
         paste0(
@@ -446,34 +518,32 @@
   # Distribution-specific variance depends on the model-family
   # and the related link-function
 
-  if (faminfo$is_linear && !faminfo$is_tweedie) {
+  if (identical(faminfo$family, "lognormal")) {
+    # log-normal ----
+    # ---------------
+
+    resid.variance <- .variance_distributional(
+      model,
+      faminfo = faminfo,
+      sig = sig,
+      model_null = model_null,
+      revar_null = revar_null,
+      approx_method = approx_method,
+      name = name,
+      model_component = model_component,
+      verbose = verbose
+    )
+  } else if (faminfo$is_linear && !faminfo$is_tweedie) {
     # linear / Gaussian ----
     # ----------------------
 
     resid.variance <- sig^2
-  } else if (faminfo$is_betabinomial) {
-    # beta-binomial ----
-    # ------------------
-
-    resid.variance <- switch(
-      faminfo$link_function,
-      logit = ,
-      probit = ,
-      cloglog = ,
-      clogloglink = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        approx_method = approx_method,
-        name = name,
-        model_component = model_component,
-        verbose = verbose
-      ),
-      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
-    )
-  } else if (faminfo$is_binomial || (faminfo$is_ordinal && inherits(model, "glmmTMB"))) {
+  } else if (
+    faminfo$is_binomial ||
+      faminfo$is_betabinomial ||
+      (faminfo$is_ordinal && inherits(model, "glmmTMB")) ||
+      .is_brms_cumulative(model)
+  ) {
     # binomial / bernoulli / cumulative link  ----
     # -------------------------------------------
 
@@ -483,11 +553,20 @@
     # for observation level approximation, when we don't want the "fixed"
     # residual variance, pi^2/3, but the variance based on the distribution
     # of the response. Ordinal models have no meaningful pmean (glmmTMB fixes
-    # the null model's intercept to zero, the thresholds absorb it)
-    if (faminfo$is_ordinal) {
-      pmean <- NULL
-    } else {
-      pmean <- .obs_level_variance(model_null, revar_null)
+    # the null model's intercept to zero, the thresholds absorb it). pmean is
+    # also used for the beta-binomial overdispersion. It needs the null model,
+    # which is fitted only if one of the two is requested
+    pmean <- NULL
+    if (
+      !faminfo$is_ordinal &&
+        (identical(approx_method, "observation_level") || isTRUE(faminfo$is_betabinomial))
+    ) {
+      pmean <- .obs_level_variance(
+        model_null,
+        revar_null,
+        model = model,
+        verbose = verbose
+      )
     }
 
     # sanity check - clmm-models are "binomial" but have no pmean
@@ -520,6 +599,20 @@
       ),
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
+
+    # the beta-binomial adds the variance of the beta-distributed success
+    # probability on the link scale to the binomial variance
+    if (isTRUE(faminfo$is_betabinomial)) {
+      resid.variance <- resid.variance +
+        .variance_betabinomial_overdispersion(
+          model,
+          model_null = model_null,
+          faminfo = faminfo,
+          phi = sig,
+          pmean = pmean,
+          verbose = verbose
+        )
+    }
   } else if (faminfo$is_tweedie) {
     # Tweedie  ----
     # -------------
@@ -534,7 +627,7 @@
       name = name,
       verbose = verbose
     )
-  } else if (faminfo$is_count) {
+  } else if (faminfo$is_count || faminfo$family == "compois") {
     # count  ----
     # -----------
 
@@ -574,19 +667,28 @@
     # (Ordered) Beta  ----
     # --------------------
 
+    # beta models with logit or cloglog link, see `.variance_family_beta_link()`.
+    # Ordered beta models only have a logit link. They keep the log-link
+    # approximation, see `.variance_family_orderedbeta()`.
     resid.variance <- switch(
       faminfo$link_function,
-      logit = .variance_distributional(
-        model,
-        faminfo = faminfo,
-        sig = sig,
-        model_null = model_null,
-        revar_null = revar_null,
-        name = name,
-        approx_method = approx_method,
-        model_component = model_component,
-        verbose = verbose
-      ),
+      logit = ,
+      cloglog = ,
+      clogloglink = if (faminfo$link_function != "logit" && faminfo$is_orderedbeta) {
+        .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+      } else {
+        .variance_distributional(
+          model,
+          faminfo = faminfo,
+          sig = sig,
+          model_null = model_null,
+          revar_null = revar_null,
+          name = name,
+          approx_method = approx_method,
+          model_component = model_component,
+          verbose = verbose
+        )
+      },
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
   } else {
@@ -621,12 +723,72 @@
 # for observation level approximation, when we don't want the "fixed"
 # residual variance, pi^2/3, but the variance based on the distribution
 # of the response
-.obs_level_variance <- function(model_null, revar_null) {
+.obs_level_variance <- function(model_null, revar_null, model = NULL, verbose = FALSE) {
   fe_null <- .safe(as.numeric(.collapse_cond(.fixef_cond(model_null))))
-  .safe(as.numeric(stats::plogis(
-    fe_null -
-      0.5 * sum(revar_null) * tanh(fe_null * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
-  )))
+  .pmean <- function(eta) {
+    stats::plogis(
+      eta - 0.5 * sum(revar_null) * tanh(eta * (1 + 2 * exp(-0.5 * sum(revar_null))) / 6)
+    )
+  }
+  # for models with offset, we average the expected means of all observations,
+  # see ".variance_distributional()"
+  offset_null <- .null_model_offset(model_null, model = model, verbose = verbose)
+  if (is.null(offset_null) || length(fe_null) != 1L) {
+    .safe(as.numeric(.pmean(fe_null)))
+  } else {
+    .safe(mean(.pmean(fe_null + offset_null)))
+  }
+}
+
+
+# helper for .compute_variance_distribution()
+#
+# returns the offset of the null model (one value per observation), or `NULL`
+# if the null model has no offset. If the model has an offset that the null
+# model lacks (e.g. because `null_model()` dropped it when refitting) or that
+# we cannot extract, the result depends on the scale of the offset, so we warn.
+.null_model_offset <- function(model_null, model = NULL, verbose = TRUE) {
+  if (is.null(model_null)) {
+    return(NULL)
+  }
+  out <- .offset_values(model_null)
+  if (any(out != 0)) {
+    return(out)
+  }
+  if (verbose) {
+    offset_model <- if (is.null(model)) NULL else .offset_values(model)
+    has_offset <- any(offset_model != 0) ||
+      (is.null(out) && !is.null(.safe(find_offset(model_null)))) ||
+      (is.null(offset_model) && !is.null(model) && !is.null(.safe(find_offset(model))))
+    if (has_offset) {
+      format_warning(
+        "Could not extract the offset of the null model.",
+        "The distribution-specific variance, and hence r-squared and ICC, depend on the scale of the offset."
+      )
+    }
+  }
+  NULL
+}
+
+
+# returns the offset of a model (one value per observation, zero for models
+# without offset), or `NULL` if it cannot be extracted. For glmmTMB, we take the
+# offset that is passed to TMB, because `stats::model.offset()` counts an offset
+# given in the `offset` argument twice.
+.offset_values <- function(model) {
+  out <- .safe(
+    if (inherits(model, "glmmTMB")) {
+      model$obj$env$data$offset
+    } else if (inherits(model, "merMod")) {
+      lme4::getME(model, "offset")
+    } else {
+      stats::model.offset(stats::model.frame(model))
+    }
+  )
+  if (!is.numeric(out) || !length(out) || !all(is.finite(out))) {
+    return(NULL)
+  }
+  as.vector(out)
 }
 
 
@@ -694,6 +856,16 @@
     return(0)
   }
 
+  # the intercept of the null model refers to an offset of zero, so the
+  # expected mean would depend on the scale of the offset. For models with
+  # offset, we add the offset to the intercept and average the expected means
+  # of all observations. Nakagawa et al. 2017 (eq. 5.8, 5.9) define lambda as
+  # this mean, E[lambda_ij] = E[y_ij] (#1332)
+  offset_null <- .null_model_offset(model_null, model = model, verbose = verbose)
+  if (!is.null(offset_null)) {
+    mu <- mu + offset_null
+  }
+
   # transform expected mean of the null model
   if (is.null(faminfo$family)) {
     mu <- link_inverse(model)(mu)
@@ -703,7 +875,11 @@
       faminfo$family,
       # beta-alike (betabinomial also allows probit and cloglog links,
       # so it uses the model's inverse link below)
-      beta = ,
+      beta = if (faminfo$link_function %in% c("cloglog", "clogloglink")) {
+        link_inverse(model)(mu)
+      } else {
+        stats::plogis(mu)
+      },
       ordbeta = stats::plogis(mu),
       # for count models, Nakagawa et al. suggest this transformation
       poisson = ,
@@ -716,10 +892,19 @@
       negbinomial = ,
       tweedie = ,
       compois = ,
+      lognormal = ,
+      truncated_poisson = ,
+      truncated_nbinom1 = ,
+      truncated_nbinom2 = ,
       `negative binomial` = exp(mu + 0.5 * as.vector(revar_null)),
       # all other models
       link_inverse(model)(mu)
     )
+  }
+
+  # average over observations for models with offset
+  if (length(mu) > 1L) {
+    mu <- mean(mu)
   }
 
   # ------------------------------------------------------------------
@@ -732,148 +917,18 @@
   # families below again.
   # ------------------------------------------------------------------
 
-  cvsquared <- tryCatch(
-    {
-      if (faminfo$link_function == "tweedie") {
-        # Tweedie models ------------------------------------------------------
-        # ---------------------------------------------------------------------
-        dispersion_param <- .variance_family_tweedie(model, mu, sig)
-      } else if (
-        identical(model_component, "full") &&
-          (faminfo$is_zero_inflated || faminfo$is_hurdle)
-      ) {
-        # Zero Inflated models ------------------------------------------------
-        # ---------------------------------------------------------------------
-        dispersion_param <- switch(
-          faminfo$family,
-
-          # (zero-inflated) poisson ----
-          # ----------------------------
-          poisson = ,
-          `zero-inflated poisson` = .variance_family_poisson(model, mu, faminfo),
-
-          # (zero-inflated) negative binomial ----
-          # --------------------------------------
-          genpois = ,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          `negative binomial` = ,
-          `zero-inflated negative binomial` = .variance_family_nbinom(
-            model,
-            mu,
-            sig,
-            faminfo
-          ),
-
-          # hurdle and Gamma ----
-          # -------------------------
-          gamma = ,
-          Gamma = ,
-          `hurdle poisson` = ,
-          truncated_poisson = stats::family(model)$variance(mu),
-          truncated_nbinom2 = stats::family(model)$variance(mu, sig),
-
-          # others ----
-          # -----------
-          sig
-        )
-      } else {
-        # All other families (or conditional model only) ------------------
-        # -----------------------------------------------------------------
-        dispersion_param <- switch(
-          faminfo$family,
-
-          # (compoised) poisson ----
-          # ------------------------
-          poisson = 1,
-          `zero-inflated poisson` = 1,
-
-          # Gamma, exponential ----
-          # -----------------------
-          gamma = ,
-          Gamma = stats::family(model)$variance(sig),
-
-          # negative binomial ----
-          # --------------------------------------
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          quasipoisson = ,
-          negbinomial = ,
-          `negative binomial` = ,
-          genpois = ,
-          `zero-inflated negative binomial` = sig,
-
-          # Conway-Maxwell-Poisson ----
-          # ---------------------------
-          compois = .variance_family_compois(mu, sig),
-
-          # beta-alike ----
-          # ---------------
-          beta = .variance_family_beta(model, mu, sig),
-          ordbeta = .variance_family_orderedbeta(model, mu, sig),
-          betabinomial = .variance_family_betabinom(model, mu, sig),
-
-          ## TODO: check alternatives, but probably less accurate
-          # betabinomial = .variance_family_beta(model, mu, sig),
-          # betabinomial = stats::family(model)$variance(mu, sig),
-
-          # tweed distributions ----
-          # ------------------------
-          tweedie = .variance_family_tweedie(model, mu, sig),
-
-          # default variance for non-captured distributions ----
-          # ----------------------------------------------------
-          .variance_family_default(model, mu, verbose)
-        )
-      }
-
-      if (dispersion_param < 0 && isTRUE(verbose)) {
-        format_warning(
-          "Model's distribution-specific variance is negative. Results are not reliable."
-        )
-      }
-
-      # now compute cvsquared -------------------------------------------
-
-      # for cpglmm with tweedie link, the model is not of tweedie family,
-      # only the link function is tweedie
-      if (faminfo$link_function == "tweedie") {
-        dispersion_param
-      } else if (identical(approx_method, "trigamma")) {
-        switch(
-          faminfo$family,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          genpois = ,
-          `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
-          poisson = ,
-          quasipoisson = mu / dispersion_param,
-          dispersion_param / mu^2
-        )
-      } else {
-        switch(
-          faminfo$family,
-          nbinom = ,
-          nbinom1 = ,
-          nbinom2 = ,
-          nbinom12 = ,
-          negbinomial = ,
-          genpois = ,
-          `negative binomial` = (1 / mu) + (1 / dispersion_param),
-          poisson = ,
-          quasipoisson = dispersion_param / mu,
-          dispersion_param / mu^2
-        )
-      }
-    },
+  # for some glmmTMB families, the squared coefficient of variation of the
+  # response is computed directly, see ".variance_cv2_glmmTMB()"
+  cv2_direct <- tryCatch(
+    .variance_cv2_glmmTMB(
+      model,
+      model_null = model_null,
+      faminfo = faminfo,
+      mu = mu,
+      sig = sig,
+      model_component = model_component,
+      verbose = verbose
+    ),
     error = function(e) {
       if (verbose) {
         format_warning(
@@ -885,11 +940,341 @@
     }
   )
 
+  # beta models with logit or cloglog link: variance of the linked response,
+  # see `.variance_family_beta_link()`. The log-link approximations
+  # of Nakagawa et al. (2017) below are not valid for these links.
+  if (
+    identical(faminfo$family, "beta") &&
+      faminfo$link_function %in% c("logit", "cloglog", "clogloglink")
+  ) {
+    return(.variance_family_beta_link(mu, sig, faminfo$link_function, approx_method))
+  }
+
+  cvsquared <- if (!is.null(cv2_direct)) {
+    # for the trigamma approximation, we need the inverse
+    if (identical(approx_method, "trigamma")) 1 / cv2_direct else cv2_direct
+  } else {
+    tryCatch(
+      {
+        if (faminfo$link_function == "tweedie") {
+          # Tweedie models ------------------------------------------------------
+          # ---------------------------------------------------------------------
+          dispersion_param <- .variance_family_tweedie(model, mu, sig)
+        } else if (
+          identical(model_component, "full") &&
+            (faminfo$is_zero_inflated || faminfo$is_hurdle)
+        ) {
+          # Zero Inflated models ------------------------------------------------
+          # ---------------------------------------------------------------------
+          dispersion_param <- switch(
+            faminfo$family,
+
+            # (zero-inflated) poisson ----
+            # ----------------------------
+            poisson = ,
+            `zero-inflated poisson` = .variance_family_poisson(model, mu, faminfo),
+
+            # (zero-inflated) negative binomial ----
+            # --------------------------------------
+            genpois = ,
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            negbinomial = ,
+            `negative binomial` = ,
+            `zero-inflated negative binomial` = .variance_family_nbinom(
+              model,
+              mu,
+              sig,
+              faminfo
+            ),
+
+            # hurdle and Gamma ----
+            # -------------------------
+            gamma = ,
+            Gamma = ,
+            `hurdle poisson` = ,
+            truncated_poisson = stats::family(model)$variance(mu),
+            truncated_nbinom2 = stats::family(model)$variance(mu, sig),
+
+            # others ----
+            # -----------
+            sig
+          )
+        } else {
+          # All other families (or conditional model only) ------------------
+          # -----------------------------------------------------------------
+          dispersion_param <- switch(
+            faminfo$family,
+
+            # (compoised) poisson ----
+            # ------------------------
+            poisson = 1,
+            `zero-inflated poisson` = 1,
+
+            # Gamma, exponential ----
+            # -----------------------
+            gamma = ,
+            Gamma = stats::family(model)$variance(sig),
+
+            # negative binomial ----
+            # --------------------------------------
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            quasipoisson = ,
+            negbinomial = ,
+            `negative binomial` = ,
+            genpois = ,
+            `zero-inflated negative binomial` = sig,
+
+            # Conway-Maxwell-Poisson ----
+            # ---------------------------
+            compois = .variance_family_compois(mu, sig),
+            
+            # beta-alike ----
+            # ---------------
+            beta = .variance_family_beta(model, mu, sig),
+            ordbeta = .variance_family_orderedbeta(model, mu, sig),
+            betabinomial = .variance_family_betabinom(model, mu, sig),
+
+            ## TODO: check alternatives, but probably less accurate
+            # betabinomial = .variance_family_beta(model, mu, sig),
+            # betabinomial = stats::family(model)$variance(mu, sig),
+
+            # tweed distributions ----
+            # ------------------------
+            tweedie = .variance_family_tweedie(model, mu, sig),
+
+            # default variance for non-captured distributions ----
+            # ----------------------------------------------------
+            .variance_family_default(model, mu, verbose)
+          )
+        }
+
+        if (dispersion_param < 0 && isTRUE(verbose)) {
+          format_warning(
+            "Model's distribution-specific variance is negative. Results are not reliable."
+          )
+        }
+
+        # now compute cvsquared -------------------------------------------
+
+        # for cpglmm with tweedie link, the model is not of tweedie family,
+        # only the link function is tweedie
+        if (faminfo$link_function == "tweedie") {
+          dispersion_param
+        } else if (identical(approx_method, "trigamma")) {
+          switch(
+            faminfo$family,
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            negbinomial = ,
+            genpois = ,
+            `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
+            poisson = ,
+            quasipoisson = mu / dispersion_param,
+            compois = mu^2 / dispersion_param,
+            dispersion_param / mu^2
+          )
+        } else {
+          switch(
+            faminfo$family,
+            nbinom = ,
+            nbinom1 = ,
+            nbinom2 = ,
+            nbinom12 = ,
+            negbinomial = ,
+            genpois = ,
+            `negative binomial` = (1 / mu) + (1 / dispersion_param),
+            poisson = ,
+            quasipoisson = dispersion_param / mu,
+            dispersion_param / mu^2
+          )
+        }
+      },
+      error = function(e) {
+        if (verbose) {
+          format_warning(
+            "Can't calculate model's distribution-specific variance. Results are not reliable.",
+            paste("The following error occured: ", e$message)
+          )
+        }
+        0
+      }
+    )
+  }
+
   switch(
     approx_method,
     delta = cvsquared,
     trigamma = trigamma(cvsquared),
     log1p(cvsquared)
+  )
+}
+
+
+# Squared coefficient of variation, Var(y) / E(y)^2, of the response of some
+# glmmTMB families, evaluated at the mean "mu" of the null model (as in
+# Nakagawa et al. 2017 for Poisson and negative binomial models). Returns NULL
+# for all other models and families.
+#
+# - lognormal: glmmTMB parameterizes the mean and the standard deviation on the
+#   data scale, so Var(y) = sigma^2. On the log scale, log(1 + sigma^2 / mu^2)
+#   is the variance of the latent normal distribution.
+# - genpois: Var(y) = sigma * mu (?glmmTMB::family_glmmTMB).
+# - zero-inflated and hurdle count models (full model): with P(y = 0) = p, and
+#   mean m and variance v of the conditional (untruncated or zero-truncated)
+#   distribution, E(y) = (1 - p) * m and Var(y) = (1 - p) * v + p * (1 - p) * m^2.
+#   For the Poisson and the negative binomial family, this is the variance of
+#   Zuur et al. (2012) for zero-inflated models.
+# -----------------------------------------------------------------------------
+.variance_cv2_glmmTMB <- function(
+  model,
+  model_null,
+  faminfo,
+  mu,
+  sig,
+  model_component,
+  verbose = TRUE
+) {
+  if (!inherits(model, "glmmTMB")) {
+    return(NULL)
+  }
+  fam <- faminfo$family
+  is_full <- identical(model_component, "full")
+  has_zero_part <- is_full && (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+
+  if (identical(fam, "lognormal")) {
+    return(sig^2 / mu^2)
+  }
+  if (identical(fam, "genpois") && !has_zero_part) {
+    return(sig / mu)
+  }
+  if (!has_zero_part) {
+    return(NULL)
+  }
+
+  # variance and probability of a zero of the untruncated distribution
+  untruncated <- switch(
+    fam,
+    poisson = ,
+    truncated_poisson = list(v = mu, p0 = exp(-mu)),
+    nbinom2 = ,
+    truncated_nbinom2 = list(v = mu * (1 + mu / sig), p0 = (1 + mu / sig)^-sig),
+    nbinom1 = ,
+    truncated_nbinom1 = list(v = mu * (1 + sig), p0 = (1 + sig)^(-mu / sig)),
+    genpois = list(v = mu * sig, p0 = NA_real_)
+  )
+  if (is.null(untruncated)) {
+    return(NULL)
+  }
+
+  # mean and variance of the conditional distribution
+  if (startsWith(fam, "truncated_")) {
+    moments <- .moments_zero_truncated(mu, untruncated$v, untruncated$p0)
+    m <- moments$mean
+    v <- moments$variance
+  } else {
+    m <- mu
+    v <- untruncated$v
+  }
+
+  # probability of a zero from the zero-part of the null model. Random effects
+  # in the zero-part are ignored
+  zi_intercept <- if (!is.null(model_null)) .safe(.collapse_zi(lme4::fixef(model_null)))
+  if (is.null(model_null) || is.null(zi_intercept)) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Results are not reliable.",
+        paste(
+          "A reason can be that the null model could not be computed manually.",
+          "Try to fit the null model manually and pass it to `null_model`."
+        )
+      )
+    }
+    return(NA_real_)
+  }
+  p <- if (length(zi_intercept) > 0) stats::plogis(unname(zi_intercept[1])) else 0
+
+  (v / m^2 + p) / (1 - p)
+}
+
+
+# Mean and variance of a zero-truncated distribution, given the mean "mu",
+# the variance "v" and the probability of a zero "p0" of the untruncated
+# distribution: E(y | y > 0) = mu / (1 - p0) and
+# E(y^2 | y > 0) = (v + mu^2) / (1 - p0).
+# -----------------------------------------------------------------------------
+.moments_zero_truncated <- function(mu, v, p0) {
+  m <- mu / (1 - p0)
+  list(mean = m, variance = (v + mu^2) / (1 - p0) - m^2)
+}
+
+
+# Variance of the beta-distributed success probability of beta-binomial models
+# on the link scale. The success probability has mean mu and variance
+# mu * (1 - mu) / (1 + phi), i.e. it follows a Beta(mu * phi, (1 - mu) * phi)
+# distribution. For the logit link, the variance of the log-odds is
+# trigamma(mu * phi) + trigamma((1 - mu) * phi) (easystats/performance#291). We
+# evaluate it at `pmean`, the mean of the null model marginalized over the
+# random effects, which the binomial part uses as well. `.obs_level_variance()`
+# approximates this mean for the logit link only, so for other links we use the
+# delta method at the inverse link of the null model's intercept.
+# -----------------------------------------------------------------------------
+.variance_betabinomial_overdispersion <- function(
+  model,
+  model_null,
+  faminfo,
+  phi,
+  pmean = NULL,
+  verbose = TRUE
+) {
+  # without the precision parameter, or for the logit link without the mean of
+  # the null model, the variance is not defined
+  if (
+    length(phi) != 1L ||
+      !is.finite(phi) ||
+      phi <= 0 ||
+      (identical(faminfo$link_function, "logit") && (length(pmean) != 1L || !is.finite(pmean)))
+  ) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Results are not reliable.",
+        "The precision parameter of the beta-binomial model or the mean of the null model is missing."
+      )
+    }
+    return(NA_real_)
+  }
+  b0 <- .safe(as.numeric(.collapse_cond(lme4::fixef(model_null))))
+  if (is.null(b0) || length(b0) != 1 || is.na(b0)) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Results are not reliable.",
+        paste(
+          "A reason can be that the null model could not be computed manually.",
+          "Try to fit the null model manually and pass it to `null_model`."
+        )
+      )
+    }
+    return(NA_real_)
+  }
+  # for models with offset, we average the expected means of all observations,
+  # as in `.obs_level_variance()` (#1332)
+  offset_null <- .null_model_offset(model_null, verbose = FALSE)
+  mu <- mean(link_inverse(model)(b0 + if (is.null(offset_null)) 0 else offset_null))
+  var_p <- mu * (1 - mu) / (1 + phi)
+  switch(
+    faminfo$link_function,
+    logit = trigamma(pmean * phi) + trigamma((1 - pmean) * phi),
+    probit = var_p / stats::dnorm(stats::qnorm(mu))^2,
+    cloglog = ,
+    clogloglink = var_p / ((1 - mu) * log(1 - mu))^2,
+    NA_real_
   )
 }
 
@@ -917,6 +1302,113 @@
   # stats::family(model)$variance(mu)
   # But the conditional variance should definitely be divided by (1+phi)
   # see also https://github.com/easystats/performance/issues/742
+}
+
+
+# Distribution-specific variance of a beta model on the link scale, for the
+# logit and cloglog link. Let Y ~ Beta(mu * phi, (1 - mu) * phi), so that
+# Var(Y) = mu * (1 - mu) / (1 + phi), as in `.variance_family_beta()`, and
+# let g be the link function. The approximations of Nakagawa et al. (2017),
+# cv^2 = Var(Y) / mu^2 with log1p(), delta, or trigamma(), are derived for the
+# log link. They do not hold for other links.
+#
+# - "delta" and "lognormal": first-order delta method,
+#   Var(g(Y)) = g'(mu)^2 * Var(Y) (Casella & Berger, 2002, Statistical
+#   Inference, Sec. 5.5.4). For the logit link, g'(mu) = 1 / (mu * (1 - mu)),
+#   so Var(g(Y)) = 1 / (mu * (1 - mu) * (1 + phi)). For the cloglog link,
+#   g(mu) = log(-log(1 - mu)) and g'(mu) = -1 / ((1 - mu) * log(1 - mu)).
+# - "trigamma": exact variance of g(Y). For the logit link,
+#   Var(logit(Y)) = trigamma(mu * phi) + trigamma((1 - mu) * phi), because
+#   logit(Y) is the difference of two log-gamma variables. For the cloglog
+#   link, the variance has no closed form, so we integrate over the beta
+#   density with `stats::integrate()`, and use the delta method if the
+#   integration fails.
+.variance_family_beta_link <- function(mu, phi, link, approx_method = "lognormal") {
+  is_logit <- identical(link, "logit")
+  if (identical(approx_method, "trigamma")) {
+    if (is_logit) {
+      return(trigamma(mu * phi) + trigamma((1 - mu) * phi))
+    }
+    return(.variance_beta_cloglog_exact(mu, phi))
+  }
+  if (is_logit) {
+    1 / (mu * (1 - mu) * (1 + phi))
+  } else {
+    (mu * (1 - mu) / (1 + phi)) / ((1 - mu) * log1p(-mu))^2
+  }
+}
+
+
+# exact variance of cloglog(Y), Y ~ Beta(mu * phi, (1 - mu) * phi), by numerical
+# integration. We integrate over t = cloglog(y), where y = 1 - exp(-exp(t)) and
+# dy / dt = exp(t - exp(t)), because the beta density can be singular at 0 and 1
+# but the density of t is smooth. The integration range is split around the
+# delta-method mean and standard deviation, to not miss the peak.
+.variance_beta_cloglog_exact <- function(mu, phi) {
+  phi <- rep_len(phi, length(mu))
+  vapply(
+    seq_along(mu),
+    function(i) {
+      m <- mu[i]
+      p <- phi[i]
+      a <- m * p
+      b <- (1 - m) * p
+      if (!is.finite(m) || !is.finite(p)) {
+        return(NA_real_)
+      }
+      delta_var <- .variance_family_beta_link(m, p, "cloglog", "delta")
+      tryCatch(
+        {
+          t0 <- log(-log1p(-m))
+          s <- sqrt(delta_var)
+          lower <- t0 - 60 / min(a, 1)
+          # integrate (t - t0) / sc, to avoid cancellation in the variance and keep the
+          # integrand of order 1 if the left tail is wide
+          sc <- 1 / min(a, 1)
+          # The delta-method sd is far too large on the right side for small mu (the
+          # right tail of t is bounded), so cap the upper limit. Beyond log(60 / b) the
+          # density decays like exp(-b * exp(t)).
+          upper <- min(t0 + 8 * s + 10, max(t0, log(60 / b)) + 15)
+          # for small mu * phi, the left tail of t is wide, so add breaks that grow
+          # geometrically with the distance from t0
+          left <- t0 - 8 * s * 4^seq_len(max(0, ceiling(log(max(t0 - lower, 1) / (8 * s), 4))))
+          breaks <- sort(unique(pmin(pmax(
+            c(lower, left, t0 - 8 * s, t0 - 2 * s, t0, t0 + 2 * s, t0 + 8 * s, upper),
+            lower
+          ), upper)))
+          moment <- function(k) {
+            sum(vapply(
+              seq_len(length(breaks) - 1),
+              function(j) {
+                stats::integrate(
+                  function(t) {
+                    # log(y) = log(-expm1(-exp(t))). For t < -30, y = exp(t) to double precision,
+                    # and exp(t) underflows for t < -745. The log density of t is
+                    # (a - 1) * log(y) + t - b * exp(t) - lbeta(a, b). Write it as
+                    # a * log(y) + (t - log(y)) to avoid cancellation for large negative t.
+                    log_y <- ifelse(t < -30, t, log(-expm1(-exp(t))))
+                    log_dens <- a * log_y + ifelse(t < -30, 0, t - log_y) - b * exp(t) - lbeta(a, b)
+                    ((t - t0) / sc)^k * exp(log_dens)
+                  },
+                  breaks[j],
+                  breaks[j + 1],
+                  rel.tol = 1e-10,
+                  abs.tol = 1e-14,
+                  subdivisions = 500L,
+                  stop.on.error = FALSE
+                )$value
+              },
+              numeric(1)
+            ))
+          }
+          out <- sc^2 * (moment(2) - moment(1)^2)
+          if (is.finite(out) && out > 0) out else delta_var
+        },
+        error = function(e) delta_var
+      )
+    },
+    numeric(1)
+  )
 }
 
 

@@ -4,6 +4,7 @@ Arel
 BFBayesFactor
 BFMI
 BGGM
+BLUPs
 BMC
 BayesFactor
 Biometrics
@@ -24,11 +25,13 @@ EUROFAMCARE
 Elff
 FPC
 GAMM
+GBMs
 GJRM
 GLMM
 GLMMadaptive
 GLMMs
 Gelman
+H2O
 HDI
 Heisig
 Heteroskedasticity
@@ -135,6 +138,7 @@ glmmTMB
 glmnet
 glmtoolbox
 glmx
+h2o
 heteroskedasticity
 hglm
 htest
@@ -164,6 +168,7 @@ md
 merMod
 merTools
 metaBMA
+metafor
 metaplus
 mfx
 mgcv
@@ -203,13 +208,16 @@ rms
 robustlmm
 rstan
 rstanarm
+saemix
 sampleSelection
+sdmTMB
 serp
 sjPlot
 smicd
 softmax
 spaMM
 spatialreg
+spatiotemporal
 specificities
 rstpm2
 rstpm
@@ -224,6 +232,7 @@ tidymodels
 tinytable
 tranformations
 treedepth
+trigamma
 tseries
 tweedie
 uncaptioned

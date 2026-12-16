@@ -145,6 +145,9 @@ link_inverse.asym <- link_inverse.lm
 link_inverse.earth <- link_inverse.lm
 
 #' @export
+link_inverse.Sarlm <- link_inverse.lm
+
+#' @export
 link_inverse.phylolm <- link_inverse.lm
 
 #' @export

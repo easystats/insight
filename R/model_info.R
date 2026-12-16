@@ -456,6 +456,30 @@ model_info.phyloglm <- function(x, verbose = TRUE, ...) {
 }
 
 
+# lavaan and blavaan ------------------------------------
+
+#' @export
+model_info.lavaan <- function(x, verbose = TRUE, ...) {
+  check_if_installed("lavaan")
+  # ordered indicators are modelled with a probit link (threshold model)
+  is_ordered <- length(lavaan::lavInspect(x, "ordered")) > 0
+  # multivariate if more than one observed endogenous variable exists
+  is_multi <- length(lavaan::lavNames(x, "ov.y")) > 1
+  .retrieve_model_info(
+    x = x,
+    fitfam = if (is_ordered) "ordinal" else "gaussian",
+    logit.link = FALSE,
+    link.fun = if (is_ordered) "probit" else "identity",
+    multi.var = is_multi,
+    verbose = verbose,
+    ...
+  )
+}
+
+#' @export
+model_info.blavaan <- model_info.lavaan
+
+
 # Models with ordinal family ------------------------------------
 
 #' @export
@@ -1462,9 +1486,17 @@ model_info.gbm <- function(x, ...) {
 
 #' @export
 model_info.MCMCglmm <- function(x, ...) {
+  # `original.family` stores the family as specified by the user, one entry
+  # per response. `family` rewrites "categorical" to "multinomialJ".
+  fitfam <- unique(x$Residual$original.family)
+  if (length(fitfam) > 1) {
+    format_error(
+      "Models with different families per response are not supported by `model_info()`."
+    )
+  }
   .retrieve_model_info(
     x = x,
-    fitfam = x$Residual$family,
+    fitfam = fitfam,
     logit.link = FALSE,
     link.fun = "",
     ...
@@ -1652,6 +1684,20 @@ model_info.earth <- function(x, verbose = TRUE, ...) {
     return(model_info(glm_model, verbose = verbose, ...))
   }
   .retrieve_model_info(x, fitfam = "gaussian", verbose = verbose, ...)
+}
+
+# Sarlm (spatialreg) -------------------------------
+
+#' @export
+model_info.Sarlm <- function(x, verbose = TRUE, ...) {
+  .retrieve_model_info(
+    x = x,
+    fitfam = "gaussian",
+    logit.link = FALSE,
+    link.fun = "identity",
+    verbose = verbose,
+    ...
+  )
 }
 
 # not yet supported -------------------------------

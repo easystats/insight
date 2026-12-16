@@ -1801,10 +1801,16 @@ find_formula.BBmm <- function(x, verbose = TRUE, ...) {
 
 #' @export
 find_formula.mmclogit <- function(x, verbose = TRUE, ...) {
+  random <- parse(text = safe_deparse(x$call))[[1]]$random
+  # `random` may be written in parentheses, e.g. `random = (~ 1 | g)`, which
+  # `as.formula()` cannot convert
+  while (is.call(random) && identical(random[[1]], as.name("("))) {
+    random <- random[[2]]
+  }
   f <- tryCatch(
     list(
       conditional = stats::formula(x),
-      random = stats::as.formula(parse(text = safe_deparse(x$call))[[1]]$random)
+      random = stats::as.formula(random)
     ),
     error = function(x) {
       NULL
