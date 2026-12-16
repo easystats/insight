@@ -394,9 +394,15 @@ format_percent <- function(x, ...) {
     return(.missing)
   }
 
+  # assigning a new string into a factor gives a warning and `NA`. Missing
+  # values of factors stay `NA`.
+  if (is.factor(x)) {
+    return(x)
+  }
+
   missings <- which(is.na(x))
+  x <- as.character(x)
   x[missings] <- .missing
-  x[!missings] <- as.character(x)
   x
 }
 

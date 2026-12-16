@@ -45,8 +45,12 @@ format_ci <- function(CI_low, ...) {
 
 
 #' @export
-format_ci.logical <- function(CI_low, ...) {
-  ""
+format_ci.logical <- function(CI_low, CI_high, ...) {
+  # `NA` is logical. If `CI_high` is given, format `NA` as a missing limit.
+  if (missing(CI_high) || !all(is.na(CI_low))) {
+    return("")
+  }
+  format_ci.numeric(as.numeric(CI_low), CI_high, ...)
 }
 
 

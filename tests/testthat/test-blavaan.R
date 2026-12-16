@@ -186,3 +186,24 @@ test_that("get_parameters and clean_parameters, defined parameters and multiple 
   expect_identical(out$Parameter[nrow(out)], "ab:=a1*b1")
   expect_false(any(grepl("(group 0)", out$Parameter, fixed = TRUE)))
 })
+
+test_that("model_info, blavaan", {
+  suppressWarnings(capture.output({
+    bfit <- blavaan::bsem(
+      "y1 ~ x1 + x2; y2 ~ x1",
+      data = lavaan::PoliticalDemocracy,
+      n.chains = 1,
+      burnin = 20,
+      sample = 20,
+      seed = 123
+    )
+  }))
+  mi <- model_info(bfit)
+  expect_true(mi$is_bayesian)
+  expect_true(mi$is_linear)
+  expect_true(mi$is_multivariate)
+  expect_false(mi$is_mixed)
+  expect_identical(mi$family, "gaussian")
+  expect_identical(mi$link_function, "identity")
+  expect_identical(n_obs(bfit), 75L)
+})
