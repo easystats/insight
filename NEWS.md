@@ -1,4 +1,4 @@
-# insight (devel)
+# insight 1.8.0
 
 ## New supported models
 
