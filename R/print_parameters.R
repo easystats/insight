@@ -200,8 +200,9 @@ print_parameters <- function(
       # "Main title" of a subcomponent (like "Random effects")
       if (
         parts[j] %in%
-          c("fixed", "random") ||
-          (has_zeroinf && parts[j] %in% c("conditional", "zi", "zero_inflated"))
+          c("fixed", "random", "dispersion") ||
+          (has_zeroinf &&
+            parts[j] %in% c("conditional", "zi", "zero_inflated"))
       ) {
         tmp <- switch(
           parts[j],
@@ -238,7 +239,7 @@ print_parameters <- function(
       .group <- NULL
     }
     keep <- setdiff(colnames(element), columns_to_remove)
-    element <- element[, c("Cleaned_Parameter", keep)]
+    element <- element[, c("Cleaned_Parameter", keep), drop = FALSE]
 
     # if we had a pretty_names attributes in the original object,
     # match parameters of pretty names here, and add this attributes

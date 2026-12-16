@@ -1,8 +1,9 @@
 skip_if_not_installed("curl")
 skip_if_offline()
 skip_on_os(c("mac", "linux", "solaris"))
-skip_if_not_installed("bayestestR", minimum_version = "0.17.1")
+skip_if_not_installed("bayestestR")
 skip_if_not_installed("rstanarm")
+skip_if_not_installed("BayesFactor")
 skip_if_not_installed("httr2")
 
 # test for bayesian models -----------------
@@ -363,6 +364,22 @@ test_that("correct label formatting for multiple occurrences of parameter names"
     format_table(out)$Coefficient,
     sprintf("%.2f", as.data.frame(out)$Coefficient)
   )
+})
+
+test_that("format_table renames several standardized columns", {
+  x <- data.frame(
+    Parameter = c("a", "b"),
+    Std_Median = c(0.1, 0.2),
+    Std_Mean = c(0.15, 0.25),
+    Std_MAP = c(0.12, 0.22)
+  )
+  expect_silent(out <- format_table(x))
+  expect_named(out, c("Parameter", "Std. Median", "Std. Mean", "Std. MAP"))
+  expect_identical(out[["Std. Mean"]], c("0.15", "0.25"))
+
+  # a single standardized column keeps its label
+  y <- data.frame(Parameter = c("a", "b"), Std_Coefficient = c(0.1, 0.2))
+  expect_named(format_table(y), c("Parameter", "Std. Coef."))
 })
 
 test_that("format_table() places idvars columns before glue columns", {

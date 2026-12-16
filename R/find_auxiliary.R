@@ -99,6 +99,10 @@ find_auxiliary.brmsfit <- function(x, ...) {
 # has no formula, and hence does not appear in the model's "pforms")
 .brms_has_sigma <- function(x) {
   fe <- dimnames(x$fit)$parameters
+  # models fitted with `empty = TRUE` have no draws and no parameter names
+  if (is.null(fe)) {
+    return(FALSE)
+  }
   # "sigma" for univariate models, "sigma1", "sigma2" etc. for mixture models
   if ("sigma" %in% fe || any(grepl("^sigma[0-9]+$", fe))) {
     return(TRUE)

@@ -210,3 +210,105 @@ get_predicted.polr <- get_predicted.multinom
 
 #' @export
 get_predicted.bracl <- get_predicted.multinom
+
+
+# mclogit ---------------------------------------------------------------
+# =======================================================================
+
+#' @export
+get_predicted.mblogit <- function(
+  x,
+  data = NULL,
+  predict = "expectation",
+  ci = NULL,
+  verbose = TRUE,
+  ...
+) {
+  dots <- list(...)
+
+  # prediction types
+  if (!is.null(predict)) {
+    predict <- match.arg(predict, choices = c("expectation", "link", "classification"))
+  } else if ("type" %in% names(dots)) {
+    type_arg <- match.arg(dots$type, choices = c("response", "link"))
+    predict <- switch(type_arg, response = "expectation", link = "link")
+  } else {
+    format_error("Please specify the `predict` argument.")
+  }
+
+  # sanitize CI
+  if (!is.null(ci) && is.na(ci)) {
+    ci <- NULL
+  }
+  if (!is.null(ci) && predict == "classification") {
+    if (verbose) {
+      format_warning("Confidence intervals are not available for classification.")
+    }
+    ci <- NULL
+  }
+
+  # predict.mblogit() fails when `newdata` is NULL. For models with random
+  # effects, `conditional` selects conditional or population-level predictions.
+  predict_args <- list(
+    x,
+    type = if (predict == "link") "link" else "response",
+    se.fit = TRUE
+  )
+  if (!is.null(data)) {
+    predict_args$newdata <- data
+  }
+  if (!is.null(dots$conditional)) {
+    predict_args$conditional <- dots$conditional
+  }
+  pred <- do.call(stats::predict, predict_args)
+  my_args <- list(data = data, ci = ci, predict = predict)
+
+  # predicted response category: the category with the highest probability
+  if (predict == "classification") {
+    categories <- colnames(pred$fit)
+    out <- factor(categories[max.col(pred$fit, ties.method = "first")], levels = categories)
+    return(.get_predicted_out(out, my_args = my_args))
+  }
+
+  out <- .get_predicted_out(pred$fit, my_args = my_args)
+
+  # standard errors and confidence intervals in long format. For probabilities,
+  # the CI is computed on the logit scale (delta method), so that it stays
+  # between 0 and 1.
+  ci_data <- .response_matrix_long(pred$se.fit, "SE")
+  if (!is.null(ci)) {
+    z <- stats::qnorm((1 + ci) / 2)
+    if (predict == "link") {
+      ci_low <- pred$fit - z * pred$se.fit
+      ci_high <- pred$fit + z * pred$se.fit
+    } else {
+      se_logit <- pred$se.fit / (pred$fit * (1 - pred$fit))
+      ci_low <- stats::plogis(stats::qlogis(pred$fit) - z * se_logit)
+      ci_high <- stats::plogis(stats::qlogis(pred$fit) + z * se_logit)
+    }
+    ci_data$CI_low <- .response_matrix_long(ci_low, "CI_low")$CI_low
+    ci_data$CI_high <- .response_matrix_long(ci_high, "CI_high")$CI_high
+  }
+  attr(out, "ci_data") <- ci_data
+  out
+}
+
+
+# matrix with one column per response category to long format, with the same
+# row order as the predictions returned by `.get_predicted_out()`
+.response_matrix_long <- function(x, value_name) {
+  x <- as.data.frame(x)
+  categories <- colnames(x)
+  x$Row <- seq_len(nrow(x))
+  x <- stats::reshape(
+    x,
+    direction = "long",
+    varying = categories,
+    times = categories,
+    v.names = value_name,
+    timevar = "Response",
+    idvar = "Row"
+  )
+  row.names(x) <- NULL
+  x
+}
