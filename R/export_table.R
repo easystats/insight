@@ -931,7 +931,7 @@ print.insight_table <- function(x, ...) {
     }
     # numeric indices are possible - just extract column names at that positions
     if (is.numeric(by)) {
-      if (any(by < 1 || by > ncol(x))) {
+      if (any(by < 1 | by > ncol(x))) {
         format_error(
           "Indices in `by` cannot be lower than 1 or higher than the number of columns in the data frame."
         )
