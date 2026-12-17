@@ -533,7 +533,7 @@ clean_parameters.mlm <- function(x, ...) {
 }
 
 
-.clean_brms_params <- function(x, out, is_mv, ...) {
+.clean_brms_params <- functionclean_stanreg_params(x, out, is_mv, ...) {
   dots <- list(...)
   out$Cleaned_Parameter <- out$Parameter
 
@@ -960,7 +960,7 @@ clean_parameters.mlm <- function(x, ...) {
 
   smooth_parameters <- startsWith(out$Cleaned_Parameter, "smooth_sd[")
 
-  if (length(smooth_parameters)) {
+  if (any(smooth_parameters)) {
     out$Cleaned_Parameter <- gsub("^smooth_sd\\[(.*)\\]", "\\1", out$Cleaned_Parameter)
     out$Component[smooth_parameters] <- "smooth_sd"
     out$Function[smooth_parameters] <- "smooth"
