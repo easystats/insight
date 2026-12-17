@@ -151,7 +151,7 @@ test_that("get_varcov", {
   set.seed(123)
   vc1 <- get_varcov(m1, component = "all", vcov = "BS", vcov_args = list(R = 50))
   set.seed(123)
-  vc2 <- sandwich::vcovBS(m1, R = 50)
+  vc2 <- suppressWarnings(sandwich::vcovBS(m1, R = 50))
   expect_equal(vc1, vc2, ignore_attr = TRUE)
 
   set.seed(123)

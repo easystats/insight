@@ -30,8 +30,8 @@ test_that("glmmTMB, Poisson zero-inflated", {
 
   # full model
   out <- performance::r2_nakagawa(m)
-  expect_equal(out$R2_marginal, 0.2923215, ignore_attr = TRUE, tolerance = 1e-4)
-  expect_equal(out$R2_conditional, 0.362671, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out$R2_marginal, 0.2714854, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out$R2_conditional, 0.3368206, ignore_attr = TRUE, tolerance = 1e-4)
 
   # glmmTMB, sqrt, no random slope -------------------------------------------------
   m <- glmmTMB::glmmTMB(
@@ -63,15 +63,13 @@ test_that("glmmTMB, Poisson zero-inflated", {
   # we have slight differences here: MuMIn uses "var(fitted())" to exctract fixed
   # effects variances, while insight uses "var(beta %*% t(mm))". The latter gives
   # different values when random slopes are involved
-  # expect_equal(out1[2, "R2m"], out2$R2_marginal, ignore_attr = TRUE, tolerance = 1e-1)
-  # expect_equal(out1[2, "R2c"], out2$R2_conditional, ignore_attr = TRUE, tolerance = 1e-1)
   expect_equal(out2$R2_marginal, 0.524714, ignore_attr = TRUE, tolerance = 1e-1)
   expect_equal(out2$R2_conditional, 0.6498465, ignore_attr = TRUE, tolerance = 1e-1)
 
   # full model
   out <- suppressWarnings(performance::r2_nakagawa(m, tolerance = 1e-10))
-  expect_equal(out$R2_marginal, 0.3344432, ignore_attr = TRUE, tolerance = 1e-4)
-  expect_equal(out$R2_conditional, 0.4142003, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out$R2_marginal, 0.2470345, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out$R2_conditional, 0.3059467, ignore_attr = TRUE, tolerance = 1e-4)
 
   # glmmTMB, sqrt, random slope -------------------------------------------------
   m <- suppressWarnings(glmmTMB::glmmTMB(

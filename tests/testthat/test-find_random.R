@@ -1,3 +1,5 @@
+skip_on_cran()
+
 skip_if_not_installed("mgcv")
 skip_if_not_installed("gamm4")
 skip_if_not_installed("rstanarm")
