@@ -443,7 +443,7 @@ get_df.lmerMod <- function(x, type = "residual", verbose = TRUE, ...) {
   } else if (type %in% c("kr", "kenward", "kenward-roger")) {
     .degrees_of_freedom_kr(x, verbose = verbose)
   } else {
-    get_df.default(x, type = type, ...)
+    get_df.default(x, type = type, verbose = verbose, ...)
   }
 }
 
