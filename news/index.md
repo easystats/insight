@@ -1,5 +1,832 @@
 # Changelog
 
+## insight 1.8.0
+
+CRAN release: 2026-12-16
+
+### New supported models
+
+- Support for models from `rethinking::ulam()` (`ulam`).
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`find_response()`](https://easystats.github.io/insight/reference/find_response.md),
+  [`get_response()`](https://easystats.github.io/insight/reference/get_response.md),
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md),
+  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md),
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md),
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
+  and
+  [`find_algorithm()`](https://easystats.github.io/insight/reference/find_algorithm.md)
+  work for these models, whether they were fitted with cmdstanr or rstan
+  (easystats/performance#412).
+
+- Basic support for models from package *h2o* (`H2OModel`, e.g., fitted
+  with `h2o.glm()`, `h2o.gbm()`, or `h2o.randomForest()`).
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  [`find_response()`](https://easystats.github.io/insight/reference/find_response.md),
+  [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md),
+  [`find_variables()`](https://easystats.github.io/insight/reference/find_variables.md),
+  [`find_algorithm()`](https://easystats.github.io/insight/reference/find_algorithm.md),
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md),
+  [`get_response()`](https://easystats.github.io/insight/reference/get_response.md),
+  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md)
+  and
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  work for these models.
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md),
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md),
+  [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
+  and
+  [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
+  work for GLMs. Coefficients are on the original scale of the
+  predictors.
+  [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  work for GLMs and GBMs. The H2O cluster must be running
+  ([\#292](https://github.com/easystats/insight/issues/292)).
+
+- Support for models from package *saemix* (`SaemixObject`).
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md),
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md),
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md),
+  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md),
+  [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  work for these nonlinear mixed models
+  ([\#720](https://github.com/easystats/insight/issues/720)).
+
+- Support for models from package *unmarked* (`unmarkedFit`,
+  e.g. `occu()` and `pcount()`).
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md),
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md),
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md),
+  [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md),
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md),
+  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md),
+  [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  work for these models. The state submodel is the `conditional`
+  component, the detection submodel the `detection` component
+  ([\#187](https://github.com/easystats/insight/issues/187)).
+
+- Support for time series models from package *fable* (`mdl_ts`, fitted
+  with
+  [`fabletools::model()`](https://fabletools.tidyverts.org/reference/model.html)).
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  [`find_response()`](https://easystats.github.io/insight/reference/find_response.md),
+  [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md),
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md),
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md),
+  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md),
+  [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  work for these models. Before,
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
+  returned the column names of the coefficient table
+  ([\#717](https://github.com/easystats/insight/issues/717)).
+
+- Support for models from package *bartisan*. These forests have no
+  coefficients, so they are supported as Bayesian models:
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  summarizes their posterior draws, and
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  and
+  [`find_algorithm()`](https://easystats.github.io/insight/reference/find_algorithm.md)
+  work as for other Bayesian models.
+
+- Support for models from package *fastglm*: GLMs fit with `fastglm()`,
+  `glm(method = fastglm_fit)`, or `fastglm_streaming()`, and models fit
+  with `fastglm_nb()`, `fastglm_truncated()`, `fastglm_hurdle()`,
+  `fastglm_zi()`, `fastglm_twopart()`, `fastglm_ordinal()`,
+  `fastglm_ordinal_streaming()`, and `fastglm_multinom()`.
+
+- Support for models from package *segmented*.
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md)
+  and
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  no longer return the helper terms that `segmented()` adds to the model
+  (such as `U1.x` and `psi1.x`), and
+  [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
+  returns the statistic of the underlying `lm` or `glm`
+  ([\#460](https://github.com/easystats/insight/issues/460)).
+
+- Support for models from package *did*: `MP` objects from `att_gt()`
+  and `AGGTEobj` objects from `aggte()`.
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md),
+  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md),
+  [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md),
+  [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
+  (`MP` only),
+  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
+  [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md),
+  [`find_response()`](https://easystats.github.io/insight/reference/find_response.md),
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  and
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  work for these objects
+  ([\#870](https://github.com/easystats/insight/issues/870)).
+
+- Support for models from package *earth*.
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  no longer errors for `earth` models. It returns a Gaussian model, or
+  the GLM family of models fit with `earth(glm = ...)`.
+  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md),
+  [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  work for these models
+  ([\#399](https://github.com/easystats/insight/issues/399)).
+
+- [`is_model_supported()`](https://easystats.github.io/insight/reference/is_model_supported.md)
+  now returns `TRUE` for `nls` models, and models of class `nlrob` from
+  package *robustbase* are supported.
+  [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
+  returns `"t-statistic"` for `nlrob` models, and
+  [`supported_models()`](https://easystats.github.io/insight/reference/is_model_supported.md)
+  lists `nlrob`.
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  now works for `nlmer` models without new data
+  ([@M-Colley](https://github.com/M-Colley),
+  [\#66](https://github.com/easystats/insight/issues/66)).
+
+- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  and
+  [`is_mixed_model()`](https://easystats.github.io/insight/reference/is_mixed_model.md)
+  now work for *lavaan* and *blavaan* models. Before,
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  returned `NULL` with a warning. The result reports `is_bayesian`
+  (*blavaan* only), `is_mixed` (multilevel models), `is_multivariate`
+  (more than one observed endogenous variable), `is_linear`, and the
+  family and link function. Models with ordered indicators are `ordinal`
+  with a `probit` link, all other models are `gaussian` with an
+  `identity` link ([@M-Colley](https://github.com/M-Colley),
+  [\#517](https://github.com/easystats/insight/issues/517)).
+
+### Changes
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  (and hence
+  [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html),
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html)
+  and `sjPlot::tab_model()`) fits the null model only when the requested
+  components need it: the distribution-specific variance of count,
+  Tweedie, beta, beta-binomial and log-normal models, and the
+  observation-level approximation of binomial models. Gaussian, binomial
+  and Gamma mixed models are no longer refitted, and the variance
+  components of `component = "fixed"` and `"random"` never need the null
+  model. The returned values are unchanged (strengejacke/sjPlot#697).
+
+- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  and
+  [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
+  work for `bifeAPEs` objects from
+  [`bife::get_APEs()`](https://rdrr.io/pkg/bife/man/get_APEs.html).
+  Before,
+  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  returned `NULL`, so `sjPlot::plot_model()` and `sjPlot::tab_model()`
+  failed for them. Average partial effects are on the response scale and
+  are reported as linear coefficients (strengejacke/sjPlot#771).
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  (and hence
+  [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
+  and
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html))
+  computes the distribution-specific variance for further **glmmTMB**
+  families ([\#889](https://github.com/easystats/insight/issues/889)).
+  Zero-inflated and hurdle models (Poisson, nbinom1, nbinom2 and
+  truncated families) use the mean and variance of the full response.
+  Before, zero-inflated Poisson models returned about `log(2)` for a
+  zero-inflation near zero, and truncated Poisson models ignored the
+  zero part. Beta-binomial models include the binomial variance and the
+  variance of the success probability, the generalized Poisson family
+  uses `Var(y) = sigma * mu`, and the log-normal family uses
+  `log(1 + sigma^2 / mu^2)`, because **glmmTMB** parameterizes its
+  standard deviation on the data scale. Truncated negative binomial
+  (nbinom1) models are supported. R2 and ICC values of these models
+  change. For **glmmTMB** models with a modeled dispersion
+  (`dispformula`), the distribution-specific variance is `NA` with a
+  warning. Before, some families, such as nbinom1, nbinom2, tweedie and
+  ordbeta, returned 0, which gave a conditional R2 of 1. For truncated
+  models without a zero-inflation part,
+  `model_component = "conditional"` returns the values of the full
+  model.
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md),
+  and with it
+  [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
+  and
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html),
+  now compute the distribution-specific variance of beta models with
+  logit or cloglog link on the link scale
+  ([\#381](https://github.com/easystats/insight/issues/381)). Before,
+  all beta models used the log-link approximation of Nakagawa et
+  al. (2017), `Var(Y) / mu^2` with `Var(Y) = mu * (1 - mu) / (1 + phi)`,
+  which is too small for other links by the factor `(1 - mu)^2`, or
+  about 4 at `mu = 0.5`. Conditional and marginal R2 and the ICC of beta
+  mixed models were too high, for example 0.96 instead of 0.82 for the
+  conditional R2 in a simulated model with `mu` around 0.6 and
+  `phi = 15`. Now `approximation = "lognormal"` and `"delta"` use the
+  delta method, `Var(Y) * g'(mu)^2`, which is
+  `1 / (mu * (1 - mu) * (1 + phi))` for the logit link.
+  `approximation = "trigamma"` uses the exact variance of the linked
+  response, `trigamma(mu * phi) + trigamma((1 - mu) * phi)` for the
+  logit link and numerical integration for the cloglog link. Before,
+  `"trigamma"` returned implausibly large values for beta models. The
+  cloglog link, which returned `NA` with a warning, is now supported.
+  Ordered beta and beta-binomial models are unchanged. R2 and ICC values
+  of beta GLMMs with logit or cloglog link change as a result. The
+  default `approximation` is unchanged.
+
+- New function
+  [`format_standardize()`](https://easystats.github.io/insight/reference/format_standardize.md),
+  moved from the *effectsize* package. It labels values in units of the
+  standard deviation or the median absolute deviation, e.g. `"-1 SD"`,
+  `"Mean"`, `"+1 SD"`. Compared to the *effectsize* version,
+  `protect_integers` is passed to
+  [`format_value()`](https://easystats.github.io/insight/reference/format_value.md),
+  missing values in `x` stay `NA`, and `x` is standardized when it has
+  the same values as `reference` (easystats/modelbased#760).
+
+- Internal:
+  [`get_transformation()`](https://easystats.github.io/insight/reference/get_transformation.md)
+  selects the transformation functions with a
+  [`switch()`](https://rdrr.io/r/base/switch.html) look-up instead of a
+  chain of conditionals
+  ([\#335](https://github.com/easystats/insight/issues/335) in the
+  easystats repository). The returned functions are unchanged.
+
+- [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
+  is about twice as fast for large numeric vectors, because the
+  scientific format is only evaluated for the values that need it.
+
+- [`standardize_column_order()`](https://easystats.github.io/insight/reference/standardize_column_order.md)
+  has a method for `compare_performance` objects from package
+  *performance*. It places information criteria weights and Bayes
+  factors next to their criterion (easystats/performance#502).
+
+- [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
+  for [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html) and
+  `scam::scam()` models stores the name of the test statistic of each
+  parameter (`"t"`, `"z"`, `"F"` or `"Chi2"`) in the new attribute
+  `statistic_type`, because parametric and smooth terms have different
+  statistics. For `scam::scam()` fits, it also returns the statistic
+  values from the model summary
+  ([\#135](https://github.com/easystats/insight/issues/135)).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  gains methods for [`plm::plm()`](https://rdrr.io/pkg/plm/man/plm.html)
+  and
+  [`panelr::wbm()`](https://panelr.jacob-long.com/reference/wbm.html)
+  models. They use the
+  [`predict()`](https://rdrr.io/r/stats/predict.html) methods of the
+  packages, because
+  [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
+  cannot rebuild the transformed model matrix from new data. Confidence
+  intervals are not available.
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  no longer fails for `wbm` models without `data` and no longer warns
+  about standard errors for `plm` models
+  ([\#614](https://github.com/easystats/insight/issues/614)).
+
+- The package license changed from GPL-3 to MIT
+  ([\#368](https://github.com/easystats/insight/issues/368)).
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  supports mixed models from package *spaMM* (`HLfit` objects), so that
+  `r2_nakagawa()` and `icc()` work for them (performance#246). For
+  random effects with `rand.family = Gamma(log)`, the variance is
+  computed on the scale of the linear predictor. Other non-gaussian
+  random effects return `NA` with a warning.
+
+- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
+  supports variables of class `Date` in `by`. Before, it failed with
+  “`x` must be a statistical model”.
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for models from package *sdmTMB* gains `include_random`. With
+  `include_random = TRUE`, predictions include the spatial and
+  spatiotemporal random fields and random intercepts. The default still
+  excludes them. `re_form` and `re_form_iid` can be passed to `...`
+  (easystats/modelbased#591).
+
+- [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
+  formats long text and Markdown tables in linear time in the number of
+  rows.
+
+- [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md)
+  for `svyglm` models returns the square root of the dispersion. It
+  previously returned the dispersion, which is a variance.
+
+- [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md)
+  now returns the number of observations for *MCMCglmm* models,
+  including models with multivariate or categorical responses. Before,
+  the result depended on whether package *MuMIn* was loaded, which
+  registers its own [`nobs()`](https://rdrr.io/r/stats/nobs.html) method
+  for these models.
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for `glmmTMB` models with gaussian family and identity link now
+  supports `predict = "prediction"` and returns prediction intervals.
+  The standard error is the square root of the squared standard error of
+  the fixed-effects prediction plus the squared residual standard
+  deviation. The first term comes from the fixed-effects covariance
+  matrix, as for `lme4` models. With `include_random = TRUE`, the first
+  term is the conditional standard error returned by
+  [`predict()`](https://rdrr.io/r/stats/predict.html) of *glmmTMB*. The
+  second term varies by row with `dispformula`. Other families still
+  warn and return confidence intervals (easystats/modelbased#137).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  no longer fails when `include_random` is a formula such as `~0`. For
+  `glmmTMB` models, `~0` is treated like `include_random = FALSE`.
+
+- [`get_residuals()`](https://easystats.github.io/insight/reference/get_residuals.md)
+  returns response residuals for binary models from
+  [`rms::lrm()`](https://rdrr.io/pkg/rms/man/lrm.html), also when the
+  model was fit without `y = TRUE`.
+
+- The documentation of
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  now describes which sources of uncertainty the intervals of `merMod`
+  and `glmmTMB` models include and how to include more of them with
+  `iterations`
+  ([\#677](https://github.com/easystats/insight/issues/677)).
+
+- [`null_model()`](https://easystats.github.io/insight/reference/null_model.md)
+  for `DirichletRegModel` models from package *DirichletReg* returns a
+  model with intercept-only means for all components. The default method
+  replaced only the first formula part, so the null model of the common
+  parametrization still contained predictors. The precision model of the
+  alternative parametrization is kept.
+
+- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
+  now extracts coefficients from individual **fable** model fits
+  (`mdl_ts`).
+
+- [`get_predicted_ci()`](https://easystats.github.io/insight/reference/get_predicted_ci.md)
+  and
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  now return Wald confidence intervals by response for multivariate
+  linear models
+  ([\#402](https://github.com/easystats/insight/issues/402)).
+
+- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  gets the argument `keep_na`. With `keep_na = TRUE`, the data recovered
+  from the environment keeps the rows with missing values in the model
+  variables, so it has as many rows as
+  [`get_residuals()`](https://easystats.github.io/insight/reference/get_residuals.md)
+  for a model fit with `na.action = na.exclude`
+  ([\#341](https://github.com/easystats/insight/issues/341)). The
+  default keeps the complete cases only.
+
+- The documentation of
+  [`get_predicted_ci()`](https://easystats.github.io/insight/reference/get_predicted_ci.md)
+  states that `predictions` must be on the link scale, and why its
+  standard errors differ from those of
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for models like *glmmTMB*
+  ([\#797](https://github.com/easystats/insight/issues/797)).
+
+- The vignette on formatting, printing and exporting tables has a
+  section on APA-style tables made with `export_table(format = "tt")`
+  ([\#1184](https://github.com/easystats/insight/issues/1184)).
+
+- `export_table(format = "html")` adds subtitles to their own row group
+  labels when some data frames have different or missing subtitles. Row
+  group labels include the table’s `Component` values. Tables with a
+  `Component`, `Effects`, `Group` or `Response` column contribute all
+  footers to the source notes
+  ([\#631](https://github.com/easystats/insight/issues/631)).
+
+- `format_table(group_in_parameter = TRUE)` includes grouping factors in
+  random-effect standard deviation and correlation labels
+  ([\#406](https://github.com/easystats/insight/issues/406)).
+
+- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
+  with `select = "ci"` or another layout with the
+  [ci](https://github.com/GegznaV/ci) token now shows the CI level in
+  the column name, for example `"Coefficient (95% CI)"` instead of
+  `"Coefficient (CI)"`. If the CI level is not known, the name still
+  shows `"CI"`.
+
+- [`clean_parameters()`](https://easystats.github.io/insight/reference/clean_parameters.md)
+  returns a `Response` column for **brms** models with `categorical()`
+  or `multinomial()` family. The column holds the response level. The
+  `mu<level>_` prefix is removed from the cleaned parameter names
+  (easystats/parameters#1277).
+
+- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md),
+  [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  work for models of class `Sarlm` (package *spatialreg*).
+
+- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  now works for *glmnet* models (easystats/performance#301).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  now returns response means and confidence intervals for
+  extended-support beta regression models from *betareg*
+  ([\#1121](https://github.com/easystats/insight/issues/1121)).
+
+- [`check_if_installed()`](https://easystats.github.io/insight/reference/check_if_installed.md)
+  now reports the original load error when an installed package cannot
+  be loaded. Installation prompts only include packages that are missing
+  or require an update (easystats/performance#692).
+
+### Bug fixes
+
+- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
+  no longer fails for *MCMCglmm* models with a categorical or
+  multinomial response that has more than two levels. Models with
+  different families per response now raise an informative error.
+
+- [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
+  works for models from package *gmnl*. Before, it returned an error,
+  because `coef(summary(x))` returns only the estimates for these
+  models.
+  [`parameters::model_parameters()`](https://easystats.github.io/parameters/reference/model_parameters.html),
+  `sjPlot::plot_model()` and `sjPlot::tab_model()` now work for them,
+  including models with interaction terms (strengejacke/sjPlot#450). For
+  models with alternative-specific constants, `model_parameters()` needs
+  a version of *parameters* that keeps the parameter names of *insight*
+  (`2:(intercept)`).
+
+- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
+  renames all standardized columns of a table. Before, a table with more
+  than one such column (e.g. `Std_Median`, `Std_Mean` and `Std_MAP`)
+  kept the raw column names and raised warnings about object lengths.
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  and
+  [`get_variance_distribution()`](https://easystats.github.io/insight/reference/get_variance.md)
+  for *glmmTMB* beta-binomial models with logit link evaluate the
+  variance of the latent log-odds,
+  `trigamma(mu * phi) + trigamma((1 - mu) * phi)`, at the mean of the
+  null model marginalized over the random effects, the mean that the
+  binomial part uses. Before, `mu` was the inverse link of the null
+  model’s intercept. A missing precision parameter gives `NA` with a
+  warning (easystats/performance#291).
+
+- [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
+  no longer returns `-0.00000` for small negative values with
+  `zap_small = TRUE` and more than four digits, or with
+  `as_percent = TRUE` or `width`.
+
+- [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
+  and functions that depend on it, such as
+  [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md),
+  failed for *mclogit* models with random effects written in
+  parentheses, e.g. `random = (~ 1 | g)`, and returned `NULL`
+  (strengejacke/ggeffects#667).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for `mblogit()` models (package *mclogit*) returned log-odds instead
+  of probabilities for `predict = "expectation"`, without the reference
+  category of the response and without standard errors. It now returns
+  the predicted probabilities of all response categories, with standard
+  errors and confidence intervals. `predict = "link"` and
+  `predict = "classification"` are also supported.
+
+- [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md)
+  for *MCMCglmm* models returns the number of observations for models
+  with heterogeneous residual structures such as
+  `rcov = ~ idh(group):units`. Before, it returned the number of
+  observations of the first residual term.
+
+- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
+  gives an error that names the variable for numeric variables in `by`
+  that contain only missing values. Before, the error was “missing value
+  where TRUE/FALSE needed”.
+
+- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
+  no longer fails for numeric variables that contain whole numbers and
+  missing values.
+
+- [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
+  uses the minimum column width in `width` also when `align` is
+  specified. Before, `width` was ignored in this case.
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for `lm` and `glm` models fit with `na.action = na.exclude` returns
+  one value per row of the original data, as
+  [`predict()`](https://rdrr.io/r/stats/predict.html) does. The rows
+  excluded because of missing values are `NA`, also in the confidence
+  intervals. Before, these rows were dropped.
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  with `ci` and a `data` argument that contains missing values keeps
+  those rows and returns `NA` for their predictions, standard errors,
+  and intervals. This includes mixed models fitted with *lme4*.
+
+- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
+  with `range = "iqr"` no longer errors for numeric variables that
+  contain missing values.
+
+- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
+  with `preserve_range = TRUE` drops unobserved factor combinations and
+  restricts numeric values to their observed ranges within each
+  combination, including when the model data have non-default row names.
+
+- [`get_priors()`](https://easystats.github.io/insight/reference/get_priors.md)
+  for multivariate *brms* models returns one prior per parameter.
+  Before, the response was ignored when matching priors to parameters,
+  so each parameter was listed with the priors of all responses and with
+  the prior of the residual correlation. Smooth term parameters no
+  longer receive unrelated priors (bayestestR#409).
+
+- [`find_transformation()`](https://easystats.github.io/insight/reference/find_transformation.md)
+  and
+  [`get_transformation()`](https://easystats.github.io/insight/reference/get_transformation.md)
+  no longer fail with “‘length = 2’ in coercion to ‘logical(1)’” for
+  models whose formula is a `Formula` object, such as models from
+  package *mlogit*.
+
+- [`is_empty_object()`](https://easystats.github.io/insight/reference/is_empty_object.md)
+  identifies data frames containing only missing values as empty.
+  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
+  returns `NULL` for these data frames.
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  with `predict = "prediction"` for binomial models with
+  `cbind(successes, failures)` responses, or with proportions and prior
+  weights, now uses the number of trials of each observation. Before, it
+  used one trial, which gave intervals that were too wide.
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  with `predict = "prediction"` for Gamma `glm` and `glmer` models
+  returned the error “object ‘ci_low’ not found”. It now returns
+  quantiles of the Gamma distribution. For other families without
+  prediction intervals, it warns and returns confidence intervals.
+
+- [`get_dispersion()`](https://easystats.github.io/insight/reference/get_auxiliary.md)
+  returned 0 for `glm` models without prior weights and a family other
+  than Poisson, binomial and negative binomial (for example Gamma).
+
+- [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
+  no longer warns “invalid factor level, NA generated” for factors that
+  contain missing values. The output is unchanged.
+
+- `format_ci(NA, 3)` returned an empty string and dropped the finite
+  limit, because logical `NA` dispatched to a method that ignored
+  `CI_high`. It now returns the CI with the `missing` string in place of
+  the missing limit, as `format_ci(NA_real_, 3)` does.
+
+- `get_df(type = "betwithin")` follows the between-within rule of SAS
+  `PROC MIXED` (`DDFM=BETWITHIN`) for models with one grouping factor.
+  Terms that vary within clusters get `N - clusters - rank` degrees of
+  freedom, and all other terms, including the intercept, get
+  `clusters - rank`. Previously, only terms with a random slope counted
+  as within terms, and models with a random slope of a factor returned
+  the positions of the coefficients instead of degrees of freedom. The
+  results agree with SAS for the Potthoff and Roy growth data.
+
+- [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
+  for Gaussian [`glm()`](https://rdrr.io/r/stats/glm.html) and `gam()`
+  models with weights no longer applies the weights twice to the
+  residuals. Before, the result differed from
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html) and from the
+  equivalent weighted [`lm()`](https://rdrr.io/r/stats/lm.html).
+
+- [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
+  for binomial models with a response like
+  `cbind(successes, total - successes)` used the variables `successes`
+  and `total` as the two response columns. The result differed from
+  [`logLik()`](https://rdrr.io/r/stats/logLik.html).
+
+- [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
+  with `lead_zero = FALSE` no longer removes a zero that is part of the
+  integer digits. Before, `10.5` was formatted as `1.50` and `100.25` as
+  `10.25`.
+
+- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  with `source = "mf"` now returns the variable name without redundant
+  parentheses for formulas like `((mpg)) ~ wt`. Before, the column was
+  named `((mpg))` while
+  [`find_response()`](https://easystats.github.io/insight/reference/find_response.md)
+  returned `mpg`. This made raw data unavailable in *ggeffects* plots
+  (strengejacke/sjPlot#951).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for `glmmTMB` models fitted with `REML = TRUE` returned too small
+  standard errors and confidence intervals for population-level
+  predictions (`include_random = FALSE`), because
+  `predict(se.fit = TRUE)` of *glmmTMB* does not match the fixed-effects
+  covariance matrix for REML fits. The standard errors are now computed
+  from the covariance matrix, as for `lme4` models and for ML fits
+  (easystats/modelbased#137).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for *glmmTMB* models with truncated families (for example
+  [`truncated_poisson()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html)
+  or
+  [`truncated_nbinom2()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html))
+  now computes confidence intervals from the standard errors of
+  `predict(type = "response")`. Before, the intervals came from
+  simulations that used the mean without truncation, so they were too
+  wide for models with a zero-inflation component. Models without a
+  zero-inflation component returned no interval
+  ([\#681](https://github.com/easystats/insight/issues/681)).
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  computes the distribution-specific variance of `glmmTMB` models with
+  [`compois()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html) family.
+  The variance of the Conway-Maxwell-Poisson distribution is computed
+  numerically from the mean and the dispersion with
+  `glmmTMB::compois()$variance()`, and enters the log-normal
+  approximation of Nakagawa et al. (2017), `log(1 + Var(y) / mu^2)`. The
+  result equals the Poisson value for a dispersion of 1. Before, the
+  returned value was the dispersion parameter, which gave wrong values
+  for R2 and ICC in the *performance* package. Zero-inflated and
+  truncated [`compois()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html)
+  models, and
+  [`compois()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html) models
+  with a modeled dispersion (`dispformula`), return `NA` with a warning
+  ([\#1127](https://github.com/easystats/insight/issues/1127)).
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  computes the distribution-specific variance of `glmmTMB` models with
+  [`compois()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html) family
+  numerically from the mean-parameterized Conway-Maxwell-Poisson
+  distribution (Huang 2017). The variance has no closed form. Before,
+  the returned value was not an estimate of this variance, which gave
+  wrong values for R2 and ICC in the *performance* package
+  ([\#1127](https://github.com/easystats/insight/issues/1127),
+  [\#889](https://github.com/easystats/insight/issues/889)). For
+  [`truncated_compois()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html),
+  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  returns `NA` with a warning.
+
+- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  for `htest` objects returned `NULL` if a variable name in the test’s
+  data name contained “and” or “by”, such as `brand` or `standby`. The
+  data name is now split only at the words “and” and “by”.
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  now returns the same distribution-specific variance when the offset of
+  a model is rescaled, e.g. from `offset(log(exposure))` to
+  `offset(log(exposure * 1000))`. Before, it used the expected mean of
+  the null model at an offset of zero. Thus,
+  [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
+  and
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html)
+  depended on the scale of the offset for count and beta models, and for
+  binomial models with `approximation = "observation_level"`. The
+  expected mean is now averaged over all observations, including their
+  offsets. This includes the variance of the success probability of
+  beta-binomial models. A warning is given if the model has an offset
+  that the null model lacks
+  ([\#1332](https://github.com/easystats/insight/issues/1332)).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  now returns predictions for binary
+  [`rms::lrm()`](https://rdrr.io/pkg/rms/man/lrm.html) models. Before,
+  it returned `NULL` with a warning, because `predict.lrm()` does not
+  accept `type = "link"` or `type = "response"`
+  (easystats/performance#471).
+
+- [`link_function()`](https://easystats.github.io/insight/reference/link_function.md)
+  and
+  [`link_inverse()`](https://easystats.github.io/insight/reference/link_inverse.md)
+  now use centered logits and row-wise softmax for multinomial
+  [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html) fits
+  ([\#603](https://github.com/easystats/insight/issues/603)).
+
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  for *mmrm* models now computes confidence intervals with one degree of
+  freedom per prediction, as *emmeans* does. Before, it recycled the
+  degrees of freedom of the coefficients over the predictions. This gave
+  wrong intervals, and more rows than in `data` when `data` had fewer
+  rows than the model has coefficients (strengejacke/sjPlot#965).
+
+- [`find_transformation()`](https://easystats.github.io/insight/reference/find_transformation.md)
+  and
+  [`get_transformation()`](https://easystats.github.io/insight/reference/get_transformation.md)
+  now report unsupported transformations as unknown
+  ([\#584](https://github.com/easystats/insight/issues/584)).
+
+- Fixed issue in
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md),
+  where the warning for a model whose parameters can’t be retrieved
+  named the class of the error instead of the class of the model.
+
+- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
+  with `data` no longer fails, or warns about invalid factor levels,
+  when a factor in `data` has fewer levels than in the model data
+  (strengejacke/ggeffects#649).
+
+- [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
+  for *pscl* hurdle and zero-inflated models now keeps component
+  prefixes so covariance labels match
+  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md).
+  Single-coefficient components return a 1 by 1 matrix
+  ([\#1291](https://github.com/easystats/insight/issues/1291)).
+
+- Fixed a bug in
+  [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
+  with adjustment that caused incorrect Jacobian adjustments for
+  `identity` and `expm1` response transformations, as well as for
+  unweighted models with other transformations such as `log(x + 1)` or
+  `log(log(x))`.
+
+- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
+  for *brms* models now keeps the interaction and transformed terms of
+  the population-level formula. Before, it used only the variables of
+  the formula. Columns for interactions such as `Days:grpb` were
+  missing, and terms such as `log(Days + 1)` or `poly(Days, 2)` gave a
+  column of the untransformed variable. The columns now take the names
+  of the *brms* coefficients, for example `logBase` for `log(Base)`, and
+  the intercept column stays `(Intercept)`.
+  [`offset()`](https://rdrr.io/r/stats/offset.html) terms no longer add
+  a column. This also fixes
+  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  for these models. If the number of columns differed from the number of
+  coefficients, it returned `NULL`. If the numbers matched, it returned
+  a wrong `var.fixed`. Its `var.random` also left out a random slope on
+  a transformed term, such as `(1 + log(Base) | patient)`, when
+  `log(Base)` was also a population-level term.
+
+- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
+  for *brms* models gives no columns for autocorrelation terms such as
+  [`ar()`](https://rdrr.io/r/stats/ar.html), `arma()` and `cosy()`.
+  Before, it returned a column for each variable of the term. A formula
+  with `Intercept` as variable, such as `0 + x + Intercept + z`, keeps
+  the column `(Intercept)` at its position in the formula, and
+  `Intercept:z` is named as in *brms*
+  ([\#1307](https://github.com/easystats/insight/issues/1307)).
+
+- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
+  now works for multivariate and nonlinear *brms* models, where it
+  failed with an error. It returns a named list with one model matrix
+  per response or per nonlinear parameter, like the matrices of
+  [`brms::standata()`](https://paulbuerkner.com/brms/reference/standata.html).
+  For intercept-only *brms* models, it returns one row per row of `data`
+  when `data` is given
+  ([\#1307](https://github.com/easystats/insight/issues/1307)).
+
+- [`find_auxiliary()`](https://easystats.github.io/insight/reference/find_auxiliary.md),
+  and
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  when it falls back to the model frame, no longer fail for *brms*
+  models fitted with `empty = TRUE`, which have no draws.
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  for *brms* models computes `var.fixed` from the population-level
+  linear predictor, `brms::posterior_linpred(re_formula = NA)`. Terms
+  such as `mo()`, `s()`, `me()` and `gp()` now contribute to
+  `var.fixed`, which left them out before. Models with `cumulative()`
+  family return a residual variance of `pi^2 / 3` for the logit link
+  (`1` for probit, `pi^2 / 6` for cloglog), where they returned `NULL`.
+  Zero-inflated and hurdle *brms* models return `NULL` with a message,
+  where the residual variance was 0
+  ([\#1307](https://github.com/easystats/insight/issues/1307)).
+
+- [`null_model()`](https://easystats.github.io/insight/reference/null_model.md)
+  now works for *brms* models. Before, it returned `NULL`, so
+  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  returned a `var.distribution` of 0 for every non-Gaussian *brms* mixed
+  model unless a null model was passed by hand. Results of functions
+  that use it, such as
+  [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html)
+  and
+  [`performance::icc()`](https://easystats.github.io/performance/reference/icc.html),
+  were wrong for these models: the adjusted ICC was 1.
+
+- Fixed issue in
+  [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
+  when the (model) object had no appropriate
+  [`summary()`](https://rdrr.io/r/base/summary.html) method.
+
+- If `ci_brackets` was not `TRUE` or `ci_separator` was not `", "`,
+  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
+  with `select = "ci"` or another layout with the CI tokens showed the
+  CI limits twice, for example `2 (1.00, 3.00, 1.00, 3.00)`. The
+  [ci](https://github.com/GegznaV/ci) token now also uses
+  `ci_separator`.
+
+- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  for
+  [`forecast::Arima()`](https://pkg.robjhyndman.com/forecast/reference/Arima.html)
+  models returned the regressors (`xreg`) instead of the time series, or
+  `NULL` for models without regressors. It now returns the time series.
+  Some [`stats::arima()`](https://rdrr.io/r/stats/arima.html) series
+  have the name of a function, such as `q`. If
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  cannot find such a series, it now returns `NULL` instead of that
+  function.
+
 ## insight 1.7.0
 
 CRAN release: 2026-10-30
@@ -2244,1591 +3071,3 @@ CRAN release: 2023-01-30
   [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
   for gam-models without smooth terms, or with only smooth terms and
   removed intercept.
-
-## insight 0.18.8
-
-CRAN release: 2022-11-24
-
-### Bug fixes
-
-- Fixed test due to changes in the *performance* package.
-
-## insight 0.18.7
-
-CRAN release: 2022-11-18
-
-### General
-
-- Minor revisions to `get_predicted.glmmTMB()` due to changes in
-  behaviour of `predict.glmmTMB()` for truncated-family models since
-  *glmmTMB* 1.1.5.
-
-- New function
-  [`has_single_value()`](https://easystats.github.io/insight/reference/trim_ws.md)
-  that is equivalent to `length(unique()) == 1` (or `n_unique() == 1`)
-  but faster.
-
-### Changes to functions
-
-- `ellipses_info()` now includes an attribute `$is_binomial`, which is
-  `TRUE` for each model from binomial family.
-
-### Bug fixes
-
-- Fixed behaviour of the `at` argument in
-  [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md).
-
-- Fixed issue for accessing model data in
-  [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
-  for some edge cases.
-
-## insight 0.18.6
-
-CRAN release: 2022-10-23
-
-### New supported models
-
-- Support the *logitr* package:
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md),
-  [`find_variables()`](https://easystats.github.io/insight/reference/find_variables.md)
-  and more.
-
-### Bug fixes
-
-- Better detection of unicode-support, to avoid failures when building
-  vignettes.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  now correctly handles variables of class numeric matrix created by
-  [`scale()`](https://rdrr.io/r/base/scale.html), which fixes a bug in
-  [`performance::check_model()`](https://easystats.github.io/performance/reference/check_model.html)
-  (easystats/performance#432).
-
-- Fixed issue with `iterations` argument in
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  with *brms* models.
-
-## insight 0.18.5
-
-CRAN release: 2022-10-12
-
-### Breaking
-
-- `get_df(type = "satterthwaite")` for `lmerMod` objects now return
-  degrees of freedom per parameter, and no longer per observation. Use
-  `df_per_obs TRUE` to return degrees of freedom per observation.
-
-### New functions
-
-- [`safe_deparse_symbol()`](https://easystats.github.io/insight/reference/trim_ws.md)
-  to only deparses a substituted expressions when possible,which
-  increases performance in case many calls to `deparse(substitute())`.
-
-### Changes to functions
-
-- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  gets a `use_symbols` argument. If `TRUE`, column names that refer to
-  particular effectsizes (like Phi, Omega or Epsilon) include the
-  related unicode-character instead of the written name. This only works
-  on Windows for R \>= 4.2, and on OS X or Linux for R \>= 4.0.
-
-- The `stars` argument in
-  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  can now also be a character vector, naming the columns that should
-  include stars for significant values. This is especially useful for
-  Bayesian models, where we might have multiple columns with significant
-  values, e.g. `"BF"` for the Bayes factor or `"pd"` for the probability
-  of direction.
-
-- [`get_df()`](https://easystats.github.io/insight/reference/get_df.md)
-  gets more `type` options to return different type of degrees of
-  freedom (namely, `"wald"` and `"normal"`, and for mixed models,
-  `"ml1"`, `"betwithin"`, `"satterthwaite"` and `"kenward-roger"`).
-
-- [`standardize_names()`](https://easystats.github.io/insight/reference/standardize_names.md)
-  now recognized more classes from package *marginaleffects*.
-
-- Minor improvements to
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  for models with nonlinear formula.
-
-- Minor speed improvements.
-
-### Bug fixes
-
-- Fixed issue in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for models of class `plm`, which accidentally converted factors into
-  character vectors.
-
-- Fixed issue with column alignment in
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
-  when the data frame to print contained unicode-characters longer than
-  1 byte.
-
-- Correctly extract predictors for `fixest::i(f1, i.f2)` interactions
-  ([\#649](https://github.com/easystats/insight/issues/649) by
-  [@grantmcdermott](https://github.com/grantmcdermott)).
-
-## insight 0.18.4
-
-CRAN release: 2022-09-20
-
-### Changes to functions
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  now includes information for `htest` objects from
-  [`shapiro.test()`](https://rdrr.io/r/stats/shapiro.test.html) and
-  [`bartlett.test()`](https://rdrr.io/r/stats/bartlett.test.html) (will
-  return `$is_variancetest = TRUE`).
-
-### Bug fixes
-
-- Fixed issue in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  which did not correctly backtransform to original data when terms had
-  log-transformations such as `log(1 + x)` or `log(x + 1)`.
-
-- Fixed CRAN check issues.
-
-## insight 0.18.3
-
-CRAN release: 2022-09-18
-
-### New functions
-
-- [`format_alert()`](https://easystats.github.io/insight/reference/format_message.md),
-  [`format_warning()`](https://easystats.github.io/insight/reference/format_message.md)
-  and
-  [`format_error()`](https://easystats.github.io/insight/reference/format_message.md),
-  as convenient wrappers around
-  [`message()`](https://rdrr.io/r/base/message.html),
-  [`warning()`](https://rdrr.io/r/base/warning.html) or
-  [`stop()`](https://rdrr.io/r/base/stop.html) in combination with
-  [`format_message()`](https://easystats.github.io/insight/reference/format_message.md).
-  You can use these funcionts to format messages, warnings or errors.
-
-### Changes to functions
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  for models of class `clm` now includes confidence intervals of
-  predictions.
-
-- [`format_message()`](https://easystats.github.io/insight/reference/format_message.md)
-  gets some additional formatting features. See ‘Details’ in
-  [`?format_message`](https://easystats.github.io/insight/reference/format_message.md)
-  for more information and some current limitations.
-
-- [`format_message()`](https://easystats.github.io/insight/reference/format_message.md)
-  gets an `indent` argument, to specify indention string for subsequent
-  lines.
-
-- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  now merges IC and IC weights columns into one column (e.g., former
-  columns `"AIC"` and `"AIC_wt"` will now be printed as one column,
-  named `"AIC (weights)"`). Furthermore, an `ic_digits` argument was
-  added to control the number of significant digits for the IC values.
-
-- [`print_color()`](https://easystats.github.io/insight/reference/print_color.md)
-  and
-  [`color_text()`](https://easystats.github.io/insight/reference/print_color.md)
-  now support bright variants of colors and background colors.
-
-- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
-  gets more options for `at` and `range`, to provide more control how to
-  generate the reference grid.
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for models of class `geeglm` and `fixest`now more reliably retrieves
-  the model data.
-
-### New supported models
-
-- Support for models of class `mblogit` and `mclogit`.
-
-### Bug fixes
-
-- Fixed issues with wrong attribute `adjusted_for` in
-  [`insight::get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md).
-
-- Fixed issue (resp. implemented workaround) in `get_data.iv_robust()`,
-  which failed due to a bug in the *estimatr* package.
-
-- Fixed issue where
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  failed when data contains factors with only one or incomplete levels.
-
-- Fixed issue in
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  for models of class `mlm`.
-
-- Fixed issue where
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  failed to compute confidence intervals of predictions when model
-  contained matrix-alike response columns, e.g. a response variable
-  created with [`cbind()`](https://rdrr.io/r/base/cbind.html).
-
-## insight 0.18.2
-
-CRAN release: 2022-08-10
-
-### New functions
-
-- [`format_percent()`](https://easystats.github.io/insight/reference/format_value.md)
-  as short-cut for `format_value(as_percent = TRUE)`.
-
-- [`is_converged()`](https://easystats.github.io/insight/reference/is_converged.md),
-  to check whether a mixed model has converged or not.
-
-### Changes to functions
-
-- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  gains an `exact` argument, to either report exact or rounded Bayes
-  factors.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  gets a method for models of class `gamlss` (and thereby,
-  [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
-  now also works for those model classes).
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  now better handles models of class `polr`, `multinom` and `rlm`.
-
-### Bug fixes
-
-- Fixed test failures.
-
-- Minor fixes to address changes in other packages.
-
-## insight 0.18.0
-
-CRAN release: 2022-07-05
-
-### Breaking changes
-
-- The `ci` argument in
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  now defaults to `NULL`. One reason was to make the function faster if
-  confidence intervals are not required, which was the case for many
-  downstream usages of that function. Please set `ci` explicitly to
-  compute confidence intervals for predictions.
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  no longer returns logical types for numeric variables that have been
-  converted to logicals on-the-fly within formulas (like
-  `y ~ as.logical(x)`). Instead, for each numeric variable that was
-  coerced to logical within a formula gets a `logical` attribute (set to
-  `TRUE`), and the returned data frame gets a `logicals` attribute
-  including all names of affected variables.
-
-- `parameters_table()`, the alias for
-  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md),
-  was removed.
-
-### Changes to functions
-
-- [`find_transformation()`](https://easystats.github.io/insight/reference/find_transformation.md)
-  and
-  [`get_transformation()`](https://easystats.github.io/insight/reference/get_transformation.md)
-  now also work for models where the response was transformed using
-  [`log2()`](https://rdrr.io/r/base/Log.html) or
-  [`log10()`](https://rdrr.io/r/base/Log.html).
-
-### Bug fixes
-
-- [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md)
-  for models from package *VGAM* returned wrong sigma-parameter.
-
-- [`find_predictors()`](https://easystats.github.io/insight/reference/find_predictors.md)
-  for models from package *fixest* that contained interaction terms in
-  the endogenous formula part did not correctly return all instruments.
-
-- Fixed formatting of HTML table footers in
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md).
-
-- Several fixes to
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  for models from
-  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html).
-
-- The `component` argument in
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  for `stanmvreg` models did not accept the `"location"` value.
-
-- [`null_model()`](https://easystats.github.io/insight/reference/null_model.md)
-  did not consider offset-terms if these were specified inside formulas.
-
-- Argument `allow.new.levels` was not passed to
-  [`predict()`](https://rdrr.io/r/stats/predict.html) for
-  `get_predicted.glmmTMB()`.
-
-- [`clean_names()`](https://easystats.github.io/insight/reference/clean_names.md)
-  now works correctly when several variables are specified in `s()`
-  ([\#573](https://github.com/easystats/insight/issues/573),
-  [@etiennebacher](https://github.com/etiennebacher)).
-
-## insight 0.17.1
-
-CRAN release: 2022-05-13
-
-### New supported model classes
-
-- `deltaMethod` (*car*), `marginaleffects`, `marginaleffects.summary`
-  (*marginaleffects*)
-
-### General
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  now supports models of class `iv_robust` and `ivreg`.
-
-- For
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md),
-  when both `type` and `predict` are given, `type` will overwrite
-  `predict`. Note that this will print a message, because `predict` is
-  the preferred argument.
-
-- [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
-  gains `vcov` and `vcov_args` arguments, to specify the
-  variance-covariance matrix used to compute uncertainty estimates
-  (e.g., for robust standard errors).
-
-- `get_loglikehood()` improved handling of models from package
-  *estimator*.
-
-### Bug fixes
-
-- Fixed bug in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for model objects whose data needs to be recovered from the
-  environment, and where the data name was a reserved word (e.g., named
-  like an R function).
-
-- The matrix returned by
-  [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
-  for models of class *bife* now returns row and column names.
-
-- [`find_offset()`](https://easystats.github.io/insight/reference/find_offset.md)
-  did not find offset-terms for `merMod` objects when the offset was
-  specified as `offset` argument in the function call.
-
-## insight 0.17.0
-
-CRAN release: 2022-03-29
-
-### Breaking changes
-
-- Arguments `vcov_estimation` and `vcov_type` in
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md),
-  `get_predicted_se()` and
-  [`get_predicted_ci()`](https://easystats.github.io/insight/reference/get_predicted_ci.md)
-  are replaced by `vcov` and `vcov_args`, to have a more simplified and
-  common interface to control robust covariance matrix estimation.
-
-### General
-
-- Improved performance for various functions, in particular
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  and
-  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md).
-
-### New functions
-
-- To check for names:
-  [`object_has_names()`](https://easystats.github.io/insight/reference/object_has_names.md)
-  and
-  [`object_has_rownames()`](https://easystats.github.io/insight/reference/object_has_names.md)
-
-- To work with lists:
-  [`is_empty_object()`](https://easystats.github.io/insight/reference/is_empty_object.md)
-  and
-  [`compact_list()`](https://easystats.github.io/insight/reference/compact_list.md)
-
-- To work with strings:
-  [`compact_character()`](https://easystats.github.io/insight/reference/compact_character.md)
-
-- Further utility functions are
-  [`safe_deparse()`](https://easystats.github.io/insight/reference/trim_ws.md),
-  [`trim_ws()`](https://easystats.github.io/insight/reference/trim_ws.md)
-  and
-  [`n_unique()`](https://easystats.github.io/insight/reference/trim_ws.md).
-
-### Changes to functions
-
-- [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
-  now better checks for invalid values of caption and footer for tables
-  in HTML format, and silently removes, e.g., ansi-colour codes that
-  only work for text-format.
-
-- `get_data.coxph()` returns the original data frame instead of data
-  with type coercion.
-
-- [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
-  gets a `check_response` argument, to check if a model has a
-  transformed response variable (like
-  [`log()`](https://rdrr.io/r/base/Log.html) or
-  [`sqrt()`](https://rdrr.io/r/base/MathFun.html) transformation), and
-  if so, returns a corrected log-likelihood.
-
-- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
-  now supports *BayesFactor* models.
-
-- [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
-  and
-  [`get_df()`](https://easystats.github.io/insight/reference/get_df.md)
-  now support more model classes.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  was improved for multinomial models from *brms*.
-
-- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  was improved to cover more edge cases of (more complex) random effect
-  structures.
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  now includes variables in the returned data frame that were used in
-  the `subset` argument of regression functions (like
-  [`lm()`](https://rdrr.io/r/stats/lm.html)).
-
-- In some edge cases, where
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  is unable to retrieve the data that was used to fit the model, now a
-  more informative error is printed.
-
-- `ellipses_info()` now also accepts a list of model objects, is more
-  stable and returns more information about the provided models (like if
-  all fixed or random effects are the same across models, if all models
-  are mixed models or null-models, etc.)
-
-- [`check_if_installed()`](https://easystats.github.io/insight/reference/check_if_installed.md)
-  now works interactively and lets the user prompt whether to
-  automatically update or install packages.
-
-### Bug fixes
-
-- Fixed incorrect column name conversion in
-  [`standardize_names()`](https://easystats.github.io/insight/reference/standardize_names.md)
-  for certain columns returned by
-  [`broom::glance()`](https://generics.r-lib.org/reference/glance.html).
-
-- Fixed issue with correctly detecting Tweedie-models in
-  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md).
-
-- Fixed issue with
-  [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
-  for *brms* models with monotonic factors.
-
-- Fixed issue in
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  when argument `correlation` was defined outside of `lme()` and `gls()`
-  ([@etiennebacher](https://github.com/etiennebacher),
-  [\#525](https://github.com/easystats/insight/issues/525)).
-
-- Fixed issue with
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  when back-transforming data from predictors that used
-  [`cos()`](https://rdrr.io/r/base/Trig.html),
-  [`sin()`](https://rdrr.io/r/base/Trig.html) or
-  [`tan()`](https://rdrr.io/r/base/Trig.html) transformations.
-
-## insight 0.16.0
-
-CRAN release: 2022-02-16
-
-### New functions
-
-- [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md),
-  to generate a reference grid, usually used when computing adjusted
-  predictions or marginal means from regression models.
-
-### Changes to functions
-
-#### `get_predicted()`
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  was revised. Beside the four core options for the `predict` argument,
-  it is now also possible to use any value that is valid for the model’s
-  [`predict()`](https://rdrr.io/r/stats/predict.html) method’s `type`
-  argument.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  now supports more models (e.g., from packages like *GLMMadaptive* or
-  *survival*).
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  is now more robust when calculating standard errors of predictions.
-
-#### Other functions
-
-- [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
-  and
-  [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
-  now support *htest* objects.
-
-### General
-
-- Various minor improvements.
-
-## insight 0.15.1
-
-### General
-
-- Improved speed performance, especially for
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md).
-
-### Changes to functions
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for `coxph` models now returns the original factor levels for
-  variables transformed with `strata()` inside formulas.
-
-## insight 0.15.0
-
-CRAN release: 2022-01-07
-
-### Breaking changes
-
-- Data management functions (like
-  [`reshape_longer()`](https://easystats.github.io/datawizard/reference/data_to_long.html),
-  or
-  [`data_match()`](https://easystats.github.io/datawizard/reference/data_match.html))
-  have been moved to the *datawizard* package.
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  no longer returns factor types for numeric variables that have been
-  converted to factors on-the-fly within formulas (like
-  `y ~ as.factor(x)`). Instead, for each numeric variable that was
-  coerced to factor within a formula gets a `factor` attribute (set to
-  `TRUE`), and the returned data frame gets a `factors` attribute
-  including all names of affected variables.
-
-### New supported model classes
-
-- Support for `bfsl` (*bfsl*)
-
-### New functions
-
-- New
-  [`standardize_column_order()`](https://easystats.github.io/insight/reference/standardize_column_order.md)
-  function can be used to standardize the column order in output
-  dataframes.
-
-### General
-
-- Improved speed performance for some functions.
-
-- Improved handling of table captions and footers in
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md).
-  See also the new vignette on exporting data frames into human readable
-  tables here:
-  <https://easystats.github.io/insight/articles/export.html>
-
-- Revised `width` argument in
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md),
-  which now allows to set different column widths across table columns.
-  See examples in
-  [`?export_table`](https://easystats.github.io/insight/reference/export_table.md).
-
-- [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
-  gets a `table_width` argument to split wide tables into two parts.
-
-- [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
-  for `MixMod` (package *GLMMadaptive*) was revised, and now allows to
-  return a robust variance-covariance matrix.
-
-- Added more
-  [`get_df()`](https://easystats.github.io/insight/reference/get_df.md)
-  methods.
-
-### Bug fixes
-
-- Fixed issues with manual sigma computation to handle dispersion models
-  in
-  [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md).
-
-- Fixed issue in
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  for
-  [`BayesFactor::lmBF()`](https://rdrr.io/pkg/BayesFactor/man/lmBF.html)
-  with multiple random effects.
-
-- Fixed issue in
-  [`get_parameters.BFBayesFactor()`](https://easystats.github.io/insight/reference/get_parameters.BGGM.md)
-  with wrong sign of difference estimate for t-tests.
-
-- Argument `width` in
-  [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
-  was ignored when formatting integer values and `protect_integers` was
-  set to `TRUE`.
-
-## insight 0.14.5
-
-CRAN release: 2021-10-16
-
-### New functions
-
-- [`find_transformation()`](https://easystats.github.io/insight/reference/find_transformation.md)
-  and
-  [`get_transformation()`](https://easystats.github.io/insight/reference/get_transformation.md)
-  to find or get any function that was used to transform the response
-  variable in a regression model.
-
-### General
-
-- Improved support for models of class `sampleSelection`.
-
-- Improved documentation.
-
-- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
-  now supports: [`rms::lrm`](https://rdrr.io/pkg/rms/man/lrm.html)
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  supports: [`MASS::polr`](https://rdrr.io/pkg/MASS/man/polr.html),
-  [`MASS::rlm`](https://rdrr.io/pkg/MASS/man/rlm.html),
-  [`rms::lrm`](https://rdrr.io/pkg/rms/man/lrm.html), `fixest`,
-  [`bife::bife`](https://rdrr.io/pkg/bife/man/bife.html),
-  [`ordinal::clm`](https://rdrr.io/pkg/ordinal/man/clm.html).
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  standard errors are often much faster to compute.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  supports models with “grouped” or “level” outcomes (e.g., multinomial
-  logit).
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  handles factors better.
-
-- Improved documentation
-
-### Changes to functions
-
-- [`check_if_installed()`](https://easystats.github.io/insight/reference/check_if_installed.md)
-  gains a `quietly` argument, if neither stopping nor a warning message
-  for non-installed packages is requested.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)’s
-  `predict` argument now accepts these values: “link”, “expectation”,
-  “prediction”, “classification”, or NULL.
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  accepts `predict=NULL`, which allows users to push a `type` argument
-  through the `...` ellipsis, forward to the
-  [`predict()`](https://rdrr.io/r/stats/predict.html) method of the
-  modelling package.
-
-### Bug fixes
-
-- Fixed issue with parameter names from *emmeans* objects in
-  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md).
-
-- Fixed issues with unknown arguments in
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md).
-
-## insight 0.14.4
-
-CRAN release: 2021-09-02
-
-### Bug fixes
-
-- Fixed issues due to latest *brms* update.
-
-## insight 0.14.3
-
-CRAN release: 2021-08-17
-
-### New supported model classes
-
-- `systemfit` (*systemfit*)
-
-### General
-
-- Minor improvements for functions that support printing outputs.
-
-### Changes to functions
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  gains a new option, `predict = "response"` for binomial models.
-
-- Improved stability of
-  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  when computing random-slope-intercept correlation with categorical
-  random slopes.
-
-- Improved
-  [`get_priors()`](https://easystats.github.io/insight/reference/get_priors.md)
-  for *brms* models.
-
-### Bug fixes
-
-- Fixed issue in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for *brms* models with auxiliary parameters.
-
-- Fixed issue in
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  for *brms* models with auxiliary parameters.
-
-- Fixed issue where
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for *htest* objects did not always preserve factors.
-
-- Fixed issue in
-  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  for ci-levels with longer fractional part.
-
-## insight 0.14.2
-
-CRAN release: 2021-06-22
-
-### Changes to functions
-
-- [`check_if_installed()`](https://easystats.github.io/insight/reference/check_if_installed.md)
-  gains a `minimum_version` argument, to check if an installed package
-  is not older than the specified version number.
-
-- The `package` argument in
-  [`check_if_installed()`](https://easystats.github.io/insight/reference/check_if_installed.md)
-  is now vectorized, so you can check for multiple packages in one
-  function call.
-
-- Value formatting functions (like
-  [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
-  or
-  [`format_ci()`](https://easystats.github.io/insight/reference/format_ci.md))
-  can now round to significant digits using `digits = "signif"`.
-
-### Bug fixes
-
-- Fixed issue in
-  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  with
-  [`stan_polr()`](https://mc-stan.org/rstanarm/reference/stan_polr.html)
-  models.
-
-- Fixed issue in
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  for *brms* when model contained parameters for the priors on sigma.
-
-- Fixed issue in
-  [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md)
-  for [`stats4::mle()`](https://rdrr.io/r/stats4/mle.html) models.
-
-- Fixed failing tests due to latest *fixest* update.
-
-- Fixed issues due to latest *epiR* update.
-
-## insight 0.14.1
-
-CRAN release: 2021-05-28
-
-### New functions
-
-- Added several data management and preparation functions:
-  [`data_to_long()`](https://easystats.github.io/datawizard/reference/data_to_long.html),
-  [`data_match()`](https://easystats.github.io/datawizard/reference/data_match.html),
-  [`data_relocate()`](https://easystats.github.io/datawizard/reference/data_relocate.html),
-  [`data_restoretype()`](https://easystats.github.io/datawizard/reference/data_restoretype.html),
-  `force_numeric()`.
-
-### New supported model classes
-
-- Support for `pgmm` (*plm*)
-
-### Changes to functions
-
-- Improved handling of auxiliary parameters for *stanreg* models.
-
-### Bug fixes
-
-- Stability improvements to
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md).
-
-- Fixed issues when accessing information from an `afex_aov` model with
-  an empty `aov` slot (in anticipation for
-  [afex](https://afex.singmann.science/) v.1.0.0).
-
-- Fixed issue in
-  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  for *stanreg* object with non-standard model-family specification.
-
-## insight 0.14.0
-
-CRAN release: 2021-05-07
-
-### General
-
-- Better support for accessing auxiliary parameters (via
-  [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md)
-  and
-  [`get_auxiliary()`](https://easystats.github.io/insight/reference/get_auxiliary.md),
-  as well as `get_parameters(component = "all")`) for `brmsfit` models.
-
-### New functions
-
-- [`get_modelmatrix()`](https://easystats.github.io/insight/reference/get_modelmatrix.md)
-  as a robust alternative to
-  [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html) for
-  different model classes.
-
-- [`format_message()`](https://easystats.github.io/insight/reference/format_message.md)
-  to format warnings and messages by adjusting the maximum line_length,
-  possibly to the width of the console window.
-
-- [`format_string()`](https://easystats.github.io/insight/reference/format_string.md)
-  to shorten a string to a maximum length.
-
-- [`check_if_installed()`](https://easystats.github.io/insight/reference/check_if_installed.md)
-  to see if the needed package is installed.
-
-### New supported model classes
-
-- Support for `mvord` (*mvord*), `SemiParBIV` (*GJRM*), `selection`
-  (*sampleSelection*)
-
-### Changes to functions
-
-- [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  now warns when data name is present in formula, since this can result
-  in unexpected behaviour in other package functions.
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  returns `is_bernoulli = TRUE` for Bernoulli models.
-
-- Add
-  [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
-  for *lavaan* models.
-
-- [`get_df()`](https://easystats.github.io/insight/reference/get_df.md)
-  supports more models/objects.
-
-- [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md)
-  supports more models/objects.
-
-- [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md)
-  and
-  [`get_deviance()`](https://easystats.github.io/insight/reference/get_deviance.md)
-  for `lrm` models (package *rms*) now only return one value, sigma or
-  deviance for the model with intercept and predictors.
-
-- [`get_deviance()`](https://easystats.github.io/insight/reference/get_deviance.md)
-  now works for `glmerMod`, `MixMod` and `glmmTMB` models.
-
-- The behaviour and documentation of the `effects` and `component`
-  arguments, in particular for `brmsfit` models, were revised to be more
-  consistent.
-
-- [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
-  now correctly prints the footer if the input was a list of data
-  frames.
-
-### Bug fixes
-
-- Fixed issue (warning) in
-  [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
-  for binomial models with non-numeric response variables.
-
-- [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
-  correctly distinguishes t- and z-statistic for *emmGrid* objects.
-
-- Fixed issue in
-  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  for `BGGM` and [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html).
-
-- Fixed issue in
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  for `gamlss` models with `random()` function in formula.
-
-- Fixed issue with
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  for *brmsfit* models when auxiliary parameters are directly modelled.
-
-- Fixed issue with
-  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  and
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  for multi-group *blavaan* models.
-
-- Fixed issue in
-  [`ellipsis_info()`](https://easystats.github.io/insight/reference/ellipsis_info.md)
-  when detecting nested models with poly-terms.
-
-- Fixed issue in
-  [`find_response()`](https://easystats.github.io/insight/reference/find_response.md)
-  for *brmsfit* models that used the `resp_thres()` function in the
-  model formula.
-
-- Fixed issue in
-  [`get_predicted_ci()`](https://easystats.github.io/insight/reference/get_predicted_ci.md)
-  for models with rank-deficient model matrix.
-
-- Argument `zap_small` in
-  [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
-  did not work properly over vectorized vectors.
-
-## insight 0.13.2
-
-CRAN release: 2021-04-01
-
-### General
-
-- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  has be revamped with a new API and a stable output form (a vector). In
-  the course of this revision, a new function
-  [`get_predicted_ci()`](https://easystats.github.io/insight/reference/get_predicted_ci.md)
-  to calculate uncertainty intervals for model predictions.
-
-- Improved support for `orm` (*rms*).
-
-### New supported model classes
-
-- Support for `svy_vglm` (*svyVGAM*), `mjoint` (*joineRML*), `mhurdle`
-  (*mhurdle*), `sarlm` (*spatialreg*), `model_fit` (*tidymodels*)
-
-### New functions
-
-- [`is_gam_model()`](https://easystats.github.io/insight/reference/is_gam_model.md)
-  as a small helper to check if a model is a generalized additive model
-  with smooth terms.
-
-### Changes to functions
-
-- Added `iterations` argument to
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  to control the number of draws returned for Bayesian models.
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  now returns `$is_gam` if model is generalized additive model with
-  smooth terms.
-
-- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  and
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
-  now check for valid input (e.g., non-empty data frame) and give an
-  informative message.
-
-- Improved support for `MixMod` (*GLMMadaptive*) in
-  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md).
-
-- Improved
-  [`print_parameters()`](https://easystats.github.io/insight/reference/print_parameters.md),
-  to allow more flexibility and better cope with different output
-  formats.
-
-- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md),
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  and
-  [`clean_parameters()`](https://easystats.github.io/insight/reference/clean_parameters.md)
-  for *emmGrid* and *emm_list* objects were revised and now better match
-  the actual parameter names (also for contrasts).
-
-### Bug fixes
-
-- Fixed issue in
-  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  for models without intercept.
-
-- Fixed labelling issue in
-  [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  and
-  [`clean_parameters()`](https://easystats.github.io/insight/reference/clean_parameters.md)
-  for `blavaan` models.
-
-- [`clean_parameters()`](https://easystats.github.io/insight/reference/clean_parameters.md)
-  for *MCMCglmm* objects did not include random parameters.
-
-- Fixed minor issue with unintended sub-titles for
-  [`print_html()`](https://easystats.github.io/insight/reference/display.md).
-
-- Fixed issue in `get_prior()` for
-  [`rstanarm::R2()`](https://mc-stan.org/rstanarm/reference/priors.html)
-  priors.
-
-## insight 0.13.1
-
-CRAN release: 2021-02-22
-
-### General
-
-- Improved handling for GAMs.
-
-### New supported model classes
-
-- Support for `elm`, `eglm` (*eflm*)
-
-### Changes to functions
-
-- `get_residuals(..., weighted = TRUE)` doesn’t throw warnings if
-  weights are 1 (no weights specified).
-
-- [`n_parameters()`](https://easystats.github.io/insight/reference/n_parameters.md)
-  gains a `only_estimable` argument, to remove non-estimable parameters
-  from counting the number of parameters for models with rank-deficient
-  model matrix.
-
-- [`format_ci()`](https://easystats.github.io/insight/reference/format_ci.md)
-  also gains a `zap_small` argument.
-
-### Bug fixed
-
-- Fix or disable failing tests on Mac OS.
-
-- Fixed issues in
-  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  with non-correlated random-slope-intercepts for *lme4* models.
-
-## insight 0.13.0
-
-CRAN release: 2021-02-15
-
-### General
-
-- Roll-back R dependency to R \>= 3.4.
-
-### New supported model classes
-
-- Support for `crr` (*cmprsk*), `ergm` (*ergm*), `btergm` (*btergm*),
-  `Rchoice` (*Rchoice*), `garch` (*tseries*)
-
-### Changes to functions
-
-- Slightly improved handling of different CI-columns in
-  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md).
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  now returns `$is_leventest` if model is an object returned by
-  [`car::leveneTest()`](https://rdrr.io/pkg/car/man/leveneTest.html).
-
-- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  supports `htest` objects.
-
-### Bug fixes
-
-- [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
-  did not properly remove `NA` from rank-deficient models.
-
-- Fixed issue/warning in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for some *htest* objects, where the environment was not properly
-  evaluated.
-
-- Fixed issue in
-  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  with p-value formatting, when input data frame contained a column
-  named `"p"`, which was not numeric.
-
-- (Hopefully) fixed issue with failing CRAN checks.
-
-## insight 0.12.0
-
-CRAN release: 2021-01-14
-
-### Breaking changes
-
-- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  is an alias for `parameters_table()`, and is no longer referring to
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md).
-
-### New supported model classes
-
-- Support for `coxr` (*coxrobust*), `coeftest` (*lmtest*), `ivFixed`
-  (*ivFixed*), `ivprobit` (*ivprobit*), `riskRegression`
-  (*riskRegression*). `summary.lm`, `lmodel2` (*lmodel2*), improved
-  support for `bamlss` (*bamlss*).
-
-### New functions
-
-- Added
-  [`get_deviance()`](https://easystats.github.io/insight/reference/get_deviance.md)
-  function that returns the model deviance as a robust alternative to
-  [`stats::deviance()`](https://rdrr.io/r/stats/deviance.html).
-
-- Added
-  [`model_name()`](https://easystats.github.io/insight/reference/model_name.md)
-  function that returns the model’s “name”.
-
-- Added [`format()`](https://rdrr.io/r/base/format.html) method for
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  output to flatten it.
-
-- Added `null_as_ones = TRUE` argument to
-  [`get_weights()`](https://easystats.github.io/insight/reference/get_weights.md)
-  to return vector of 1s instead of `NULL`.
-
-- Added
-  [`get_intercept()`](https://easystats.github.io/insight/reference/get_intercept.md)
-  as a helper function to easily retrieve the value at the intercept.
-
-- Added
-  [`get_df()`](https://easystats.github.io/insight/reference/get_df.md)
-  as a robust alternative to `stats::df.residuals()`.
-
-- Added
-  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
-  as a robust alternative to
-  [`stats::fitted()`](https://rdrr.io/r/stats/fitted.values.html).
-
-- Added
-  [`get_loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md)
-  (and its alias
-  [`loglikelihood()`](https://easystats.github.io/insight/reference/get_loglikelihood.md))
-  function as a robust alternative to
-  [`stats::logLik()`](https://rdrr.io/r/stats/logLik.html).
-
-- Added
-  [`get_residuals()`](https://easystats.github.io/insight/reference/get_residuals.md)
-  as a robust alternative extract model residuals.
-
-- Added
-  [`ellipsis_info()`](https://easystats.github.io/insight/reference/ellipsis_info.md)
-  to specify the nature of ellipsis (`...`) inputs.
-
-- Added
-  [`is_nested_models()`](https://easystats.github.io/insight/reference/is_nested_models.md)
-  to check if multiple regression models are nested (decreasing or
-  increasing).
-
-- Added generic
-  [`print_html()`](https://easystats.github.io/insight/reference/display.md),
-  to allow other packages to create tables in HTML format (via
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md))
-  when not printing the output to console.
-
-- Added
-  [`is_mixed_model()`](https://easystats.github.io/insight/reference/is_mixed_model.md),
-  to safely check if a model is a mixed effects model. This function
-  also works for multivariate response models.
-
-- [`n_parameters()`](https://easystats.github.io/insight/reference/n_parameters.md)
-  was moved from *parameters* to *insight*.
-
-### Changes to functions
-
-- [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md),
-  `find_predictor()`,
-  [`find_random()`](https://easystats.github.io/insight/reference/find_random.md)
-  and related functions now also return names of random effects from
-  generalized additive mixed models (`gamm`, `gamm4`, `stan_gamm4`).
-
-- Added support for more BFBayesFactor objects.
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  now returns `$is_xtab` for
-  [`chisq.test()`](https://rdrr.io/r/stats/chisq.test.html) and
-  [`BayesFactor::contingencyTableBF()`](https://rdrr.io/pkg/BayesFactor/man/contingencyTableBF.html).
-  Furthermore, the `$family` element for those objects is set to
-  `"categorical"`.
-
-- [`n_obs()`](https://easystats.github.io/insight/reference/n_obs.md)
-  now handles number of observations from models with binomial family
-  correctly when these have matrix-columns as response variable.
-
-### Bug fixes
-
-- Fixed issue in
-  [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
-  for *fixest* models, which did not return the correct value
-  `"t-statistic"` for `feols()`.
-
-- Fixes inconsistencies in
-  [`get_priors()`](https://easystats.github.io/insight/reference/get_priors.md)
-  for (linear) `BFBayesFactor` models.
-
-## insight 0.11.1
-
-CRAN release: 2020-12-08
-
-### General
-
-- Warnings that formerly were printed using
-  [`print_color()`](https://easystats.github.io/insight/reference/print_color.md)
-  now use [`warning()`](https://rdrr.io/r/base/warning.html), to better
-  suppress warning messages if required.
-
-### New functions
-
-- [`find_smooth()`](https://easystats.github.io/insight/reference/find_smooth.md),
-  to return in particular smooth terms used in a model.
-
-### Changes to functions
-
-- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  and
-  [`get_variance_random()`](https://easystats.github.io/insight/reference/get_variance.md)
-  gain a `tolerance`-argument, to set the tolerance level for
-  singularity checks when computing random effect variances.
-
-- `parameters_table()` formats more objects from the *easystats*
-  packages, like ROPE-range or
-  [`p_rope()`](https://easystats.github.io/bayestestR/reference/rope.html).
-
-- [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
-  now supports models of class *scam*.
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  now also supports `htest`-object, where possible.
-
-### Bug fixes
-
-- Fix CRAN check issues.
-
-- [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  for
-  [`stan_gamm4()`](https://mc-stan.org/rstanarm/reference/stan_gamm4.html)
-  now correctly includes random effects.
-
-## insight 0.11.0
-
-CRAN release: 2020-11-24
-
-### Breaking changes
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  now also detects models from
-  [`oneway.test()`](https://rdrr.io/r/stats/oneway.test.html),
-  [`binom.test()`](https://rdrr.io/r/stats/binom.test.html)
-  [`chisq.test()`](https://rdrr.io/r/stats/chisq.test.html),
-  [`mcnemar.test()`](https://rdrr.io/r/stats/mcnemar.test.html) and
-  [`prop.test()`](https://rdrr.io/r/stats/prop.test.html). Furthermore,
-  [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  better deals with objects from `BFBayesFactor`, and censored
-  regression models no longer return `TRUE` for `$is_linear`.
-
-- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  is going to be renamed in a future update. Please use its alias
-  [`export_table()`](https://easystats.github.io/insight/reference/export_table.md).
-
-### New supported model classes
-
-- Support for `scam` (*scam*), `meta_random` and `meta_fixed`
-  (*metaBMA*), `Glm` (*rms*), `ridgelm` (*MASS*), `mediate`
-  (*mediation*). Partial support for `mcmc.list` (e.g. *bayesGARCH*)
-
-### New function
-
-- `parameters_table()`, which was moved from package *parameters* to
-  *insight*. Note that this function is going to be renamed into
-  [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
-  in a future update.
-
-- [`find_offset()`](https://easystats.github.io/insight/reference/find_offset.md),
-  to find the name of offset-terms.
-
-- Added generics for
-  [`display()`](https://easystats.github.io/insight/reference/display.md)
-  and
-  [`print_md()`](https://easystats.github.io/insight/reference/display.md),
-  to allow other packages to create tables in other formats when not
-  printing the output to console.
-
-### Changes to functions
-
-- [`standardize_names()`](https://easystats.github.io/insight/reference/standardize_names.md)
-  tries to be as loyal to the *broom*-naming conventions as possible.
-
-- The function of the `brackets`-argument in
-  [`format_ci()`](https://easystats.github.io/insight/reference/format_ci.md)
-  was changed. It is now also possible to provide a length-two character
-  vector, to define own brackets that encompass the CI-values.
-
-- Related to the change in
-  [`format_ci()`](https://easystats.github.io/insight/reference/format_ci.md),
-  the function of the `brackets`-argument in `parameters_table()` was
-  changed accordingly. Furthermore, `parameters_table()` gains a
-  `preserve_attributes`-argument, to preserve any attributes from the
-  input data frame.
-
-- [`export_table()`](https://easystats.github.io/insight/reference/export_table.md)
-  gains several new arguments that allows to create tables in
-  markdown-format.
-
-- [`print_parameters()`](https://easystats.github.io/insight/reference/print_parameters.md)
-  gains a `keep_parameter_column`-argument, to keep (default) both the
-  `"Cleaned_Parameter"` and `"Parameter"` columns, or - if `FALSE` - use
-  `"Cleaned_Parameter"` as new `"Parameter"` column.
-
-### Bug fixes
-
-#### `get_data()`
-
-- Fixed issue in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for `MixMod` objects, which were caused due to internal changes in
-  *GLMMadaptive*.
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for zero-inflated models from *pscl* did not include the offset-term
-  in cases where the offset was defined as argument, not inside the
-  model formula.
-
-- Fixed issue in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for `coxph` models with survival-objects with `event`-argument as
-  response.
-
-- Fixed edge case in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for column name of response values that were log-transformed using
-  `log(x+1)`.
-
-#### Other bug fixes
-
-- Fixed issue with `survreg` models that included `strata()` in their
-  formula.
-
-- Fixed warning in CRAN checks for forthcoming R-devel.
-
-## insight 0.10.0
-
-CRAN release: 2020-10-22
-
-### New function
-
-- [`get_sigma()`](https://easystats.github.io/insight/reference/get_sigma.md)
-  to return the residual standard deviation.
-
-- [`standardize_names()`](https://easystats.github.io/insight/reference/standardize_names.md),
-  which was moved from package *parameters* to *insight*.
-
-### New supported model classes
-
-- Support for `maov` (*stats*), `HLfit` (*spaMM*), preliminary support
-  for `margins` (*margins*), `merModList` (*merTools*).
-
-### General
-
-- Better support for (weighted) multivariate response models of class
-  `mlm` for functions like
-  [`get_varcov()`](https://easystats.github.io/insight/reference/get_varcov.md)
-  or
-  [`clean_parameters()`](https://easystats.github.io/insight/reference/clean_parameters.md).
-
-- Make
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  work with t-tests from *BayesFactor*.
-
-- Improved handling for *mira* objects.
-
-### Changes to functions
-
-- [`format_bf()`](https://easystats.github.io/insight/reference/format_bf.md)
-  gains a `na_reference` argument, to set the “reference” for Bayes
-  factor values that are `NA`, and an `exact` argument for returning
-  scientific formatted extreme values.
-
-- [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
-  gains a `zap_small` argument, to prevent scientific printing of
-  numbers if these have more decimal places than indicated by `digits`.
-
-- [`get_weights()`](https://easystats.github.io/insight/reference/get_weights.md)
-  now also returns `NULL` when all weights were 1.
-
-- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  for *BFBayesFactor* objects gets a `verbose` argument.
-
-- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  for *emmGrid* and *emm_list* objects gets a `summary` argument, to
-  either return the full posterior samples or the summarized centrality
-  indices for Bayesian models.
-
-- [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  for
-  [`MuMIn::model.avg()`](https://rdrr.io/pkg/MuMIn/man/model.avg.html)
-  now tries to retrieve the random effects part of a formula, when
-  present.
-
-- [`get_weights()`](https://easystats.github.io/insight/reference/get_weights.md)
-  gains a `na_rm` argument to remove possible missing values.
-
-### Bug fixes
-
-- Fix issues with one-sample Bayesian t-tests (
-  <https://github.com/easystats/parameters/issues/297> ).
-
-- Fix issue in
-  [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
-  that printed `"100%"` as `"1e+02%"`.
-
-- Removed unnecessary white-spaces in
-  [`format_ci()`](https://easystats.github.io/insight/reference/format_ci.md)
-  when upper or lower interval was larger than 1e+5.
-
-- [`has_intercept()`](https://easystats.github.io/insight/reference/has_intercept.md)
-  did not work correctly when intercept was removed from formula using
-  `-1`.
-
-- [`find_terms()`](https://easystats.github.io/insight/reference/find_terms.md)
-  now shows removal of intercept formula using `-1` as term `"-1"`.
-
-- Fix issues with
-  [`get_statistic()`](https://easystats.github.io/insight/reference/get_statistic.md)
-  for *vgam* models.
-
-## insight 0.9.6
-
-CRAN release: 2020-09-20
-
-### Changes to functions
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  now works for models from `afex_aov()`.
-
-- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  returns a more informative message for `BFBayesFactor` objects when
-  not the first model is indexed.
-
-- [`clean_names()`](https://easystats.github.io/insight/reference/clean_names.md)
-  now also removes [`exp()`](https://rdrr.io/r/base/Log.html)-pattern.
-
-- [`clean_names()`](https://easystats.github.io/insight/reference/clean_names.md)
-  for character-objects now works with “interaction patterns” (like
-  `clean_names("scale(a):scale(b)")`).
-
-- [`format_bf()`](https://easystats.github.io/insight/reference/format_bf.md)
-  gains a `protect_ratio` argument, to print numbers smaller than 1 as
-  ratios.
-
-### Bug fixes
-
-- Fix issues in CRAN checks.
-
-- [`get_priors()`](https://easystats.github.io/insight/reference/get_priors.md)
-  now works for more complex `BFBayesFactor` objects that have multiple
-  custom priors.
-
-## insight 0.9.5
-
-CRAN release: 2020-09-07
-
-### Breaking changes
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  did not always “back-transform” log-transformed or scaled variables to
-  return the original values. Now this bug has been fixed, and
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  should return all variables on the original scale (as if these
-  variables were not transformed), as stated in the docs.
-
-### Bug fixes
-
-- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  now returns the correct original data for “empty” polynomials
-  (i.e. `poly(x, 1)`).
-
-- Fix CRAN check issues due to latest *estimatr* update.
-
-## insight 0.9.1
-
-CRAN release: 2020-08-26
-
-### New supported model classes
-
-- Support for `mipo` (*mice*), `lqmm` and `lqm` (*lqmm*). Preliminary
-  support for `semLME` (*smicd*), `mle` (*stats4*) and `mle2` (*bbmle*).
-
-### Changes to functions
-
-- [`model_info()`](https://easystats.github.io/insight/reference/model_info.md)
-  returns `$is_meta = TRUE` for *brms*-meta-analysis models.
-
-- Make
-  [`find_statistic()`](https://easystats.github.io/insight/reference/find_statistic.md)
-  work with [`mgcv::bam()`](https://rdrr.io/pkg/mgcv/man/bam.html).
-
-- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  now also support
-  [`truncated_nbinom2()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html)
-  family from *glmmTMB*.
-
-### Bug fixes
-
-- Fixed issue with correctly detecting sigma-parameters in
-  [`find_parameters()`](https://easystats.github.io/insight/reference/find_parameters.md)
-  for multiple-response `brmsfit`-models.
-
-- Fixed issue with
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  for models from
-  [`stan_nlmer()`](https://mc-stan.org/rstanarm/reference/stan_nlmer.html).
-
-- Fixed issues with
-  [`find_terms()`](https://easystats.github.io/insight/reference/find_terms.md)
-  when response variable included a namespace, like
-  [`survival::Surv()`](https://rdrr.io/pkg/survival/man/Surv.html).
-
-- Fixed issues with
-  [`get_priors()`](https://easystats.github.io/insight/reference/get_priors.md)
-  for *stanreg* models, probably caused by the latest update to
-  *rstanarm 2.21.2*.
-
-- Fixed issues in
-  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  for *brmsfit* models.
-
-- Fixed some issues around `crq` objects (package *quantreg*).
-
-## insight 0.9.0
-
-CRAN release: 2020-07-20
-
-### New supported model classes
-
-- `BGGM` (*BGGM*), `metaplus` (*metaplus*), `glht` (*multcomp*), `glmm`
-  (*glmm*), improved support for `manova` (*stats*)
-
-### New functions
-
-- Value formatting functions
-  [`format_bf()`](https://easystats.github.io/insight/reference/format_bf.md),
-  [`format_pd()`](https://easystats.github.io/insight/reference/format_pd.md),
-  [`format_p()`](https://easystats.github.io/insight/reference/format_p.md),
-  [`format_rope()`](https://easystats.github.io/insight/reference/format_rope.md)
-  and
-  [`format_number()`](https://easystats.github.io/insight/reference/format_number.md)
-  were moved from package *parameters* to *insight*.
-
-### Changes to functions
-
-- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  now also returns the correlation among random slopes.
-
-- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  now also (partially) supports `brmsfit` models.
-
-- [`get_parameters()`](https://easystats.github.io/insight/reference/get_parameters.md)
-  for models that return (posterior or simulated) samples of model
-  parameters gains a `summary`-argument, which - if `TRUE` - returns a
-  point-estimate (mean of samples) instead of the full samples.
-
-- [`format_p()`](https://easystats.github.io/insight/reference/format_p.md)
-  returns `"> .999"` for p-values equal to or greater than 0.999.
-
-### Bug fixes
-
-- Fixed issue in
-  [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
-  that did not properly work for models with random effects in formula
-  (in *lme4* notation), when random effects were in between fixed
-  effects parts.
-
-- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  did not return variance components for random effects for null-models
-  with random slopes.
-
-- Fixed issue with
-  [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
-  for `lme`-models with categorical random slope.
-
-- Fixed issue that occurred since R 4.0.0 in
-  [`find_weights()`](https://easystats.github.io/insight/reference/find_weights.md)
-  when function call had no `weights`-argument.
-
-- Fixed issue in
-  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
-  for models with
-  [`cbind()`](https://rdrr.io/r/base/cbind.html)-response variables and
-  matrix-like variables in the model frame (e.g. when using
-  [`poly()`](https://rdrr.io/r/stats/poly.html)).
-
-- Fixed issues with
-  [`PROreg::BBmm()`](https://rdrr.io/pkg/PROreg/man/BBmm.html), due to
-  changes in latest package update.

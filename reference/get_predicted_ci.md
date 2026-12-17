@@ -210,7 +210,7 @@ variance-covariance matrix `V` of the parameters and compute `XVX'` to
 get the variance-covariance matrix of the predictions. The square-root
 of the diagonal of this matrix represent the standard errors of the
 predictions, which are then multiplied by the critical test-statistic
-value (e.g., ~1.96 for normal distribution) for the confidence
+value (e.g., \~1.96 for normal distribution) for the confidence
 intervals.
 
 If `ci_type = "prediction"`, prediction intervals are calculated. These
