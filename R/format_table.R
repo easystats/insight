@@ -563,7 +563,9 @@ format_table <- function(
       }
     } else if (stats %in% names(x) && "df_error" %in% names(x)) {
       if (is.character(x$df_error)) {
-        x$df_error[!is.na(x$df_error) & !nzchar(x$df_error, keepNA = TRUE)] <- NA_character_
+        x$df_error[
+          !is.na(x$df_error) & !nzchar(x$df_error, keepNA = TRUE)
+        ] <- NA_character_
       }
       dof <- unique(x$df_error)
       dof <- dof[!is.na(dof)]
@@ -1073,23 +1075,48 @@ format_table <- function(
 
   # if we don't have regular ICs, format and rename IC weights
   if ("AIC_wt" %in% names(x)) {
-    format_p(x[["AIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["AIC_wt"]] <- format_p(
+      x[["AIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "AIC_wt"] <- "AIC weights"
   }
   if ("BIC_wt" %in% names(x)) {
-    format_p(x[["BIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["BIC_wt"]] <- format_p(
+      x[["BIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "BIC_wt"] <- "BIC weights"
   }
   if ("AICc_wt" %in% names(x)) {
-    format_p(x[["AICc_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["AICc_wt"]] <- format_p(
+      x[["AICc_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "AICc_wt"] <- "AICc weights"
   }
   if ("WAIC_wt" %in% names(x)) {
-    format_p(x[["WAIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["WAIC_wt"]] <- format_p(
+      x[["WAIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "WAIC_wt"] <- "WAIC weights"
   }
   if ("LOOIC_wt" %in% names(x)) {
-    format_p(x[["LOOIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["LOOIC_wt"]] <- format_p(
+      x[["LOOIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "LOOIC_wt"] <- "LOOIC weights"
   }
 
