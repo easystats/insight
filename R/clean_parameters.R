@@ -533,7 +533,7 @@ clean_parameters.mlm <- function(x, ...) {
 }
 
 
-.clean_brms_params <- functionclean_stanreg_params(x, out, is_mv, ...) {
+.clean_brms_params <- function(x, out, is_mv, ...) {
   dots <- list(...)
   out$Cleaned_Parameter <- out$Parameter
 
