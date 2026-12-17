@@ -1249,7 +1249,8 @@ print.insight_table <- function(x, ...) {
   # fixed width for specific columns across all tables.
 
   if (!is.null(col_width) && length(col_width) > 1 && !is.null(names(col_width))) {
-    matching_columns <- stats::na.omit(match(names(col_width), col_names))
+    matching_columns <- match(names(col_width), col_names)
+    matching_columns <- matching_columns[!is.na(matching_columns)]
     if (length(matching_columns)) {
       for (i in matching_columns) {
         w <- as.vector(col_width[col_names[i]])

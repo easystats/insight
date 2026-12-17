@@ -140,10 +140,11 @@
     if (isTRUE(!is.null(md) && nrow(md) != nrow(mf))) {
       md <- .safe({
         md <- .recover_data_from_environment(x)
-        md <- stats::na.omit(md[intersect(
+        md <- md[intersect(
           colnames(md),
           find_variables(x, effects = "all", component = "all", flatten = TRUE)
-        )])
+        )]
+        md <- md[!is.na(md)]
       })
     }
 
