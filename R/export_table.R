@@ -827,7 +827,12 @@ print.insight_table <- function(x, ...) {
   has_subtitle <- nzchar(subtitles)
   has_label <- !is.na(labels) & nzchar(labels)
   append_subtitle <- has_subtitle & has_label
-  labels[append_subtitle] <- paste0(labels[append_subtitle], " (", subtitles[append_subtitle], ")")
+  labels[append_subtitle] <- paste0(
+    labels[append_subtitle],
+    " (",
+    subtitles[append_subtitle],
+    ")"
+  )
   use_subtitle <- has_subtitle & !has_label
   labels[use_subtitle] <- subtitles[use_subtitle]
   labels
@@ -1506,7 +1511,7 @@ print.insight_table <- function(x, ...) {
       }
       # now check which rows are empty (lines) AND consecutive duplicated
       # remove those from "out"
-      remove_dups <- consecutive_dups[-nzchar(tmp)]
+      remove_dups <- consecutive_dups[!nzchar(tmp)]
       # if all consecutive duplicates were empty
       if (!length(remove_dups)) {
         remove_dups <- consecutive_dups
