@@ -1126,20 +1126,31 @@ format_table <- function(
 
 .format_symbols <- function(x, use_symbols) {
   if (isTRUE(use_symbols) && .unicode_symbols()) {
-    colnames(x) <- gsub("Delta", "\u0394", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Phi", "\u03D5", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Eta2", "\u03B7\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Eta", "\u03B7", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Epsilon", "\u03b5", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Omega2", "\u03C9\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Omega", "\u03C9", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("R2", "R\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Chi2", "\u03C7\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Chi", "\u03C7", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Sigma", "\u03C3", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Rho", "\u03C1", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Mu", "\u03BC", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Theta", "\u03B8", colnames(x), ignore.case = TRUE)
+    symbols <- c(
+      Delta = "\u0394",
+      Phi = "\u03D5",
+      Eta2 = "\u03B7\u00b2",
+      Eta = "\u03B7",
+      Epsilon = "\u03b5",
+      Omega2 = "\u03C9\u00b2",
+      Omega = "\u03C9",
+      R2 = "R\u00b2",
+      Chi2 = "\u03C7\u00b2",
+      Chi = "\u03C7",
+      Sigma = "\u03C3",
+      Rho = "\u03C1",
+      Mu = "\u03BC",
+      Theta = "\u03B8"
+    )
+
+    for (sym in names(symbols)) {
+      colnames(x) <- gsub(
+        paste0("\\b", sym, "\\b"),
+        symbols[[sym]],
+        colnames(x),
+        ignore.case = TRUE
+      )
+    }
   }
   x
 }
