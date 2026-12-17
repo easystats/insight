@@ -419,6 +419,7 @@ find_formula.gamm <- function(x, verbose = TRUE, ...) {
 find_formula.rma <- function(x, verbose = TRUE, ...) {
   formula.yi <- `attributes<-`(stats::formula(x, type = "yi"), NULL)
   formula.mods <- `attributes<-`(stats::formula(x, type = "mods"), NULL)
+  ## FIXME: where is this needed?
   formula.scale <- `attributes<-`(.safe(stats::formula(x, type = "scale")), NULL)
 
   model_call <- get_call(x)
