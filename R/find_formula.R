@@ -241,6 +241,8 @@ find_formula.list <- function(x, verbose = TRUE, ...) {
       } else if (length(f.random) == 0) {
         f.random <- NULL
       }
+    } else {
+      f.random <- NULL
     }
     x <- x$gam
     class(x) <- c(class(x), c("glm", "lm"))
