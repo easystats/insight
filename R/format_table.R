@@ -1144,12 +1144,11 @@ format_table <- function(
     )
 
     for (sym in names(symbols)) {
-      colnames(x) <- gsub(
-        paste0("\\b", sym, "\\b"),
+        paste0("(?<![[:alnum:]])", sym, "(?![[:alnum:]])"),
         symbols[[sym]],
         colnames(x),
-        ignore.case = TRUE
-      )
+        ignore.case = TRUE,
+        perl = TRUE
     }
   }
   x
