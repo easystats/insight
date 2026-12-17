@@ -717,7 +717,7 @@ clean_parameters.mlm <- function(x, ...) {
   # clean remaining parameters
 
   sigma_params <- startsWith(out$Cleaned_Parameter, "sigma_")
-  if (length(sigma_params)) {
+  if (any(sigma_params)) {
     out$Cleaned_Parameter <- gsub("^sigma_(.*)", "\\1", out$Cleaned_Parameter)
     # remove double "sigma_" in cleaned parameter names, which we have for
     # random slope-intercept correlations
@@ -726,13 +726,13 @@ clean_parameters.mlm <- function(x, ...) {
   }
 
   priors <- startsWith(out$Cleaned_Parameter, "prior_")
-  if (length(priors)) {
+  if (any(priors)) {
     out$Cleaned_Parameter <- gsub("^prior_", "", out$Cleaned_Parameter)
     out$Component[priors] <- "priors"
   }
 
   simplex <- startsWith(out$Cleaned_Parameter, "simo_")
-  if (length(simplex)) {
+  if (any(simplex)) {
     out$Cleaned_Parameter[simplex] <- gsub(
       "^(simo_|simo_mo)(.*)\\[(\\d)\\]$",
       "\\2[\\3]",
@@ -742,7 +742,7 @@ clean_parameters.mlm <- function(x, ...) {
   }
 
   smooth_parameters <- startsWith(out$Cleaned_Parameter, "sds_")
-  if (length(smooth_parameters)) {
+  if (any(smooth_parameters)) {
     out$Cleaned_Parameter <- gsub("^sds_", "", out$Cleaned_Parameter)
     out$Component[smooth_parameters] <- "smooth_sd"
     out$Function[smooth_parameters] <- "smooth"
