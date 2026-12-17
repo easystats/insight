@@ -513,7 +513,7 @@ format_table <- function(
     names(x)[names(x) == "Omega2"] <- "\u03C9\u00b2"
     names(x)[names(x) == "Omega2_partial"] <- "\u03C9\u00b2 (partial)"
     names(x)[names(x) == "Cohens_f2"] <- "Cohen's f\u00b2"
-    names(x)[names(x) == "Cohens_f2"] <- "Cohen's f\u00b2 (partial)"
+    names(x)[names(x) == "Cohens_f2_partial"] <- "Cohen's f\u00b2 (partial)"
     names(x)[names(x) == "rank_epsilon_squared"] <- "\u03B5\u00b2(R)"
     names(x)[names(x) == "rank_eta_squared"] <- "\u03B7\u00b2(H)"
   } else {
