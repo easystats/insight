@@ -482,7 +482,7 @@ format_table <- function(
   names(x)[names(x) == "Cohens_f_partial"] <- "Cohen's f (partial)"
   names(x)[names(x) == "Cohens_d_robust"] <- "Robust Cohen's d"
   names(x)[names(x) == "Cohens_d_robust_CI_low"] <- "Robust Cohen's d_CI_low"
-  names(x)[names(x) == "Cohens_d__robust_CI_high"] <- "Robust Cohen's d_CI_high"
+  names(x)[names(x) == "Cohens_d_robust_CI_high"] <- "Robust Cohen's d_CI_high"
   names(x)[names(x) == "d_partial"] <- "d (partial)"
   names(x)[names(x) == "d_marginal"] <- "d (marginal)"
   names(x)[names(x) == "Cramers_v"] <- "Cramer's V"
