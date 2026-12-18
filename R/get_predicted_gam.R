@@ -101,16 +101,18 @@ get_predicted.gam <- function(
   }
 
   # Get CI
-  if (!is.null(ci)) {
+  if (is.null(ci)) {
+    ci_data <- NULL
+  } else {
     se <- rez$se.fit
     if (identical(my_args$ci_type, "prediction") && !is.null(pi_family)) {
       if (pi_family == "gaussian") {
         # add the residual variance to the variance of the prediction
-        sigma <- .safe(sqrt(x$sig2))
-        if (is.null(sigma)) {
-          sigma <- get_sigma(x, verbose = FALSE)
+        resid_sd <- .safe(sqrt(x$sig2))
+        if (is.null(resid_sd)) {
+          resid_sd <- get_sigma(x, verbose = FALSE)
         }
-        se <- sqrt(se^2 + sigma^2)
+        se <- sqrt(se^2 + resid_sd^2)
       } else {
         # binomial and Poisson: quantiles of the response distribution
         se <- NULL
@@ -136,8 +138,6 @@ get_predicted.gam <- function(
         verbose = verbose
       )
     }
-  } else {
-    ci_data <- NULL
   }
   out <- .get_predicted_transform(
     x,
