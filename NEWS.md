@@ -2,6 +2,29 @@
 
 ## Bug fixes
 
+* `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
+  converting them to `"NANA"`.
+
+* `format_number()` now handles negative numbers (prepending `"minus"`) and
+  trims the leading whitespace from `"seventeen"`.
+
+* `get_df()` for `lmerMod` models now correctly forwards the `verbose` argument
+  to the default method.
+
+* `get_df()` for `fixest_multi` objects now returns a data frame with a `df`
+  column instead of coercing a matrix into a list.
+
+* `get_df(type = "residual")` now properly assigns the fallback value from
+  `summary(x)$df[2]` instead of passing it as an argument to
+  `utils::capture.output()`.
+
+* `get_df(type = "betwithin")` fixed swapped `ddf_between` and `ddf_within`
+  calculations in the fallback for models with multiple grouping factors and
+  handles `NA` values from `match()`.
+
+* `get_df(type = "ml1")` now handles missing values (`na.rm = TRUE`) when
+  computing within- and between-cluster variances.
+
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
 
@@ -14,6 +37,21 @@
 
 * `find_formula()` no longer fails on a list that holds a `gam` model but no
   `mer` model.
+
+* `find_parameters()` for `stanmvreg` models no longer returns an empty list
+  when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `find_parameters()` for `cgam` models now works with `component` values other
+  than `"all"` by removing a redundant `match.arg()` call.
+
+* `find_parameters()` for `lcmm` models no longer fails when `linktype == 3` by
+  initializing a default `type`.
+
+* `find_parameters.default()` now checks `is.null(pars)` before accessing
+  `pars$conditional`.
+
+* `find_parameters()` and `get_varcov()` for `clm2` models now use `seq_len()`
+  instead of `1:` to safely index location and intercept parameters.
 
 # insight 1.8.0
 

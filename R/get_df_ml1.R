@@ -64,9 +64,9 @@
   } else {
     x <- as.numeric(x)
   }
-  x.bar <- stats::ave(x, g)
-  var.within <- stats::var(x - x.bar)
-  var.between <- stats::var(x.bar)
+  x.bar <- stats::ave(x, g, na.rm = TRUE)
+  var.within <- stats::var(x - x.bar, na.rm = TRUE)
+  var.between <- stats::var(x.bar, na.rm = TRUE)
   if (var.within >= var.between) {
     n
   } else {
