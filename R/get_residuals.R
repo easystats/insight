@@ -241,7 +241,11 @@ get_residuals.principal <- get_residuals.fa
 get_residuals.lrm <- function(x, weighted = FALSE, verbose = TRUE, ...) {
   res_type <- list(...)[["type"]]
   binary <- isTRUE(model_info(x, verbose = FALSE)$is_bernoulli)
-  if (isTRUE(weighted) || !binary || !(is.null(res_type) || res_type %in% c("response", "ordinary"))) {
+  if (
+    isTRUE(weighted) ||
+      !binary ||
+      !(is.null(res_type) || res_type %in% c("response", "ordinary"))
+  ) {
     return(NextMethod())
   }
 
@@ -432,8 +436,7 @@ print.insight_residuals <- function(x, ...) {
     p <- stats::plogis(stats::predict(model, type_pred = "link", type = "zero_part"))
     mu <- stats::predict(model, type_pred = "link", type = "mean_subject")
     v <- mu * (1 + sig)
-    k <- sig
-    pvar <- (1 - p) * v(mu, k) + mu^2 * (p^2 + p)
+    pvar <- (1 - p) * v + mu^2 * (p^2 + p)
     pred <- stats::predict(model, type_pred = "response", type = "mean_subject")
   } else {
     sig <- get_variance_distribution(model, verbose = FALSE)
