@@ -144,7 +144,7 @@
           colnames(md),
           find_variables(x, effects = "all", component = "all", flatten = TRUE)
         )]
-        md <- md[!is.na(md)]
+        md <- md[stats::complete.cases(md), , drop = FALSE]
       })
     }
 
