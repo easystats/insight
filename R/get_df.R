@@ -66,7 +66,8 @@
 #' get `N - clusters - rank` degrees of freedom, and all other terms, including
 #' the intercept, get `clusters - rank`. For models with several grouping factors,
 #' this type uses a heuristic based on random slopes, which does not return
-#' exactly the same results as shown in _Li and Redden 2015_, but similar.
+#' exactly the same results as shown in _Li and Redden 2015_, but similar. See
+#' also _Schluchter and Elashoff 2015_.
 #'
 #' *Satterthwaite and Kenward-Roger degrees of freedom*
 #'
@@ -89,6 +90,10 @@
 #'   approximations for the generalized linear mixed model in analyzing binary
 #'   outcome in small sample cluster-randomized trials. BMC Medical Research
 #'   Methodology, 15(1), 38
+#'- Schluchter, M. D., Elashoff, J. T. (1990). Small-sample adjustments to
+#'  tests with unbalanced repeated measures assuming several covariance
+#'  structures. Journal of Statistical Computation and Simulation, 37(1–2),
+#'  69–87
 #'
 #' @examples
 #' model <- lm(Sepal.Length ~ Petal.Length * Species, data = iris)
