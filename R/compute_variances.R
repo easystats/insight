@@ -469,6 +469,12 @@
     sig <- 1
   }
 
+  if (inherits(model, "lme") && !is.null(model$modelStruct$varStruct)) {
+    # nlme stores the inverse residual standard deviation multipliers.
+    var_weights <- nlme::varWeights(model$modelStruct$varStruct)
+    return(mean((sig / var_weights)^2))
+  }
+
   # ------------------------------------------------------------------
   # With a modeled dispersion (`dispformula = ~ x`), glmmTMB's sigma() is NA
   # and there is no single dispersion parameter. Without this check, some
