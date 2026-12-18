@@ -429,8 +429,10 @@ get_simulated.merMod <- function(
   if (include_data) {
     if (is.null(data)) {
       data <- get_data(x, verbose = FALSE)
+      focal <- find_variables(x, flatten = TRUE)
+    } else {
+      focal <- colnames(data)
     }
-    focal <- colnames(data)
     # keep only focal terms
     data <- data[intersect(focal, colnames(data))]
     val <- cbind(data, val)
