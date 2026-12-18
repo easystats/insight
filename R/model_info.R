@@ -1587,11 +1587,13 @@ model_info.gamlss <- function(x, ...) {
   faminfo <- get(x$family[1], asNamespace("gamlss"))()
   # for ZIBNB family, we have only one value, so next line returns NA
   fitfam <- faminfo$family[2]
-  if (is.na(fitfam)) {
+  if (!is.null(fitfam) && is.na(fitfam)) {
     fitfam <- faminfo$family
     if (is.null(fitfam)) {
       fitfam <- "unknown"
     }
+  } else if (is.null(fitfam)) {
+    fitfam <- "unknown"
   }
   .retrieve_model_info(
     x = x,
