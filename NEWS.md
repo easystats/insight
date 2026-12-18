@@ -135,6 +135,11 @@
 
 ## Changes
 
+* `get_predicted()` now returns prediction intervals for Gaussian, binomial,
+  and Poisson GAMs and for binomial and Poisson `glmmTMB` models. Gaussian
+  GAMs require an identity link. The discrete models use quantiles of
+  the response distribution (#315).
+
 * `get_variance()` (and hence `performance::r2_nakagawa()`,
   `performance::icc()` and `sjPlot::tab_model()`) fits the null model only when
   the requested components need it: the distribution-specific variance of
