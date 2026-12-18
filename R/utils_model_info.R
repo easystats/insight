@@ -123,7 +123,6 @@
     fitfam_lower == "ziplss" |
     grepl("zero_inflated", fitfam_lower, fixed = TRUE) |
     grepl("zero-inflated", fitfam_lower, fixed = TRUE) |
-    grepl("neg_binomial", fitfam_lower, fixed = TRUE) |
     grepl("hurdle", fitfam_lower, fixed = TRUE) |
     grepl("^(zt|zi|za|hu)", fitfam_lower) |
     grepl("truncated", fitfam_lower, fixed = TRUE)

@@ -516,6 +516,19 @@ get_datagrid.data.frame <- function(
       # Get datagrids
       for (i in seq_along(numvars)) {
         num <- numvars[i]
+        # no spread of values can be created for a variable without values,
+        # unless the values are specified by the user
+        if (
+          all(is.na(x[[num]])) &&
+            is.na(specs[specs$varname == num, "expression"]) &&
+            !is.na(length[i])
+        ) {
+          format_error(paste0(
+            "Variable `",
+            num,
+            "` in `by` contains only missing values. A data grid cannot be created for it."
+          ))
+        }
         nums[[num]] <- get_datagrid(
           x[[num]],
           by = specs[specs$varname == num, "expression"],
@@ -540,44 +553,7 @@ get_datagrid.data.frame <- function(
 
     # Preserve range ---------------------------------------------------------
     if (preserve_range && length(facs) > 0 && length(nums) > 0L) {
-      # Loop through the combinations of factors
-      facs_combinations <- expand.grid(facs)
-      for (i in seq_len(nrow(facs_combinations))) {
-        # Query subset of original dataset
-        data_subset <- x[
-          .data_match(x, to = facs_combinations[i, , drop = FALSE]),
-          ,
-          drop = FALSE
-        ]
-        idx <- .data_match(targets, to = facs_combinations[i, , drop = FALSE])
-
-        # Skip if no instance of factor combination, drop the chunk
-        if (nrow(data_subset) == 0) {
-          targets <- targets[-idx, ]
-          break
-        }
-
-        # Else, filter given the range of numerics as they appear in the data
-        rows_to_remove <- NULL
-        for (num in names(nums)) {
-          mini <- min(data_subset[[num]], na.rm = TRUE)
-          maxi <- max(data_subset[[num]], na.rm = TRUE)
-          rows_to_remove <- c(
-            rows_to_remove,
-            which(targets[[num]] < mini | targets[[num]] > maxi)
-          )
-        }
-        if (length(rows_to_remove) > 0) {
-          targets <- targets[-idx[idx %in% rows_to_remove], ] # Drop incompatible rows
-          row.names(targets) <- NULL # Reset row.names
-        }
-      }
-
-      if (nrow(targets) == 0) {
-        format_error(
-          "No data left was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
-        )
-      }
+      targets <- .datagrid_preserve_range(x, targets, names(facs), names(nums))
     }
   }
 
@@ -676,6 +652,32 @@ get_datagrid.numeric <- function(
 
 #' @export
 get_datagrid.double <- get_datagrid.numeric
+
+
+## Dates ------------------------------------
+
+#' @rdname get_datagrid
+#' @export
+get_datagrid.Date <- function(x, length = 10, range = "range", digits = 0, ...) {
+  # dates are days since 1970-01-01, so we create the spread on the numbers and
+  # round to whole days
+  out <- get_datagrid.numeric(
+    as.numeric(x),
+    length = length,
+    range = range,
+    digits = 0,
+    ...
+  )
+  # an expression in `by` may return dates as text
+  if (is.character(out)) {
+    out <- as.Date(out)
+  } else if (is.numeric(out)) {
+    out_names <- names(out)
+    out <- as.Date(out, origin = "1970-01-01")
+    names(out) <- out_names
+  }
+  out
+}
 
 
 ## Factors & Characters ----------------------------------------------------
@@ -1359,7 +1361,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
               ")"
             )
           }
-        } else if (is.numeric(parts)) {
+        } else if (!is.na(suppressWarnings(as.numeric(parts)))) {
           # if value in brackets is not a character, it must be numeric ---
           # ---------------------------------------------------------------
           by_expression <- parts
@@ -1533,12 +1535,12 @@ get_datagrid.comparisons <- get_datagrid.slopes
       # it as factor for the frequency of occurences - this gives us a
       # "double-weighted" data grid
       if (is.character(weighted)) {
-        w_factor <- mean(s[[weighted]], na.rm = TRUE)
+        w_factor <- sum(s[[weighted]], na.rm = TRUE)
         s[[weighted]] <- NULL
       } else {
-        w_factor <- 1
+        w_factor <- nrow(s)
       }
-      out <- data.frame(s[1, ], Weight = nrow(s) * w_factor)
+      out <- data.frame(s[1, ], Weight = w_factor)
       if (!is.null(numeric_means)) {
         out <- cbind(out, numeric_means)
       }
@@ -1590,7 +1592,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
   ...
 ) {
   if (remove_na) {
-    x <- stats::na.omit(x)
+    x <- x[!is.na(x)]
   }
 
   if (is.numeric(x)) {
@@ -1699,7 +1701,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
     # protect_integers = FALSE
     if (
       isTRUE(list(...)$is_first_predictor) &&
-        all(.is_integer(x)) &&
+        all(.is_integer(x), na.rm = TRUE) &&
         n_unique(x) < length &&
         protect_integers
     ) {
@@ -1712,7 +1714,10 @@ get_datagrid.comparisons <- get_datagrid.slopes
   # we still have these two or three values after creating the spread. This
   # behaviour can only be overriden by setting protect_integers = FALSE
   if (
-    all(.is_integer(x)) && n_unique(x) < length && range == "range" && protect_integers
+    all(.is_integer(x), na.rm = TRUE) &&
+      n_unique(x) < length &&
+      range == "range" &&
+      protect_integers
   ) {
     length <- n_unique(x)
   }
@@ -1751,8 +1756,9 @@ get_datagrid.comparisons <- get_datagrid.slopes
   # If Range is an interval
   if (range == "iqr") {
     # nolint
-    mini <- stats::quantile(x, (1 - ci) / 2, ...)
-    maxi <- stats::quantile(x, (1 + ci) / 2, ...)
+    x_nonmiss <- x[!is.na(x)]
+    mini <- stats::quantile(x_nonmiss, (1 - ci) / 2, ...)
+    maxi <- stats::quantile(x_nonmiss, (1 + ci) / 2, ...)
   } else if (range == "ci") {
     out <- bayestestR::ci(x, ci = ci, verbose = FALSE, ...)
     mini <- out$CI_low
@@ -1770,6 +1776,43 @@ get_datagrid.comparisons <- get_datagrid.slopes
     maxi <- max(x, na.rm = TRUE)
   }
   round(seq(mini, maxi, length.out = length), digits)
+}
+
+
+# Restrict ranges separately within each observed factor combination.
+.datagrid_preserve_range <- function(x, targets, factor_columns, numeric_columns) {
+  by_comb <- factor(.datagrid_key(x[factor_columns]))
+  row_comb <- match(.datagrid_key(targets[factor_columns]), levels(by_comb))
+  rows_to_remove <- is.na(row_comb)
+
+  for (num in numeric_columns) {
+    values <- split(x[[num]], by_comb)
+    mini <- vapply(values, function(i) as.numeric(min(i, na.rm = TRUE)), numeric(1))
+    maxi <- vapply(values, function(i) as.numeric(max(i, na.rm = TRUE)), numeric(1))
+    outside <- targets[[num]] < mini[row_comb] | targets[[num]] > maxi[row_comb]
+    rows_to_remove <- rows_to_remove | (!is.na(outside) & outside)
+  }
+
+  if (any(rows_to_remove)) {
+    targets <- targets[!rows_to_remove, ]
+    row.names(targets) <- NULL
+  }
+  if (nrow(targets) == 0) {
+    format_error(
+      "No data was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
+    )
+  }
+
+  targets
+}
+
+
+# Escape separators in factor labels. Missing values remain unquoted.
+.datagrid_key <- function(x) {
+  columns <- lapply(x, function(i) {
+    encodeString(as.character(i), quote = "\"", na.encode = FALSE)
+  })
+  do.call(paste, c(unname(columns), sep = "\r"))
 }
 
 

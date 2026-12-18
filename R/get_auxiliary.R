@@ -111,7 +111,11 @@ get_dispersion.glm <- function(x, verbose = TRUE, ...) {
   if (info$is_poisson || info$is_binomial || info$is_negbin) {
     disp <- 1
   } else {
-    working_weights <- get_weights(x, type = "working")
+    # `get_weights()` has no type "working" and returns NULL for some families
+    working_weights <- x$weights
+    if (is.null(working_weights)) {
+      working_weights <- get_weights(x, type = "working")
+    }
     working_res <- as.vector(get_residuals(x, type = "working"))^2 * working_weights
     disp <- sum(working_res[working_weights > 0]) / get_df(x, type = "residual")
   }

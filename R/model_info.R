@@ -456,6 +456,30 @@ model_info.phyloglm <- function(x, verbose = TRUE, ...) {
 }
 
 
+# lavaan and blavaan ------------------------------------
+
+#' @export
+model_info.lavaan <- function(x, verbose = TRUE, ...) {
+  check_if_installed("lavaan")
+  # ordered indicators are modelled with a probit link (threshold model)
+  is_ordered <- length(lavaan::lavInspect(x, "ordered")) > 0
+  # multivariate if more than one observed endogenous variable exists
+  is_multi <- length(lavaan::lavNames(x, "ov.y")) > 1
+  .retrieve_model_info(
+    x = x,
+    fitfam = if (is_ordered) "ordinal" else "gaussian",
+    logit.link = FALSE,
+    link.fun = if (is_ordered) "probit" else "identity",
+    multi.var = is_multi,
+    verbose = verbose,
+    ...
+  )
+}
+
+#' @export
+model_info.blavaan <- model_info.lavaan
+
+
 # Models with ordinal family ------------------------------------
 
 #' @export
@@ -513,7 +537,7 @@ model_info.ordinal_weightit <- function(x, verbose = TRUE, ...) {
 model_info.multinom_weightit <- model_info.ordinal_weightit
 
 #' @export
-model_info.mvord <- function(x, verbose = verbose, ...) {
+model_info.mvord <- function(x, verbose = TRUE, ...) {
   link_name <- x$rho$link$name
   faminfo <- stats::binomial(link = ifelse(link_name == "mvprobit", "probit", "logit"))
   .retrieve_model_info(
@@ -902,6 +926,7 @@ model_info.brmsfit <- function(x, response = NULL, ...) {
     out <- lapply(faminfo, function(.x) {
       ## TODO: check for multivariate, if we need "x" or ".x"
       form <- find_formula(x, verbose = FALSE)
+      ## FIXME: does this check for each multivariate formula?
       is_dispersion <- !is_empty_object(form$sigma) || !is_empty_object(form$kappa)
       .retrieve_model_info(
         x = x,
@@ -911,7 +936,7 @@ model_info.brmsfit <- function(x, response = NULL, ...) {
         multi.var = TRUE,
         link.fun = .x$link,
         dispersion = is_dispersion,
-        brms_custom_name = faminfo$name,
+        brms_custom_name = .x$name,
         ...
       )
     })
@@ -1447,7 +1472,7 @@ model_info.gbm <- function(x, ...) {
     poisson = list(name = "poisson", logit = FALSE, link = "log"),
     huberized = ,
     adaboost = ,
-    bernoulli = list(name = "binomial", logit = TRUE, link = "logit"),
+    bernoulli = list(name = "binomial", logit = TRUE, link = "logit")
   )
 
   .retrieve_model_info(
@@ -1462,9 +1487,17 @@ model_info.gbm <- function(x, ...) {
 
 #' @export
 model_info.MCMCglmm <- function(x, ...) {
+  # `original.family` stores the family as specified by the user, one entry
+  # per response. `family` rewrites "categorical" to "multinomialJ".
+  fitfam <- unique(x$Residual$original.family)
+  if (length(fitfam) > 1) {
+    format_error(
+      "Models with different families per response are not supported by `model_info()`."
+    )
+  }
   .retrieve_model_info(
     x = x,
-    fitfam = x$Residual$family,
+    fitfam = fitfam,
     logit.link = FALSE,
     link.fun = "",
     ...
@@ -1555,11 +1588,11 @@ model_info.gamlss <- function(x, ...) {
   faminfo <- get(x$family[1], asNamespace("gamlss"))()
   # for ZIBNB family, we have only one value, so next line returns NA
   fitfam <- faminfo$family[2]
-  if (is.na(fitfam)) {
+  if (!is.null(fitfam) && is.na(fitfam)) {
     fitfam <- faminfo$family
-    if (is.null(fitfam)) {
-      fitfam <- "unknown"
-    }
+  }
+  if (is.null(fitfam)) {
+    fitfam <- "unknown"
   }
   .retrieve_model_info(
     x = x,
@@ -1652,6 +1685,20 @@ model_info.earth <- function(x, verbose = TRUE, ...) {
     return(model_info(glm_model, verbose = verbose, ...))
   }
   .retrieve_model_info(x, fitfam = "gaussian", verbose = verbose, ...)
+}
+
+# Sarlm (spatialreg) -------------------------------
+
+#' @export
+model_info.Sarlm <- function(x, verbose = TRUE, ...) {
+  .retrieve_model_info(
+    x = x,
+    fitfam = "gaussian",
+    logit.link = FALSE,
+    link.fun = "identity",
+    verbose = verbose,
+    ...
+  )
 }
 
 # not yet supported -------------------------------

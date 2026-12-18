@@ -122,6 +122,8 @@ test_that("format_number with big_mark", {
     format_number(1234567.89, textual = FALSE, big_mark = " "),
     "1 234 567.89"
   )
+  expect_identical(format_number(-5.6), "minus six")
+  expect_identical(format_number(17), "seventeen")
 })
 
 test_that("format_ci", {
@@ -368,31 +370,31 @@ test_that("format_table, multiple CI columns", {
     ignore_attr = TRUE
   )
 
-  # d <- data.frame(
-  #   Parameter = c("(Intercept)", "wt", "cyl"),
-  #   Coefficient = c(39.69, -3.19, -1.51),
-  #   SE = c(1.71, 0.76, 0.41),
-  #   CI_low_0.8 = c(37.44, -4.18, -2.05),
-  #   CI_high_0.8 = c(41.94, -2.2, -0.96),
-  #   CI_low_0.9 = c(36.77, -4.48, -2.21),
-  #   CI_high_0.9 = c(42.6, -1.9, -0.8),
-  #   t = c(23.14, -4.22, -3.64),
-  #   df_error = c(29, 29, 29),
-  #   stringsAsFactors = FALSE
-  # )
-  # expect_equal(
-  #   format_table(d),
-  #   data.frame(
-  #     Parameter = c("(Intercept)", "wt", "cyl"),
-  #     Coefficient = c("39.69", "-3.19", "-1.51"),
-  #     SE = c("1.71", "0.76", "0.41"),
-  #     `80% CI` = c("[37.44, 41.94]", "[-4.18, -2.20]", "[-2.05, -0.96]"),
-  #     `90% CI` = c("[36.77, 42.60]", "[-4.48, -1.90]", "[-2.21, -0.80]"),
-  #     `t(29)` = c("23.14", "-4.22", "-3.64"),
-  #     stringsAsFactors = FALSE
-  #   ),
-  #   ignore_attr = TRUE
-  # )
+  d <- data.frame(
+    Parameter = c("(Intercept)", "wt", "cyl"),
+    Coefficient = c(39.69, -3.19, -1.51),
+    SE = c(1.71, 0.76, 0.41),
+    CI_low_0.8 = c(37.44, -4.18, -2.05),
+    CI_high_0.8 = c(41.94, -2.2, -0.96),
+    CI_low_0.9 = c(36.77, -4.48, -2.21),
+    CI_high_0.9 = c(42.6, -1.9, -0.8),
+    t = c(23.14, -4.22, -3.64),
+    df_error = c(29, 29, 29),
+    stringsAsFactors = FALSE
+  )
+  expect_equal(
+    format_table(d),
+    data.frame(
+      Parameter = c("(Intercept)", "wt", "cyl"),
+      Coefficient = c("39.69", "-3.19", "-1.51"),
+      SE = c("1.71", "0.76", "0.41"),
+      `80% CI` = c("[37.44, 41.94]", "[-4.18, -2.20]", "[-2.05, -0.96]"),
+      `90% CI` = c("[36.77, 42.60]", "[-4.48, -1.90]", "[-2.21, -0.80]"),
+      `t(29)` = c("23.14", "-4.22", "-3.64"),
+      stringsAsFactors = FALSE
+    ),
+    ignore_attr = TRUE
+  )
 })
 
 
@@ -407,6 +409,26 @@ test_that("format_table, preserve attributes", {
   )
   expect_identical(attributes(d2)$table_caption, "And the caption")
 })
+
+test_that("format_value() does not warn for factors with missing values", {
+  f <- factor(c("a", NA, "b"))
+  expect_no_warning(out <- format_value(f))
+  expect_identical(out, f)
+  expect_identical(format_value(factor(c("a", "b"))), factor(c("a", "b")))
+})
+
+test_that("format_ci() formats a missing limit given as logical NA", {
+  expect_identical(format_ci(NA, 3), "95% CI [, 3.00]")
+  expect_identical(format_ci(NA, 3), format_ci(NA_real_, 3))
+  expect_identical(format_ci(NA, 3, missing = "--"), "95% CI [--, 3.00]")
+  expect_identical(
+    format_ci(c(NA, 1), c(3, 2)),
+    c("95% CI [, 3.00]", "95% CI [1.00, 2.00]")
+  )
+  expect_identical(format_ci(NA, NA), "")
+  expect_identical(format_ci(NA), "")
+})
+
 
 test_that("format_value, negative zero", {
   expect_identical(format_value(-1e-7, digits = 5, zap_small = TRUE), "0.00000")

@@ -34,6 +34,13 @@
 #'   original data. `source = "environment"` extracts data from the model-object
 #'   in the environment, which usually includes processed variables (like the
 #'   `"(weights)"` variable for weights).
+#' @param keep_na Logical, if `TRUE`, rows with missing values in the model
+#'   variables are kept. The returned data then has one row per row of the
+#'   data in the environment, like `get_residuals()` for models fit with
+#'   `na.action = na.exclude`. The default, `FALSE`, returns
+#'   only the complete cases that were used to fit the model. Currently,
+#'   `keep_na = TRUE` applies to `source = "environment"` and to models that
+#'   use the default method. Other methods and `source = "frame"` ignore it.
 #' @param verbose Toggle messages and warnings.
 #'
 #' @inheritParams find_predictors
@@ -70,6 +77,7 @@ get_data <- function(x, ...) {
   verbose = FALSE,
   data_name = NULL,
   check_missing = TRUE,
+  keep_na = FALSE,
   ...
 ) {
   # process arguments, check whether data should be recovered from
@@ -218,7 +226,7 @@ get_data <- function(x, ...) {
         dat <- dat[find_random(x, split_nested = TRUE, flatten = TRUE)]
       }
 
-      if (!all(cc)) {
+      if (!all(cc) && !isTRUE(keep_na)) {
         # save original data, for attributes
         original_dat <- dat
         # filter
@@ -372,7 +380,10 @@ get_data.segmented <- function(x, source = "environment", verbose = TRUE, ...) {
     model_data <- .safe(eval(x$orig.call$data, environment(stats::formula(x))))
     if (!is.null(model_data)) {
       vars <- all.vars(find_formula(x, verbose = FALSE)$conditional)
-      model_data <- .safe(model_data[, intersect(colnames(model_data), vars), drop = FALSE])
+      model_data <- .safe(model_data[,
+        intersect(colnames(model_data), vars),
+        drop = FALSE
+      ])
     }
   }
   if (is.null(model_data)) {
@@ -383,15 +394,28 @@ get_data.segmented <- function(x, source = "environment", verbose = TRUE, ...) {
 }
 
 
+#' @rdname get_data
 #' @export
-get_data.default <- function(x, source = "environment", verbose = TRUE, ...) {
+get_data.default <- function(
+  x,
+  source = "environment",
+  verbose = TRUE,
+  keep_na = FALSE,
+  ...
+) {
   if (inherits(x, "list") && object_has_names(x, "gam")) {
     x <- x$gam
     class(x) <- c(class(x), c("glm", "lm"))
   }
 
   # try to recover data from environment
-  model_data <- .get_data_from_environment(x, source = source, verbose = verbose, ...)
+  model_data <- .get_data_from_environment(
+    x,
+    source = source,
+    verbose = verbose,
+    keep_na = keep_na,
+    ...
+  )
 
   # fall back to extract data from model frame
   if (is.null(model_data)) {
@@ -1461,7 +1485,7 @@ get_data.BBmm <- function(
         random = dat[, find_random(x, flatten = TRUE), drop = FALSE]
       )
     },
-    error = function(x) {
+    error = function(e) {
       x$X
     }
   )
@@ -1567,7 +1591,7 @@ get_data.list <- function(x, source = "environment", verbose = TRUE, ...) {
     mf <- tryCatch(stats::model.frame(x), error = function(x) NULL)
     model_data <- .prepare_get_data(x, mf, verbose = verbose)
   } else {
-    get_data.default(x, source = source, verbose = verbose, ...)
+    model_data <- get_data.default(x, source = source, verbose = verbose, ...)
   }
   model_data
 }

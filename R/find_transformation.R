@@ -184,7 +184,7 @@ find_transformation.character <- function(x, ...) {
     transform_fun <- "exp"
   } else if (any(grepl("sqrt\\((.*)\\)", x))) {
     # sqrt-transformation
-    plus_minus <- eval(parse(text = gsub("sqrt\\(([^,\\+)]*)(.*)\\)", "\\2", x)))
+    plus_minus <- .safe(eval(parse(text = gsub("sqrt\\(([^,\\+)]*)(.*)\\)", "\\2", x))))
     if (is.null(plus_minus) || is.function(plus_minus)) {
       transform_fun <- "sqrt"
     } else {
