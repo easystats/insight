@@ -64,6 +64,7 @@
   # modelbased
   focal_term_column <- c(
     attributes(original_x)$focal_terms,
+    attributes(original_x)$idvars,
     attributes(original_x)$trend,
     attributes(original_x)$contrast
   )
