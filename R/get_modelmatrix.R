@@ -579,9 +579,9 @@ get_modelmatrix.rlm <- function(x, ...) {
   # `rlm` objects can inherit to model.matrix.lm, but that function does
   # not accept the `data` argument for `rlm` objects
   if (is.null(dots$data)) {
-    mf <- stats::model.frame(x, xleve = x$xlevels, ...)
+    mf <- stats::model.frame(x, xlev = x$xlevels, ...)
   } else {
-    mf <- stats::model.frame(x, xleve = x$xlevels, data = dots$data, ...)
+    mf <- stats::model.frame(x, xlev = x$xlevels, data = dots$data, ...)
   }
   mm <- stats::model.matrix.default(x, data = mf, contrasts.arg = x$contrasts)
   mm
@@ -633,7 +633,12 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
 # `object` is passed to model.matrix(), `model_data` is the data used when the
 # user provides no `data` argument, and `model_contrasts` are the contrasts
 # the model was fitted with.
-.modelmatrix_model_contrasts <- function(object, model_data, model_contrasts = NULL, ...) {
+.modelmatrix_model_contrasts <- function(
+  object,
+  model_data,
+  model_contrasts = NULL,
+  ...
+) {
   dots <- list(...)
   # model.matrix() does not use the contrasts stored in the model object,
   # so we pass them explicitly, unless the user provides own contrasts
