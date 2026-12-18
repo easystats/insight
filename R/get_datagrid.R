@@ -1360,7 +1360,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
               ")"
             )
           }
-        } else if (is.numeric(parts)) {
+        } else if (!is.na(suppressWarnings(as.numeric(parts)))) {
           # if value in brackets is not a character, it must be numeric ---
           # ---------------------------------------------------------------
           by_expression <- parts
@@ -1534,12 +1534,12 @@ get_datagrid.comparisons <- get_datagrid.slopes
       # it as factor for the frequency of occurences - this gives us a
       # "double-weighted" data grid
       if (is.character(weighted)) {
-        w_factor <- mean(s[[weighted]], na.rm = TRUE)
+        w_factor <- sum(s[[weighted]], na.rm = TRUE)
         s[[weighted]] <- NULL
       } else {
-        w_factor <- 1
+        w_factor <- nrow(s)
       }
-      out <- data.frame(s[1, ], Weight = nrow(s) * w_factor)
+      out <- data.frame(s[1, ], Weight = w_factor)
       if (!is.null(numeric_means)) {
         out <- cbind(out, numeric_means)
       }
@@ -1798,7 +1798,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
   }
   if (nrow(targets) == 0) {
     format_error(
-      "No data left was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
+      "No data was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
     )
   }
 

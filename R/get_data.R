@@ -380,7 +380,10 @@ get_data.segmented <- function(x, source = "environment", verbose = TRUE, ...) {
     model_data <- .safe(eval(x$orig.call$data, environment(stats::formula(x))))
     if (!is.null(model_data)) {
       vars <- all.vars(find_formula(x, verbose = FALSE)$conditional)
-      model_data <- .safe(model_data[, intersect(colnames(model_data), vars), drop = FALSE])
+      model_data <- .safe(model_data[,
+        intersect(colnames(model_data), vars),
+        drop = FALSE
+      ])
     }
   }
   if (is.null(model_data)) {
@@ -1482,7 +1485,7 @@ get_data.BBmm <- function(
         random = dat[, find_random(x, flatten = TRUE), drop = FALSE]
       )
     },
-    error = function(x) {
+    error = function(e) {
       x$X
     }
   )
@@ -1588,7 +1591,7 @@ get_data.list <- function(x, source = "environment", verbose = TRUE, ...) {
     mf <- tryCatch(stats::model.frame(x), error = function(x) NULL)
     model_data <- .prepare_get_data(x, mf, verbose = verbose)
   } else {
-    get_data.default(x, source = source, verbose = verbose, ...)
+    model_data <- get_data.default(x, source = source, verbose = verbose, ...)
   }
   model_data
 }

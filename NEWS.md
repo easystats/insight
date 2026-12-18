@@ -8,8 +8,23 @@
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
 
-* `get_df()` for `lmerMod` models now correctly forwards the `verbose` argument
-  to the default method.
+* `export_table()` no longer fails when `by` gives more than one column
+  position, such as `by = c(1, 2)`.
+
+* `format_table()` with `use_symbols = TRUE` no longer replaces letters inside
+  longer column names with symbols (`"Theta"` was printed as `"Thη"`), and the
+  partial Cohen's f² column now gets its symbol. It also fixes a typo that
+  skipped renaming the upper CI column of robust Cohen's d.
+
+* `find_parameters()` for `stanmvreg` models no longer returns an empty list
+  when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `find_parameters()` for `cgam` models now works with `component` values other
+  than `"all"` by removing a redundant `match.arg()` call.
+
+* `get_datagrid()` now supports single numeric values in brackets (e.g.,
+  `by = "disp=[2]"`), and `get_datagrid(weighted = ...)` now computes group
+  weights using `sum(..., na.rm = TRUE)` instead of `nrow() * mean()`.
 
 * `get_df()` for `fixest_multi` objects now returns a data frame with a `df`
   column instead of coercing a matrix into a list.
@@ -25,33 +40,25 @@
 * `get_df(type = "ml1")` now handles missing values (`na.rm = TRUE`) when
   computing within- and between-cluster variances.
 
-* `export_table()` no longer fails when `by` gives more than one column
-  position, such as `by = c(1, 2)`.
+* `get_residuals(type = "pearson")` fixed a crash in `.resid_zinb()` for
+  `MixMod` models where a numeric vector was called as a function.
 
-* `format_table()` with `use_symbols = TRUE` no longer replaces letters inside
-  longer column names with symbols (`"Theta"` was printed as `"Thη"`), and the
-  partial Cohen's f² column now gets its symbol.
+* `get_simulated()` for `merMod` models no longer fails when `include_data =
+  TRUE` and `data = NULL`.
 
-* `format_table()` now renames the upper CI column of robust Cohen's d, which a
-  typo had skipped.
+* `model_info()` for `mvord` models fixed the recursive default argument
+  `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
+  regular negative binomial (`neg_binomial`) families as zero-inflated.
 
-* `find_formula()` no longer fails on a list that holds a `gam` model but no
-  `mer` model.
-
-* `find_parameters()` for `stanmvreg` models no longer returns an empty list
-  when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
-
-* `find_parameters()` for `cgam` models now works with `component` values other
-  than `"all"` by removing a redundant `match.arg()` call.
-
-* `find_parameters()` for `lcmm` models no longer fails when `linktype == 3` by
-  initializing a default `type`.
-
-* `find_parameters.default()` now checks `is.null(pars)` before accessing
-  `pars$conditional`.
-
-* `find_parameters()` and `get_varcov()` for `clm2` models now use `seq_len()`
-  instead of `1:` to safely index location and intercept parameters.
+* Additional minor bug fixes for `find_formula()` (lists with `gam` but no
+  `mer`), `find_parameters()` (default `NULL` check, `lcmm` with
+  `linktype == 3`, `clm2` indexing), `find_transformation()` (safe parsing of
+  `sqrt()`), `get_data()` (`BBmm` error handler, plain `list` objects),
+  `get_df()` (`lmerMod` forwarding `verbose`), `get_modelmatrix()` (`rlm` `xlev`
+  argument, zero-row unpadding), `get_residuals()` (unreachable fallback
+  branches in `.resid_zinb()`/`.resid_zip()`), `get_statistic()` (`drop = FALSE`
+  for `zeroinfl` and `fixest`), `get_varcov()` (`clm2` indexing), and
+  `model_info()` (multivariate `brmsfit`, `gamlss`, `gbm`).
 
 # insight 1.8.0
 
