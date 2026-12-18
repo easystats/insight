@@ -506,6 +506,7 @@
   # ------------------------------------------------------------------
   is_zi_compois <- isTRUE(faminfo$family == "compois") &&
     (isTRUE(faminfo$is_zero_inflated) || isTRUE(faminfo$is_hurdle))
+
   if (isTRUE(faminfo$family == "truncated_compois") || is_zi_compois) {
     if (verbose) {
       format_warning(
@@ -1018,10 +1019,6 @@
             poisson = 1,
             `zero-inflated poisson` = 1,
 
-            # Conway-Maxwell-Poisson, numerical variance ----
-            # -----------------------------------------------
-            compois = stats::family(model)$variance(mu, sig),
-
             # Gamma, exponential ----
             # -----------------------
             gamma = ,
@@ -1039,6 +1036,10 @@
             genpois = ,
             `zero-inflated negative binomial` = sig,
 
+            # Conway-Maxwell-Poisson ----
+            # ---------------------------
+            compois = .variance_family_compois(mu, sig),
+            
             # beta-alike ----
             # ---------------
             beta = .variance_family_beta(model, mu, sig),
@@ -1438,6 +1439,34 @@
     # n <- .binomial_response_weight(x)
     # mu * (1 - mu) * (n * (phi + n) / (1 + phi))
   }
+}
+
+
+# Get distributional variance for the (mean-parameterized) Conway-Maxwell-Poisson
+# family of glmmTMB, which has no closed form (Huang 2017). The probability mass
+# function is P(Y = y) = lambda^y / (y!)^nu / Z(lambda, nu). We find lambda such
+# that E(Y) = mu, and sum the moments over a range that covers the mass.
+# glmmTMB's `sigma()` is 1 / nu (Var(Y) is approximately mu * sigma).
+# ----------------------------------------------
+.variance_family_compois <- function(mu, sig) {
+  nu <- 1 / sig
+  y <- seq.int(0, ceiling(mu + 40 * sqrt(mu * max(sig, 1)) + 40))
+  lfact <- lgamma(y + 1)
+  moments <- function(log_lambda) {
+    lw <- y * log_lambda - nu * lfact
+    w <- exp(lw - max(lw))
+    p <- w / sum(w)
+    m1 <- sum(y * p)
+    c(mean = m1, var = sum((y - m1)^2 * p))
+  }
+  start <- nu * log(mu)
+  root <- stats::uniroot(
+    function(l) moments(l)[["mean"]] - mu,
+    interval = c(start - 5, start + 5),
+    extendInt = "upX",
+    tol = 1e-10
+  )
+  moments(root$root)[["var"]]
 }
 
 
