@@ -654,7 +654,12 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
   if (isTRUE(check_response)) {
     # check if we have transformed response, and if so, adjust LogLik
     response_transform <- find_transformation(x)
-    if (!is.null(response_transform) && !identical(response_transform, "identity")) {
+    if (is.null(response_transform) && isTRUE(verbose) && .has_unsupported_response_shift(x)) {
+      # e.g. log(scale(y) + 3) or log(y - 1, base = 2): no Jacobian is known
+      format_warning(
+        "Could not compute corrected log-likelihood for models with transformed response. Log-likelihood value is probably inaccurate."
+      )
+    } else if (!is.null(response_transform) && !identical(response_transform, "identity")) {
       # get log-likelihood adjustment-value
       ll_adjustment <- get_loglikelihood_adjustment(x)
       if (is.null(ll_adjustment) && isTRUE(verbose)) {
@@ -687,6 +692,19 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 }
 
 
+# TRUE for shifted responses without a known inverse, for which
+# find_transformation() returns NULL, e.g. log(scale(y) + 3)
+.has_unsupported_response_shift <- function(x) {
+  response <- .safe(.find_transformation_terms(x, verbose = FALSE)[["response"]])
+  if (!is.character(response)) {
+    return(FALSE)
+  }
+  response <- gsub(" ", "", response, fixed = TRUE)
+  isTRUE(.find_response_shift(response, "log")$unsupported) ||
+    isTRUE(.find_response_shift(response, "sqrt")$unsupported)
+}
+
+
 .ll_jacobian_adjustment <- function(model, weights = NULL) {
   out <- tryCatch(
     {
@@ -694,8 +712,10 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
       if (is.null(trans)) {
         return(NULL)
       }
+      # the Jacobian is the absolute value of the derivative, which is negative
+      # for decreasing transformations like log(c - y)
       suppressWarnings(.weighted_sum(
-        log(
+        log(abs(
           diag(attr(
             with(
               get_data(model, verbose = FALSE),
@@ -708,7 +728,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
             ),
             "gradient"
           ))
-        ),
+        )),
         weights
       ))
     },
