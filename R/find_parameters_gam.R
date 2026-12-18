@@ -138,7 +138,6 @@ find_parameters.cgam <- function(x, component = "all", flatten = FALSE, ...) {
 
   l <- lapply(l, text_remove_backticks)
 
-  component <- match.arg(component)
   elements <- .get_elements(effects = "all", component = component)
   l <- compact_list(l[elements])
 

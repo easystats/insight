@@ -419,7 +419,12 @@ find_parameters.stanmvreg <- function(
     l.sigma <- NULL
   }
 
-  l <- Map(c, l.cond, l.random, l.sigma)
+  l <- stats::setNames(
+    lapply(rn, function(i) {
+      c(l.cond[[i]], l.random[[i]], l.sigma[[i]])
+    }),
+    rn
+  )
   l <- .filter_pars(l, parameters, is_mv = TRUE)
 
   elements <- .get_elements(effects, component)
