@@ -1471,7 +1471,7 @@ model_info.gbm <- function(x, ...) {
     poisson = list(name = "poisson", logit = FALSE, link = "log"),
     huberized = ,
     adaboost = ,
-    bernoulli = list(name = "binomial", logit = TRUE, link = "logit"),
+    bernoulli = list(name = "binomial", logit = TRUE, link = "logit")
   )
 
   .retrieve_model_info(
