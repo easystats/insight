@@ -20,8 +20,8 @@
   within_effects <- unlist(find_random_slopes(x))
   has_intcp <- has_intercept(x)
 
-  ddf_within <- ngrps - n_parameters(x)
-  ddf_between <- n_obs(x, disaggregate = TRUE) - ngrps - n_parameters(x)
+  ddf_between <- ngrps - n_parameters(x)
+  ddf_within <- n_obs(x, disaggregate = TRUE) - ngrps - n_parameters(x)
 
   if (has_intcp) {
     ddf_between <- ddf_between - 1
