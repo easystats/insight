@@ -537,7 +537,7 @@ model_info.ordinal_weightit <- function(x, verbose = TRUE, ...) {
 model_info.multinom_weightit <- model_info.ordinal_weightit
 
 #' @export
-model_info.mvord <- function(x, verbose = verbose, ...) {
+model_info.mvord <- function(x, verbose = TRUE, ...) {
   link_name <- x$rho$link$name
   faminfo <- stats::binomial(link = ifelse(link_name == "mvprobit", "probit", "logit"))
   .retrieve_model_info(
@@ -935,7 +935,7 @@ model_info.brmsfit <- function(x, response = NULL, ...) {
         multi.var = TRUE,
         link.fun = .x$link,
         dispersion = is_dispersion,
-        brms_custom_name = faminfo$name,
+        brms_custom_name = .x$name,
         ...
       )
     })
