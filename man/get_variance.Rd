@@ -85,8 +85,12 @@ whether to compute random effect variances or not. Indicates up to which
 value the convergence result is accepted. The larger tolerance is, the
 stricter the test will be. See \code{\link[performance:check_singularity]{performance::check_singularity()}}.}
 
-\item{null_model}{Optional, a null-model to be used for the calculation of
-random effect variances. If \code{NULL}, the null-model is computed internally.}
+\item{null_model}{Optional fitted null model for calculating the
+distribution-specific variance. When \code{NULL}, a null model is fitted only
+when the requested component and model family require it. For example, the
+lognormal approximation for a log-link Poisson mixed model uses a null model.
+Refitting a \strong{brms} model can involve recompiling the model and drawing
+new posterior samples. Supply a fitted null model to avoid this refit.}
 
 \item{approximation}{Character string, indicating the approximation method
 for the distribution-specific (observation level, or residual) variance. Only
