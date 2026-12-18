@@ -1798,7 +1798,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
   }
   if (nrow(targets) == 0) {
     format_error(
-      "No data left was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
+      "No data was left after range preservation. Try increasing `length` or setting `preserve_range` to `FALSE`."
     )
   }
 
