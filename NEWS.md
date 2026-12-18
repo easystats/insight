@@ -2,8 +2,6 @@
 
 ## Bug fixes
 
-## Bug fixes
-
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 
