@@ -18,6 +18,6 @@ test_that("predict.rlm", {
   expect_s3_class(b, "get_predicted")
   expect_equal(a, b, ignore_attr = TRUE)
   expect_equal(as.vector(a), as.vector(b))
-  expect_error(get_predicted(mod, predict = "link"))
-  expect_error(get_predicted(mod, predict = NULL, type = "link"))
+  expect_error(get_predicted(mod, predict = "link"), regexp = "expectation")
+  expect_error(get_predicted(mod, predict = NULL, type = "link"), regexp = "response")
 })

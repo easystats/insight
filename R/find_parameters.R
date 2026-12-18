@@ -56,7 +56,7 @@ find_parameters.default <- function(x, flatten = FALSE, verbose = TRUE, ...) {
     )
   }
 
-  if (is.null(pars$conditional) || is.null(pars)) {
+  if (is.null(pars) || is.null(pars$conditional)) {
     if (isTRUE(verbose)) {
       format_warning(sprintf(
         "Parameters can't be retrieved for objects of class `%s`.",
@@ -124,7 +124,7 @@ find_parameters.clm2 <- function(x, flatten = FALSE, ...) {
     pars$conditional <- text_remove_backticks(pars$conditional)
   } else {
     pars <- compact_list(list(
-      conditional = names(cf)[1:(n_intercepts + n_location)],
+      conditional = names(cf)[seq_len((n_intercepts + n_location))],
       scale = names(cf)[
         (1 + n_intercepts + n_location):(n_scale + n_intercepts + n_location)
       ]
