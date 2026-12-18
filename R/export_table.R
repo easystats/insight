@@ -827,7 +827,12 @@ print.insight_table <- function(x, ...) {
   has_subtitle <- nzchar(subtitles)
   has_label <- !is.na(labels) & nzchar(labels)
   append_subtitle <- has_subtitle & has_label
-  labels[append_subtitle] <- paste0(labels[append_subtitle], " (", subtitles[append_subtitle], ")")
+  labels[append_subtitle] <- paste0(
+    labels[append_subtitle],
+    " (",
+    subtitles[append_subtitle],
+    ")"
+  )
   use_subtitle <- has_subtitle & !has_label
   labels[use_subtitle] <- subtitles[use_subtitle]
   labels
@@ -926,7 +931,7 @@ print.insight_table <- function(x, ...) {
     }
     # numeric indices are possible - just extract column names at that positions
     if (is.numeric(by)) {
-      if (any(by < 1 || by > ncol(x))) {
+      if (any(by < 1 | by > ncol(x))) {
         format_error(
           "Indices in `by` cannot be lower than 1 or higher than the number of columns in the data frame."
         )
@@ -1244,7 +1249,8 @@ print.insight_table <- function(x, ...) {
   # fixed width for specific columns across all tables.
 
   if (!is.null(col_width) && length(col_width) > 1 && !is.null(names(col_width))) {
-    matching_columns <- stats::na.omit(match(names(col_width), col_names))
+    matching_columns <- match(names(col_width), col_names)
+    matching_columns <- matching_columns[!is.na(matching_columns)]
     if (length(matching_columns)) {
       for (i in matching_columns) {
         w <- as.vector(col_width[col_names[i]])
@@ -1506,7 +1512,7 @@ print.insight_table <- function(x, ...) {
       }
       # now check which rows are empty (lines) AND consecutive duplicated
       # remove those from "out"
-      remove_dups <- consecutive_dups[-nzchar(tmp)]
+      remove_dups <- consecutive_dups[!nzchar(tmp)]
       # if all consecutive duplicates were empty
       if (!length(remove_dups)) {
         remove_dups <- consecutive_dups

@@ -122,6 +122,8 @@ test_that("format_number with big_mark", {
     format_number(1234567.89, textual = FALSE, big_mark = " "),
     "1 234 567.89"
   )
+  expect_identical(format_number(-5.6), "minus six")
+  expect_identical(format_number(17), "seventeen")
 })
 
 test_that("format_ci", {
@@ -419,7 +421,10 @@ test_that("format_ci() formats a missing limit given as logical NA", {
   expect_identical(format_ci(NA, 3), "95% CI [, 3.00]")
   expect_identical(format_ci(NA, 3), format_ci(NA_real_, 3))
   expect_identical(format_ci(NA, 3, missing = "--"), "95% CI [--, 3.00]")
-  expect_identical(format_ci(c(NA, 1), c(3, 2)), c("95% CI [, 3.00]", "95% CI [1.00, 2.00]"))
+  expect_identical(
+    format_ci(c(NA, 1), c(3, 2)),
+    c("95% CI [, 3.00]", "95% CI [1.00, 2.00]")
+  )
   expect_identical(format_ci(NA, NA), "")
   expect_identical(format_ci(NA), "")
 })

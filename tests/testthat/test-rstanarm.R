@@ -161,13 +161,13 @@ Orange$age <- Orange$age / 100
 
 ## TODO probably re-enable once strange check error is resolved
 
-m14 <- stan_nlmer(
-  circumference ~ SSlogis(age, Asym, xmid, scal) ~ Asym | Tree,
-  data = Orange,
-  # for speed only
-  chains = 1,
-  iter = 1000
-)
+# m14 <- stan_nlmer(
+#   circumference ~ SSlogis(age, Asym, xmid, scal) ~ Asym | Tree,
+#   data = Orange,
+#   # for speed only
+#   chains = 1,
+#   iter = 1000
+# )
 
 invisible(capture.output({
   m15 <- suppressWarnings(
@@ -541,6 +541,31 @@ test_that("find_paramaters", {
       "period4",
       "Sigma[herd:(Intercept),(Intercept)]"
     )
+  )
+
+  expect_equal(
+    find_parameters(m15),
+    list(
+      y1 = list(
+        conditional = c("y1|(Intercept)", "y1|year"),
+        random = c(
+          "Sigma[id:y1|(Intercept),y1|(Intercept)]",
+          "Sigma[id:y2|(Intercept),y1|(Intercept)]",
+          "Sigma[id:y2|year,y1|(Intercept)]"
+        )
+      ),
+      y2 = list(
+        conditional = c("y2|(Intercept)", "y2|sexf", "y2|year"),
+        random = c(
+          "Sigma[id:y2|(Intercept),y1|(Intercept)]",
+          "Sigma[id:y2|year,y1|(Intercept)]",
+          "Sigma[id:y2|(Intercept),y2|(Intercept)]",
+          "Sigma[id:y2|year,y2|(Intercept)]",
+          "Sigma[id:y2|year,y2|year]"
+        )
+      )
+    ),
+    ignore_attr = TRUE
   )
 })
 

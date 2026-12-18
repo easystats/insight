@@ -1591,7 +1591,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
   ...
 ) {
   if (remove_na) {
-    x <- stats::na.omit(x)
+    x <- x[!is.na(x)]
   }
 
   if (is.numeric(x)) {
@@ -1713,7 +1713,10 @@ get_datagrid.comparisons <- get_datagrid.slopes
   # we still have these two or three values after creating the spread. This
   # behaviour can only be overriden by setting protect_integers = FALSE
   if (
-    all(.is_integer(x), na.rm = TRUE) && n_unique(x) < length && range == "range" && protect_integers
+    all(.is_integer(x), na.rm = TRUE) &&
+      n_unique(x) < length &&
+      range == "range" &&
+      protect_integers
   ) {
     length <- n_unique(x)
   }
@@ -1805,7 +1808,9 @@ get_datagrid.comparisons <- get_datagrid.slopes
 
 # Escape separators in factor labels. Missing values remain unquoted.
 .datagrid_key <- function(x) {
-  columns <- lapply(x, function(i) encodeString(as.character(i), quote = "\"", na.encode = FALSE))
+  columns <- lapply(x, function(i) {
+    encodeString(as.character(i), quote = "\"", na.encode = FALSE)
+  })
   do.call(paste, c(unname(columns), sep = "\r"))
 }
 

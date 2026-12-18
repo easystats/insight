@@ -66,7 +66,8 @@
 #' get `N - clusters - rank` degrees of freedom, and all other terms, including
 #' the intercept, get `clusters - rank`. For models with several grouping factors,
 #' this type uses a heuristic based on random slopes, which does not return
-#' exactly the same results as shown in _Li and Redden 2015_, but similar.
+#' exactly the same results as shown in _Li and Redden 2015_, but similar. See
+#' also _Schluchter and Elashoff 1990_.
 #'
 #' *Satterthwaite and Kenward-Roger degrees of freedom*
 #'
@@ -89,6 +90,10 @@
 #'   approximations for the generalized linear mixed model in analyzing binary
 #'   outcome in small sample cluster-randomized trials. BMC Medical Research
 #'   Methodology, 15(1), 38
+#'- Schluchter, M. D., Elashoff, J. T. (1990). Small-sample adjustments to
+#'  tests with unbalanced repeated measures assuming several covariance
+#'  structures. Journal of Statistical Computation and Simulation, 37(1–2),
+#'  69–87
 #'
 #' @examples
 #' model <- lm(Sepal.Length ~ Petal.Length * Species, data = iris)
@@ -443,7 +448,7 @@ get_df.lmerMod <- function(x, type = "residual", verbose = TRUE, ...) {
   } else if (type %in% c("kr", "kenward", "kenward-roger")) {
     .degrees_of_freedom_kr(x, verbose = verbose)
   } else {
-    get_df.default(x, type = type, ...)
+    get_df.default(x, type = type, verbose = verbose, ...)
   }
 }
 
@@ -512,7 +517,8 @@ get_df.fixest <- function(x, type = "residual", ...) {
 
 #' @export
 get_df.fixest_multi <- function(x, ...) {
-  out <- do.call(rbind, lapply(x, get_df, ...))
+  out <- as.data.frame(do.call(rbind, lapply(x, get_df, ...)))
+  colnames(out) <- "df"
 
   # add response and group columns
   id_columns <- .get_fixest_multi_columns(x)
