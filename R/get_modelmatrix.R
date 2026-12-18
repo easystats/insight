@@ -724,5 +724,6 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
 
 .unpad_modelmatrix <- function(mm, data) {
   npad <- attr(data, "pad")
-  mm[(npad + 1):nrow(mm), , drop = FALSE]
+  idx <- npad + seq_len(max(0L, nrow(mm) - npad))
+  mm[idx, , drop = FALSE]
 }
