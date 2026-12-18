@@ -1589,10 +1589,8 @@ model_info.gamlss <- function(x, ...) {
   fitfam <- faminfo$family[2]
   if (!is.null(fitfam) && is.na(fitfam)) {
     fitfam <- faminfo$family
-    if (is.null(fitfam)) {
-      fitfam <- "unknown"
-    }
-  } else if (is.null(fitfam)) {
+  }
+  if (is.null(fitfam)) {
     fitfam <- "unknown"
   }
   .retrieve_model_info(
