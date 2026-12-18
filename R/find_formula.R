@@ -241,6 +241,8 @@ find_formula.list <- function(x, verbose = TRUE, ...) {
       } else if (length(f.random) == 0) {
         f.random <- NULL
       }
+    } else {
+      f.random <- NULL
     }
     x <- x$gam
     class(x) <- c(class(x), c("glm", "lm"))
@@ -417,6 +419,7 @@ find_formula.gamm <- function(x, verbose = TRUE, ...) {
 find_formula.rma <- function(x, verbose = TRUE, ...) {
   formula.yi <- `attributes<-`(stats::formula(x, type = "yi"), NULL)
   formula.mods <- `attributes<-`(stats::formula(x, type = "mods"), NULL)
+  ## FIXME: where is this needed?
   formula.scale <- `attributes<-`(.safe(stats::formula(x, type = "scale")), NULL)
 
   model_call <- get_call(x)

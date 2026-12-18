@@ -1,8 +1,10 @@
+skip_on_cran()
 skip_if_not_installed("curl")
 skip_if_offline()
-skip_on_os(c("mac", "linux", "solaris"))
-skip_if_not_installed("bayestestR", minimum_version = "0.17.1")
+skip_on_os(c("mac", "solaris"))
+skip_if_not_installed("bayestestR")
 skip_if_not_installed("rstanarm")
+skip_if_not_installed("BayesFactor")
 skip_if_not_installed("httr2")
 
 # test for bayesian models -----------------
@@ -10,6 +12,7 @@ m1 <- insight::download_model("stanreg_glm_1")
 skip_if(is.null(m1))
 
 test_that("format_table with stars bayes", {
+  skip_on_os("linux")
   set.seed(123)
   x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
     m1,
@@ -46,6 +49,36 @@ test_that("format_table with stars bayes", {
   expect_named(out, c("Parameter", "Median (95% CI)", "Rhat", "ESS (tail)"))
   out <- format_table(x, select = "{estimate} ({pd})")
   expect_named(out, c("Parameter", "Median (pd)", "Rhat", "ESS (tail)"))
+})
+
+
+test_that("format_table with stars bayes, Linux", {
+  skip_on_os("windows")
+  set.seed(123)
+  x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
+    m1,
+    test = c("pd", "bf")
+  )))
+
+  out <- format_table(x)
+  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
+  expect_identical(out$BF[2], "102.61")
+  expect_identical(out$pd, c("99.98%", "100%"))
+
+  out <- format_table(x, stars = TRUE)
+  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
+  expect_identical(out$BF[2], "102.61***")
+  expect_identical(out$pd, c("99.98%***", "100%***"))
+
+  out <- format_table(x, stars = c("pd", "BF"))
+  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
+  expect_identical(out$BF[2], "102.61***")
+  expect_identical(out$pd, c("99.98%***", "100%***"))
+
+  out <- format_table(x, stars = "pd")
+  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
+  expect_identical(out$BF[2], "102.61")
+  expect_identical(out$pd, c("99.98%***", "100%***"))
 })
 
 
@@ -153,7 +186,6 @@ skip_if_not_installed("withr")
 withr::with_options(
   list(width = 200),
   test_that("formatting ROPE CI", {
-    skip_on_cran()
     skip_if_not_installed("parameters")
     data(iris)
     d <- iris
@@ -210,7 +242,6 @@ withr::with_options(
 withr::with_options(
   list(width = 200),
   test_that("reorder columns BF", {
-    skip_on_cran()
     # brms_bf <- suppressWarnings(download_model("brms_bf_1"))
     out <- data.frame(
       Parameter = c("b_Intercept", "b_wt", "sigma"),
@@ -242,7 +273,6 @@ withr::with_options(
 withr::with_options(
   list(width = 200),
   test_that("significance stars", {
-    skip_on_cran()
     m <- lm(mpg ~ wt, data = mtcars)
     out <- parameters::parameters(m)
 
@@ -379,4 +409,13 @@ test_that("format_table renames several standardized columns", {
   # a single standardized column keeps its label
   y <- data.frame(Parameter = c("a", "b"), Std_Coefficient = c(0.1, 0.2))
   expect_named(format_table(y), c("Parameter", "Std. Coef."))
+})
+
+test_that("format_table uses unicode symbols safely", {
+  d <- data.frame(Theta = 1)
+  expect_named(format_table(d, use_symbols = TRUE), "θ")
+  d <- data.frame(Beta = 1)
+  expect_named(format_table(d, use_symbols = TRUE), "Beta")
+  d <- data.frame(Eta = 1)
+  expect_named(format_table(d, use_symbols = TRUE), "η")
 })
