@@ -22,8 +22,12 @@
 #' whether to compute random effect variances or not. Indicates up to which
 #' value the convergence result is accepted. The larger tolerance is, the
 #' stricter the test will be. See [`performance::check_singularity()`].
-#' @param null_model Optional, a null-model to be used for the calculation of
-#' random effect variances. If `NULL`, the null-model is computed internally.
+#' @param null_model Optional fitted null model for calculating the
+#' distribution-specific variance. When `NULL`, a null model is fitted only
+#' when the requested component and model family require it. For example, the
+#' lognormal approximation for a log-link Poisson mixed model uses a null model.
+#' Refitting a **brms** model can involve recompiling the model and drawing
+#' new posterior samples. Supply a fitted null model to avoid this refit.
 #' @param approximation Character string, indicating the approximation method
 #' for the distribution-specific (observation level, or residual) variance. Only
 #' applies to non-Gaussian models. Can be `"lognormal"` (default), `"delta"` or
