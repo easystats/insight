@@ -690,8 +690,14 @@ test_that("get_data, redundant parentheses around variables", {
   m3 <- lm(((mpg)) ~ ((wt)), data = mtcars)
   expect_identical(colnames(get_data(m2, source = "mf")), c("mpg", "wt"))
   expect_identical(colnames(get_data(m3, source = "mf")), c("mpg", "wt"))
-  expect_equal(get_data(m3, source = "mf"), get_data(m1, source = "mf"), ignore_attr = TRUE)
-  expect_true(all(find_response(m3, combine = FALSE) %in% colnames(get_data(m3, source = "mf"))))
+  expect_equal(
+    get_data(m3, source = "mf"),
+    get_data(m1, source = "mf"),
+    ignore_attr = TRUE
+  )
+  expect_true(all(
+    find_response(m3, combine = FALSE) %in% colnames(get_data(m3, source = "mf"))
+  ))
   # special model frame columns are kept
   m4 <- lm(mpg ~ wt, data = mtcars, weights = cyl)
   expect_true("(weights)" %in% colnames(get_data(m4, source = "mf")))
@@ -709,4 +715,12 @@ test_that("get_data() keep_na keeps rows with missing values, #341", {
   expect_identical(which(is.na(out$mpg)), c(2L, 5L))
   # source = "frame" ignores keep_na
   expect_identical(nrow(get_data(m, source = "frame", keep_na = TRUE)), 30L)
+})
+
+
+test_that("get_data, single numeric in bracket", {
+  data(mtcars)
+  out <- get_datagrid(mtcars[2:4], by = "disp=[2]")
+  expect_identical(nrow(out), 1L)
+  expect_equal(out$disp, 2)
 })
