@@ -1360,7 +1360,7 @@ get_datagrid.comparisons <- get_datagrid.slopes
               ")"
             )
           }
-        } else if (is.numeric(parts)) {
+        } else if (!is.na(suppressWarnings(as.numeric(parts)))) {
           # if value in brackets is not a character, it must be numeric ---
           # ---------------------------------------------------------------
           by_expression <- parts
