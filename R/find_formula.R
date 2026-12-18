@@ -241,6 +241,8 @@ find_formula.list <- function(x, verbose = TRUE, ...) {
       } else if (length(f.random) == 0) {
         f.random <- NULL
       }
+    } else {
+      f.random <- NULL
     }
     x <- x$gam
     class(x) <- c(class(x), c("glm", "lm"))
@@ -417,6 +419,7 @@ find_formula.gamm <- function(x, verbose = TRUE, ...) {
 find_formula.rma <- function(x, verbose = TRUE, ...) {
   formula.yi <- `attributes<-`(stats::formula(x, type = "yi"), NULL)
   formula.mods <- `attributes<-`(stats::formula(x, type = "mods"), NULL)
+  ## FIXME: where is this needed?
   formula.scale <- `attributes<-`(.safe(stats::formula(x, type = "scale")), NULL)
 
   model_call <- get_call(x)
@@ -1801,10 +1804,16 @@ find_formula.BBmm <- function(x, verbose = TRUE, ...) {
 
 #' @export
 find_formula.mmclogit <- function(x, verbose = TRUE, ...) {
+  random <- parse(text = safe_deparse(x$call))[[1]]$random
+  # `random` may be written in parentheses, e.g. `random = (~ 1 | g)`, which
+  # `as.formula()` cannot convert
+  while (is.call(random) && identical(random[[1]], as.name("("))) {
+    random <- random[[2]]
+  }
   f <- tryCatch(
     list(
       conditional = stats::formula(x),
-      random = stats::as.formula(parse(text = safe_deparse(x$call))[[1]]$random)
+      random = stats::as.formula(random)
     ),
     error = function(x) {
       NULL

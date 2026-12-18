@@ -123,7 +123,7 @@ test_that("get_varcov", {
 })
 
 test_that("get_random", {
-  expect_warning(expect_null(get_random(m1)))
+  expect_warning(expect_null(get_random(m1)), regexp = "random effects")
 })
 
 test_that("find_response", {
