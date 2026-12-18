@@ -9,7 +9,7 @@ from regression models."><meta property="og:image" content="https://easystats.gi
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,7 +139,8 @@ rule of SAS <code>PROC MIXED</code> with <code>DDFM=BETWITHIN</code>. Terms that
 get <code>N - clusters - rank</code> degrees of freedom, and all other terms, including
 the intercept, get <code>clusters - rank</code>. For models with several grouping factors,
 this type uses a heuristic based on random slopes, which does not return
-exactly the same results as shown in <em>Li and Redden 2015</em>, but similar.</p>
+exactly the same results as shown in <em>Li and Redden 2015</em>, but similar. See
+also <em>Schluchter and Elashoff 1990</em>.</p>
 <p><em>Satterthwaite and Kenward-Roger degrees of freedom</em></p>
 <p>Unlike simpler approximation heuristics like the "m-l-1" rule (<code>type = "ml1"</code>),
 the Satterthwaite or Kenward-Roger approximation is also applicable in more
@@ -162,6 +163,10 @@ Science.</p></li>
 approximations for the generalized linear mixed model in analyzing binary
 outcome in small sample cluster-randomized trials. BMC Medical Research
 Methodology, 15(1), 38</p></li>
+<li><p>Schluchter, M. D., Elashoff, J. T. (1990). Small-sample adjustments to
+tests with unbalanced repeated measures assuming several covariance
+structures. Journal of Statistical Computation and Simulation, 37(1–2),
+69–87</p></li>
 </ul></div>
 
     <div class="section level2">
