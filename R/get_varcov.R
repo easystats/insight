@@ -389,7 +389,7 @@ get_varcov.clm2 <- function(x, component = "all", ...) {
   col_range <- switch(
     component,
     all = 1:(n_scale + n_intercepts + n_location),
-    conditional = 1:(n_intercepts + n_location),
+    conditional = seq_len((n_intercepts + n_location)),
     scale = (1 + n_intercepts + n_location):(n_scale + n_intercepts + n_location)
   )
 

@@ -356,6 +356,8 @@ find_parameters.lcmm <- function(x, component = "all", flatten = FALSE, ...) {
     type <- "I-splines"
   } else if (x$linktype == 3) {
     ## TODO: check if this is correct
+    # For now, we use a default value to init "type"
+    type <- "Linear"
   } else {
     type <- "Linear"
   }
