@@ -67,7 +67,7 @@
 #' the intercept, get `clusters - rank`. For models with several grouping factors,
 #' this type uses a heuristic based on random slopes, which does not return
 #' exactly the same results as shown in _Li and Redden 2015_, but similar. See
-#' also _Schluchter and Elashoff 2015_.
+#' also _Schluchter and Elashoff 1990_.
 #'
 #' *Satterthwaite and Kenward-Roger degrees of freedom*
 #'
