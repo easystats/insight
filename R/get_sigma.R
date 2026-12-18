@@ -414,6 +414,7 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
   alpha <- 1 - ci
   dev <- get_deviance(x)
   n <- n_obs(x)
+  ## FIXME: use residual df instead of n?
   low <- dev / stats::qchisq(1 - alpha / 2, n)
   high <- dev / stats::qchisq(alpha / 2, n)
   list(CI_low = sqrt(low), CI_high = sqrt(high))
