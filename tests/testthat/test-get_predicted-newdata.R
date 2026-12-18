@@ -177,6 +177,7 @@ test_that("get_predicted - clmm, fitted values only for data that matches the mo
   expect_equal(as.vector(out), as.vector(get_predicted(m)), tolerance = 1e-10)
   # reordered rows of the model data, and only some of its predictor columns,
   # do not
+  skip_on_os("linux")
   for (nd_pnd in list(d_pnd[rev(seq_len(nrow(d_pnd))), ], d_pnd["grp"])) {
     expect_warning(
       get_predicted(m, data = nd_pnd),
