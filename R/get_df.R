@@ -512,7 +512,8 @@ get_df.fixest <- function(x, type = "residual", ...) {
 
 #' @export
 get_df.fixest_multi <- function(x, ...) {
-  out <- do.call(rbind, lapply(x, get_df, ...))
+  out <- as.data.frame(do.call(rbind, lapply(x, get_df, ...)))
+  colnames(out) <- "df"
 
   # add response and group columns
   id_columns <- .get_fixest_multi_columns(x)
