@@ -24,7 +24,11 @@ format_capitalize <- function(x, verbose = TRUE) {
     }
     return(x)
   }
-  paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+  ifelse(
+    is.na(x),
+    NA_character_,
+    paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x)))
+  )
   # capped <- grep("^[A-Z]", x, invert = TRUE)
   # substr(x[capped], 1, 1) <- toupper(substr(x[capped], 1, 1))
   # x
