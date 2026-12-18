@@ -439,9 +439,11 @@ print.insight_residuals <- function(x, ...) {
     pvar <- (1 - p) * v + mu^2 * (p^2 + p)
     pred <- stats::predict(model, type_pred = "response", type = "mean_subject")
   } else {
-    sig <- get_variance_distribution(model, verbose = FALSE)
-    pvar <- mu * (1 + sig)
-    pred <- stats::predict(model, type = "response")
+    ## FIXME: need to define "mu", but this branch isn't reached anywas
+    # sig <- get_variance_distribution(model, verbose = FALSE)
+    # pvar <- mu * (1 + sig)
+    # pred <- stats::predict(model, type = "response")
+    return(NULL)
   }
 
   # pearson residuals
@@ -461,9 +463,11 @@ print.insight_residuals <- function(x, ...) {
     pvar <- (1 - p) * (mu + p * mu^2)
     pred <- stats::predict(model, type_pred = "response", type = "mean_subject")
   } else {
-    sig <- get_variance_distribution(model, verbose = FALSE)
-    pvar <- mu * (1 + sig)
-    pred <- stats::predict(model, type = "response")
+    ## FIXME: need to define "mu", but this branch isn't reached anywas
+    # sig <- get_variance_distribution(model, verbose = FALSE)
+    # pvar <- mu * (1 + sig)
+    # pred <- stats::predict(model, type = "response")
+    return(NULL)
   }
 
   # pearson residuals
