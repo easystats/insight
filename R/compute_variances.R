@@ -121,6 +121,12 @@
     if (!needs_null_model || !is.null(null_supplied)) {
       null_supplied
     } else {
+      if (isTRUE(verbose) && inherits(model, "brmsfit") && !is_multivariate(model)) {
+        format_alert(
+          "Fitting a null model to calculate the distribution-specific variance.",
+          "This can involve recompiling the model and drawing new posterior samples."
+        )
+      }
       .safe(null_model(model, verbose = FALSE))
     }
   )

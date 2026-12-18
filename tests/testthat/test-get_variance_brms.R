@@ -49,3 +49,32 @@ test_that("get_variance, zero-inflated brms models return NULL", {
   )
   expect_null(out)
 })
+
+test_that("get_variance reports an automatic Bayesian null model fit", {
+  m <- suppressWarnings(download_model("brms_mixed_8"))
+  skip_if(is.null(m))
+  fits <- 0L
+  local_mocked_bindings(
+    null_model = function(model, ...) {
+      fits <<- fits + 1L
+      model
+    },
+    .package = "insight"
+  )
+
+  expect_message(
+    out <- get_variance_distribution(m),
+    "Fitting a null model"
+  )
+  expect_gt(out, 0)
+  expect_identical(fits, 1L)
+
+  expect_no_message(quiet <- get_variance_distribution(m, verbose = FALSE))
+  expect_equal(quiet, out)
+  expect_identical(fits, 2L)
+
+  expect_no_message(supplied <- get_variance_distribution(m, null_model = m))
+  expect_equal(supplied, out)
+  expect_no_message(get_variance_fixed(m))
+  expect_identical(fits, 2L)
+})
