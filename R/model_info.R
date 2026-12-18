@@ -926,6 +926,7 @@ model_info.brmsfit <- function(x, response = NULL, ...) {
     out <- lapply(faminfo, function(.x) {
       ## TODO: check for multivariate, if we need "x" or ".x"
       form <- find_formula(x, verbose = FALSE)
+      ## FIXME: does this check for each multivariate formula?
       is_dispersion <- !is_empty_object(form$sigma) || !is_empty_object(form$kappa)
       .retrieve_model_info(
         x = x,
