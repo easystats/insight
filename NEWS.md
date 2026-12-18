@@ -38,6 +38,21 @@
 * `find_formula()` no longer fails on a list that holds a `gam` model but no
   `mer` model.
 
+* `find_parameters()` for `stanmvreg` models no longer returns an empty list
+  when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `find_parameters()` for `cgam` models now works with `component` values other
+  than `"all"` by removing a redundant `match.arg()` call.
+
+* `find_parameters()` for `lcmm` models no longer fails when `linktype == 3` by
+  initializing a default `type`.
+
+* `find_parameters.default()` now checks `is.null(pars)` before accessing
+  `pars$conditional`.
+
+* `find_parameters()` and `get_varcov()` for `clm2` models now use `seq_len()`
+  instead of `1:` to safely index location and intercept parameters.
+
 # insight 1.8.0
 
 ## New supported models

@@ -411,7 +411,7 @@ test_that("format_table renames several standardized columns", {
   expect_named(format_table(y), c("Parameter", "Std. Coef."))
 })
 
-test_that("format_table renames several standardized columns", {
+test_that("format_table uses unicode symbols safely", {
   d <- data.frame(Theta = 1)
   expect_named(format_table(d, use_symbols = TRUE), "θ")
   d <- data.frame(Beta = 1)
