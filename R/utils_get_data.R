@@ -40,7 +40,7 @@
   offcol <- grepl("(offset)", colnames(mf), fixed = TRUE) |
     grepl("offset(", colnames(mf), fixed = TRUE)
   model_call <- get_call(x)
-  if (length(offcol) && object_has_names(model_call, "offset")) {
+  if (any(offcol) && object_has_names(model_call, "offset")) {
     colnames(mf)[offcol] <- clean_names(safe_deparse(model_call$offset))
   }
 
@@ -140,10 +140,11 @@
     if (isTRUE(!is.null(md) && nrow(md) != nrow(mf))) {
       md <- .safe({
         md <- .recover_data_from_environment(x)
-        md <- stats::na.omit(md[intersect(
+        md <- md[intersect(
           colnames(md),
           find_variables(x, effects = "all", component = "all", flatten = TRUE)
-        )])
+        )]
+        md <- md[stats::complete.cases(md), , drop = FALSE]
       })
     }
 
@@ -1016,7 +1017,7 @@
 
         if (
           !grepl(" (and|by) ", x$data.name) &&
-            !grepl(x$method, "Paired t-test", fixed = TRUE) &&
+            !grepl("Paired t-test", x$method, fixed = TRUE) &&
             !startsWith(x$method, "Wilcoxon") &&
             (startsWith(x$method, "McNemar") ||
               (length(columns) == 1 && is.matrix(columns[[1]])))

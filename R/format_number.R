@@ -62,31 +62,45 @@ format_number <- function(x, textual = TRUE, ...) {
 
   suffixes <- c("thousand", "million", "billion", "trillion")
 
+  # remember negative sign
+  is_negative <- x < 0
+  x <- abs(x)
+
   digits <- rev(strsplit(as.character(x), "", fixed = TRUE)[[1]])
   nDigits <- length(digits)
 
   if (nDigits == 1) {
-    as.vector(ones[digits])
+    out <- as.vector(ones[digits])
   } else if (nDigits == 2) {
     if (x <= 19) {
-      as.vector(teens[digits[1]])
+      out <- trim_ws(as.vector(teens[digits[1]]))
     } else {
-      .trim_ws_and(paste(tens[digits[2]], Recall(as.numeric(digits[1]))))
+      out <- .trim_ws_and(paste(tens[digits[2]], Recall(as.numeric(digits[1]))))
     }
   } else if (nDigits == 3) {
-    .trim_ws_and(paste(ones[digits[3]], "hundred and", Recall(.make_number(digits[2:1]))))
+    out <- .trim_ws_and(paste(
+      ones[digits[3]],
+      "hundred and",
+      Recall(.make_number(digits[2:1]))
+    ))
   } else {
     nSuffix <- ((nDigits + 2) %/% 3) - 1
     if (nSuffix > length(suffixes)) {
       format_error(paste(x, "is too large!"))
     }
-    .trim_ws_and(paste(
+    out <- .trim_ws_and(paste(
       Recall(.make_number(digits[nDigits:(3 * nSuffix + 1)])),
       suffixes[nSuffix],
       ",",
       Recall(.make_number(digits[(3 * nSuffix):1]))
     ))
   }
+
+  if (is_negative) {
+    out <- paste("minus", out)
+  }
+
+  out
 }
 
 

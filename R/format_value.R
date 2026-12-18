@@ -401,8 +401,8 @@ format_percent <- function(x, ...) {
   }
 
   missings <- which(is.na(x))
+  x <- as.character(x)
   x[missings] <- .missing
-  x[!missings] <- as.character(x)
   x
 }
 
