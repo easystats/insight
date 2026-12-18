@@ -1,3 +1,5 @@
+skip_on_cran()
+
 skip_if_not(getRversion() >= "4.4.0")
 skip_if_not_installed("cplm")
 

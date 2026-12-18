@@ -33,11 +33,14 @@ get_predicted.lmerMod <- function(
     random.only <- FALSE
   }
 
+  # predict() for nlmer models fails for new data, so we use the model data
+  predict_data <- if (inherits(x, "nlmerMod") && is.null(data)) NULL else my_args$data
+
   # Prediction function
   predict_function <- function(x, ...) {
     stats::predict(
       x,
-      newdata = my_args$data,
+      newdata = predict_data,
       type = my_args$type,
       re.form = my_args$re.form,
       random.only = random.only,
@@ -312,17 +315,14 @@ get_predicted.glmmTMB <- function(
     }
   }
 
-  # validation checks. Prediction intervals are available for the gaussian
-  # family with identity link, where the variance of a new observation is the
-  # variance of the prediction plus the residual variance, and for the binomial
-  # and Poisson family, as for `glm` and `merMod` models. For other families,
-  # we fall back to confidence intervals.
-  pi_family <- .get_predicted_pi_family(x)
-  gaussian_pi <- identical(pi_family, "gaussian")
+  # Gaussian intervals add residual variance to prediction variance.
+  # Binomial and Poisson intervals use quantiles of the response distribution.
+  gaussian_pi <- .is_glmmtmb_gaussian_identity(x)
+  discrete_pi <- isTRUE(.get_predicted_pi_family(x) %in% c("binomial", "poisson"))
   if (
     !is.null(predict) &&
       predict %in% c("prediction", "predicted", "classification") &&
-      !(!is.null(pi_family) && predict %in% c("prediction", "predicted"))
+      !((gaussian_pi || discrete_pi) && predict %in% c("prediction", "predicted"))
   ) {
     predict <- "expectation"
     if (verbose) {
@@ -429,11 +429,12 @@ get_predicted.glmmTMB <- function(
     # ML fits, they are identical; glmmTMB issues #983 and #1143). We use the
     # vcov for population-level predictions on the link scale. Standard errors
     # of conditional predictions (`re.form = NULL`) are close to the ones of ML
-    # fits, so we keep them.
+    # fits, so we keep them, also for prediction intervals.
+    population_level <- .is_re_form_none(my_args$re.form)
     reml_population <- isTRUE(x$modelInfo$REML) &&
-      identical(my_args$re.form, NA) &&
+      population_level &&
       (identical(my_args$type, "link") || gaussian_pi)
-    if (prediction_interval || reml_population) {
+    if (reml_population || (prediction_interval && population_level)) {
       se_fixed <- .safe(.glmmtmb_fixed_se(x, data = my_args$data))
       if (!is.null(se_fixed) && length(se_fixed) == length(se)) {
         se <- se_fixed
@@ -443,8 +444,7 @@ get_predicted.glmmTMB <- function(
       # add the residual variance to the variance of the prediction
       se <- sqrt(se^2 + .glmmtmb_sigma(x, data = my_args$data, re.form = my_args$re.form)^2)
     }
-    if (!is.null(pi_family) && !gaussian_pi && identical(my_args$ci_type, "prediction")) {
-      # binomial and Poisson: quantiles of the response distribution, as for `glm`
+    if (discrete_pi && identical(my_args$ci_type, "prediction")) {
       ci_data <- get_predicted_ci(
         x,
         predictions,
@@ -480,6 +480,22 @@ get_predicted.glmmTMB <- function(
 }
 
 
+# `re.form = NA` and `re.form = ~0` both request population-level predictions
+.is_re_form_none <- function(re.form) {
+  identical(re.form, NA) ||
+    (inherits(re.form, "formula") && identical(format(re.form), "~0"))
+}
+
+
+# gaussian family with identity link
+.is_glmmtmb_gaussian_identity <- function(x) {
+  model_family <- x$modelInfo$family
+  identical(model_family$family, "gaussian") &&
+    identical(model_family$link, "identity") &&
+    !isTRUE(model_info(x, verbose = FALSE)$is_zero_inflated)
+}
+
+
 # Standard errors of the fixed-effects predictions, sqrt(diag(X V X')), with
 # the conditional-model vcov, as for lme4 models. The terms carry the "predvars"
 # attribute, so transformed predictors like `poly(x, 2)` or `log(x)` are
@@ -488,9 +504,11 @@ get_predicted.glmmTMB <- function(
   tt <- stats::delete.response(
     stats::terms(x, component = "cond", fixed.only = TRUE)
   )
+  # keep missing values, so that each row of `data` gets a standard error
   mf <- stats::model.frame(
     tt,
     data,
+    na.action = stats::na.pass,
     xlev = stats::.getXlevels(tt, stats::model.frame(x))
   )
   mm <- stats::model.matrix(
@@ -516,6 +534,10 @@ get_predicted.glmmTMB <- function(
   )))
   if (is.null(resid_sd) || anyNA(resid_sd)) {
     resid_sd <- get_sigma(x, verbose = FALSE)
+  }
+  # keep the length of the output if the residual SD is unavailable
+  if (!length(resid_sd) || anyNA(resid_sd)) {
+    resid_sd <- NA_real_
   }
   resid_sd
 }

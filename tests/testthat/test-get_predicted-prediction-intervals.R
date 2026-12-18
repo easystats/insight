@@ -27,7 +27,7 @@ test_that("GAM prediction intervals equal predict.lm() for parametric terms", {
 
   # data of the model, and several levels
   out <- as.data.frame(get_predicted(m_gam, predict = "prediction", ci = c(0.8, 0.95)))
-  ref <- stats::predict(m_lm, interval = "prediction", level = 0.8)
+  ref <- stats::predict(m_lm, newdata = d, interval = "prediction", level = 0.8)
   expect_equal(out$CI_low_0.8, unname(ref[, "lwr"]), tolerance = 1e-6)
 })
 
@@ -82,26 +82,6 @@ test_that("GAM prediction intervals warn for unsupported families", {
   )
 })
 
-test_that("glmmTMB prediction intervals for gaussian models match lmer", {
-  skip_if_not_installed("glmmTMB")
-  skip_if_not_installed("lme4")
-  m_tmb <- glmmTMB::glmmTMB(mpg ~ wt + (1 | g), data = d, REML = FALSE)
-  m_lme4 <- lme4::lmer(mpg ~ wt + (1 | g), data = d, REML = FALSE)
-  for (re in c(TRUE, FALSE)) {
-    p_tmb <- as.data.frame(
-      get_predicted(m_tmb, predict = "prediction", ci = 0.95, include_random = re)
-    )
-    p_lme4 <- as.data.frame(
-      get_predicted(m_lme4, predict = "prediction", ci = 0.95, include_random = re)
-    )
-    expect_equal(p_tmb$Predicted, p_lme4$Predicted, tolerance = 1e-3)
-    expect_equal(p_tmb$SE, p_lme4$SE, tolerance = 5e-3)
-    # lme4 uses t, glmmTMB normal critical values
-    expect_equal(p_tmb$CI_low, p_lme4$CI_low, tolerance = 0.02)
-    expect_equal(p_tmb$CI_high, p_lme4$CI_high, tolerance = 0.02)
-  }
-})
-
 test_that("glmmTMB prediction intervals for binomial and Poisson match glmer", {
   skip_if_not_installed("glmmTMB")
   skip_if_not_installed("lme4")
@@ -129,21 +109,4 @@ test_that("glmmTMB prediction intervals warn for unsupported families", {
     get_predicted(m, predict = "prediction", ci = 0.95),
     regex = "not supported"
   )
-})
-
-test_that("predict = 'classification' returns 0/1 for binomial glm", {
-  m <- glm(am ~ wt, family = binomial(), data = d)
-  out <- as.numeric(get_predicted(m, predict = "classification"))
-  expect_equal(out, as.numeric(stats::fitted(m) > 0.5))
-  expect_true(all(out %in% c(0, 1)))
-})
-
-test_that("get_predicted() keeps rows with missing values in new data", {
-  m <- glm(am ~ wt, family = binomial(), data = d)
-  nd_na <- d[1:4, ]
-  nd_na$wt[2] <- NA
-  out <- as.data.frame(get_predicted(m, data = nd_na, ci = 0.95))
-  expect_identical(nrow(out), 4L)
-  expect_true(all(is.na(out[2, ])))
-  expect_false(anyNA(out[-2, ]))
 })

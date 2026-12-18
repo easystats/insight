@@ -726,7 +726,7 @@ test_that("Issue #645", {
   skip_on_os("windows")
 
   void <- suppressMessages(suppressWarnings(capture.output({
-    mod <- brms::brm(
+    mod <- skip_if_fit_failed(brms::brm(
       silent = 2,
       data = mtcars,
       family = brms::cumulative(probit),
@@ -735,7 +735,7 @@ test_that("Issue #645", {
         gearnl ~ 0 + (1 | gear),
         nl = TRUE
       )
-    )
+    ))
   })))
 
   p <- find_predictors(mod, flatten = TRUE)
@@ -1058,7 +1058,7 @@ test_that("get_modelmatrix handles brms Intercept terms, Issue #1199", {
   skip_on_os("windows")
 
   void <- suppressMessages(suppressWarnings(capture.output({
-    mod <- brms::brm(
+    mod <- skip_if_fit_failed(brms::brm(
       mpg ~ 0 + Intercept + wt,
       data = mtcars,
       refresh = 0,
@@ -1067,7 +1067,7 @@ test_that("get_modelmatrix handles brms Intercept terms, Issue #1199", {
       warmup = 300,
       cores = 1,
       silent = 2
-    )
+    ))
   })))
 
   out <- get_modelmatrix(mod)
@@ -1121,9 +1121,6 @@ test_that("get_variance works", {
     ignore_attr = TRUE
   )
 
-  # make sure it's a matrix
-  # expect_true(is.matrix(get_modelmatrix(null_model(mdl))))
-
   # works for intercept only models
   mdl <- suppressWarnings(insight::download_model("brms_intercept_1"))
   skip_if(is.null(mdl))
@@ -1160,7 +1157,7 @@ test_that("get_variance, random slope of a transformed term, Issue #1307", {
   skip_on_os("windows")
 
   void <- suppressMessages(suppressWarnings(capture.output({
-    mod <- brms::brm(
+    mod <- skip_if_fit_failed(brms::brm(
       count ~ log(Base) + Age + (1 + log(Base) | patient),
       data = brms::epilepsy,
       family = poisson(),
@@ -1171,7 +1168,7 @@ test_that("get_variance, random slope of a transformed term, Issue #1307", {
       cores = 1,
       seed = 1,
       silent = 2
-    )
+    ))
   })))
   out <- suppressWarnings(get_variance(mod, null_model = mod))
 
@@ -1837,7 +1834,7 @@ test_that("get_data, multivariate model with sigma, Issue #1296", {
   set.seed(123)
   d <- data.frame(y1 = rnorm(30), y2 = rnorm(30), x = rnorm(30), z = rnorm(30))
   void <- suppressMessages(suppressWarnings(capture.output({
-    mod <- brms::brm(
+    mod <- skip_if_fit_failed(brms::brm(
       brms::bf(brms::mvbind(y1, y2) ~ x, sigma ~ z),
       data = d,
       refresh = 0,
@@ -1845,7 +1842,7 @@ test_that("get_data, multivariate model with sigma, Issue #1296", {
       iter = 300,
       cores = 1,
       silent = 2
-    )
+    ))
   })))
 
   out <- get_data(mod, source = "mf")

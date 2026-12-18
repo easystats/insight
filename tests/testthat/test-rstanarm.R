@@ -65,6 +65,7 @@ m8 <- stan_lmer(Reaction ~ Days + (1 | Subject), data = sleepstudy, refresh = 0)
 
 m9 <- stan_aov(yield ~ block + N * P * K, data = npk, prior = R2(0.5), refresh = 0)
 
+set.seed(123)
 N <- 200
 x <- rnorm(N, 2, 1)
 z <- rnorm(N, 2, 1)
@@ -78,6 +79,7 @@ m10 <- stan_betareg(
   link = "logit",
   link.phi = "log",
   refresh = 0,
+  seed = 123,
   algorithm = "optimizing" # just for speed of example
 )
 
@@ -539,6 +541,31 @@ test_that("find_paramaters", {
       "period4",
       "Sigma[herd:(Intercept),(Intercept)]"
     )
+  )
+
+  expect_equal(
+    find_parameters(m15),
+    list(
+      y1 = list(
+        conditional = c("y1|(Intercept)", "y1|year"),
+        random = c(
+          "Sigma[id:y1|(Intercept),y1|(Intercept)]",
+          "Sigma[id:y2|(Intercept),y1|(Intercept)]",
+          "Sigma[id:y2|year,y1|(Intercept)]"
+        )
+      ),
+      y2 = list(
+        conditional = c("y2|(Intercept)", "y2|sexf", "y2|year"),
+        random = c(
+          "Sigma[id:y2|(Intercept),y1|(Intercept)]",
+          "Sigma[id:y2|year,y1|(Intercept)]",
+          "Sigma[id:y2|(Intercept),y2|(Intercept)]",
+          "Sigma[id:y2|year,y2|(Intercept)]",
+          "Sigma[id:y2|year,y2|year]"
+        )
+      )
+    ),
+    ignore_attr = TRUE
   )
 })
 
