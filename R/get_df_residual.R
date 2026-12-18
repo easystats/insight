@@ -30,9 +30,9 @@
 
   # 2nd try
   if (is.null(dof) || all(is.na(dof))) {
-    junk <- utils::capture.output(
-      dof = tryCatch(summary(x)$df[2], error = function(e) NULL)
-    )
+    junk <- utils::capture.output({
+      dof <- tryCatch(summary(x)$df[2], error = function(e) NULL)
+    })
   }
 
   dof

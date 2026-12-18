@@ -483,7 +483,7 @@ format_table <- function(
   names(x)[names(x) == "Cohens_f_partial"] <- "Cohen's f (partial)"
   names(x)[names(x) == "Cohens_d_robust"] <- "Robust Cohen's d"
   names(x)[names(x) == "Cohens_d_robust_CI_low"] <- "Robust Cohen's d_CI_low"
-  names(x)[names(x) == "Cohens_d__robust_CI_high"] <- "Robust Cohen's d_CI_high"
+  names(x)[names(x) == "Cohens_d_robust_CI_high"] <- "Robust Cohen's d_CI_high"
   names(x)[names(x) == "d_partial"] <- "d (partial)"
   names(x)[names(x) == "d_marginal"] <- "d (marginal)"
   names(x)[names(x) == "Cramers_v"] <- "Cramer's V"
@@ -514,7 +514,7 @@ format_table <- function(
     names(x)[names(x) == "Omega2"] <- "\u03C9\u00b2"
     names(x)[names(x) == "Omega2_partial"] <- "\u03C9\u00b2 (partial)"
     names(x)[names(x) == "Cohens_f2"] <- "Cohen's f\u00b2"
-    names(x)[names(x) == "Cohens_f2"] <- "Cohen's f\u00b2 (partial)"
+    names(x)[names(x) == "Cohens_f2_partial"] <- "Cohen's f\u00b2 (partial)"
     names(x)[names(x) == "rank_epsilon_squared"] <- "\u03B5\u00b2(R)"
     names(x)[names(x) == "rank_eta_squared"] <- "\u03B7\u00b2(H)"
   } else {
@@ -564,7 +564,9 @@ format_table <- function(
       }
     } else if (stats %in% names(x) && "df_error" %in% names(x)) {
       if (is.character(x$df_error)) {
-        x$df_error[!is.na(x$df_error) & !nzchar(x$df_error, keepNA = TRUE)] <- NA_character_
+        x$df_error[
+          !is.na(x$df_error) & !nzchar(x$df_error, keepNA = TRUE)
+        ] <- NA_character_
       }
       dof <- unique(x$df_error)
       dof <- dof[!is.na(dof)]
@@ -1074,23 +1076,48 @@ format_table <- function(
 
   # if we don't have regular ICs, format and rename IC weights
   if ("AIC_wt" %in% names(x)) {
-    format_p(x[["AIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["AIC_wt"]] <- format_p(
+      x[["AIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "AIC_wt"] <- "AIC weights"
   }
   if ("BIC_wt" %in% names(x)) {
-    format_p(x[["BIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["BIC_wt"]] <- format_p(
+      x[["BIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "BIC_wt"] <- "BIC weights"
   }
   if ("AICc_wt" %in% names(x)) {
-    format_p(x[["AICc_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["AICc_wt"]] <- format_p(
+      x[["AICc_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "AICc_wt"] <- "AICc weights"
   }
   if ("WAIC_wt" %in% names(x)) {
-    format_p(x[["WAIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["WAIC_wt"]] <- format_p(
+      x[["WAIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "WAIC_wt"] <- "WAIC weights"
   }
   if ("LOOIC_wt" %in% names(x)) {
-    format_p(x[["LOOIC_wt"]], digits = digits, name = NULL, whitespace = FALSE)
+    x[["LOOIC_wt"]] <- format_p(
+      x[["LOOIC_wt"]],
+      digits = digits,
+      name = NULL,
+      whitespace = FALSE
+    )
     names(x)[names(x) == "LOOIC_wt"] <- "LOOIC weights"
   }
 
@@ -1100,20 +1127,32 @@ format_table <- function(
 
 .format_symbols <- function(x, use_symbols) {
   if (isTRUE(use_symbols) && .unicode_symbols()) {
-    colnames(x) <- gsub("Delta", "\u0394", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Phi", "\u03D5", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Eta2", "\u03B7\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Eta", "\u03B7", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Epsilon", "\u03b5", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Omega2", "\u03C9\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Omega", "\u03C9", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("R2", "R\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Chi2", "\u03C7\u00b2", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Chi", "\u03C7", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Sigma", "\u03C3", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Rho", "\u03C1", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Mu", "\u03BC", colnames(x), ignore.case = TRUE)
-    colnames(x) <- gsub("Theta", "\u03B8", colnames(x), ignore.case = TRUE)
+    symbols <- c(
+      Delta = "\u0394",
+      Phi = "\u03D5",
+      Eta2 = "\u03B7\u00b2",
+      Eta = "\u03B7",
+      Epsilon = "\u03b5",
+      Omega2 = "\u03C9\u00b2",
+      Omega = "\u03C9",
+      R2 = "R\u00b2",
+      Chi2 = "\u03C7\u00b2",
+      Chi = "\u03C7",
+      Sigma = "\u03C3",
+      Rho = "\u03C1",
+      Mu = "\u03BC",
+      Theta = "\u03B8"
+    )
+
+    for (sym in names(symbols)) {
+      colnames(x) <- gsub(
+        paste0("(?<![[:alnum:]])", sym, "(?![[:alnum:]])"),
+        symbols[[sym]],
+        colnames(x),
+        ignore.case = TRUE,
+        perl = TRUE
+      )
+    }
   }
   x
 }
