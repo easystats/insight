@@ -15,8 +15,8 @@ test_that("var_cov_to_sd_cor converts variances and covariances", {
     out,
     c("(Intercept)", "SD[g:(Intercept)]", "SD[g:x]", "Cor[g:x,(Intercept)]")
   )
-  expect_equal(out[["SD[g:x]"]], sqrt(v2))
-  expect_equal(out[["Cor[g:x,(Intercept)]"]], cv / sqrt(v1 * v2))
+  expect_equal(out[["SD[g:x]"]], sqrt(v2), tolerance = 1e-8)
+  expect_equal(out[["Cor[g:x,(Intercept)]"]], cv / sqrt(v1 * v2), tolerance = 1e-8)
   expect_true(all(abs(out[["Cor[g:x,(Intercept)]"]]) <= 1))
   expect_identical(insight:::.var_cov_to_sd_cor(draws[1]), draws[1])
 })
@@ -35,6 +35,7 @@ test_that("get_parameters.stanreg returns SD with var_cov_to_sd_cor", {
   expect_false(any(startsWith(colnames(sds), "Sigma[")))
   expect_equal(
     sds[["SD[gear:(Intercept)]"]],
-    sqrt(var[["Sigma[gear:(Intercept),(Intercept)]"]])
+    sqrt(var[["Sigma[gear:(Intercept),(Intercept)]"]]),
+    tolerance = 1e-8
   )
 })
