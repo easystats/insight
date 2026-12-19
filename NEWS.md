@@ -2,9 +2,10 @@
 
 ## Changes
 
-* `model_info()` works for `summary()` results of `bifeAPEs` objects (class
-  `summary.bifeAPEs`), so that `sjPlot::plot_model()` and `sjPlot::tab_model()`
-  accept them (strengejacke/sjPlot#771).
+* `model_info()` and `find_parameters()` work for `summary()` results of
+  `bifeAPEs` objects (class `summary.bifeAPEs`). With easystats/parameters#1373,
+  `sjPlot::plot_model()` and `sjPlot::tab_model()` accept these objects
+  (strengejacke/sjPlot#771).
 
 ## Bug fixes
 
