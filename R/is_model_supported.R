@@ -118,7 +118,7 @@ supported_models <- function() {
     # s ----------------------------
     "SaemixObject",
     "Sarlm", "scam", "selection", "sem", "semLm", "semLme", "SemiParBIV", "serp",
-    "slm", "speedlm", "speedglm", "stanfit", "stanmvreg", "stanreg", "summary.lm",
+    "slm", "speedlm", "speedglm", "stanfit", "stanmvreg", "stanreg", "summary.bifeAPEs", "summary.lm",
     "survfit", "survreg", "svy_vglm", "svychisq", "svyglm", "svyolr", "svy2lme",
     "svycoxph", "seqanova.svyglm", "sdmTMB", "systemfit", "svysurvreg",
 
