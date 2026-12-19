@@ -331,6 +331,13 @@
 
 ## Bug fixes
 
+* `get_data()` for *metafor* models no longer fails when `additional_variables`
+  is passed, and `additional_variables = TRUE` now returns all variables of
+  the data.
+
+* `get_data()` for *metafor* models now uses the data stored in the model
+  object, so it also works for models fitted inside a function.
+
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
   multinomial response that has more than two levels. Models with different
   families per response now raise an informative error.
