@@ -153,7 +153,7 @@ is_regression_model <- function(x) {
     # s --------------------
     "SaemixObject",
     "Sarlm", "scam", "selection", "sem", "SemiParBIV", "serp", "slm", "speedlm",
-    "speedglm", "splmm", "spml", "stanmvreg", "stanreg", "stpm2", "summary.bifeAPEs", "summary.lm",
+    "speedglm", "splmm", "spml", "stanmvreg", "stanreg", "stpm2", "summary.lm",
     "survfit", "survreg", "survPresmooth", "svychisq", "svyglm", "svy_vglm",
     "svyolr", "svytable", "systemfit", "svy2lme", "svycoxph", "seqanova.svyglm",
     "sdmTMB", "stanfit", "semLME", "svysurvreg",

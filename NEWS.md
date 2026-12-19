@@ -1,5 +1,11 @@
 # insight (devel)
 
+## Changes
+
+* `model_info()` works for `summary()` results of `bifeAPEs` objects (class
+  `summary.bifeAPEs`), so that `sjPlot::plot_model()` and `sjPlot::tab_model()`
+  accept them (strengejacke/sjPlot#771).
+
 ## Bug fixes
 
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
@@ -156,12 +162,6 @@
   `sjPlot::plot_model()` and `sjPlot::tab_model()` failed for them. Average
   partial effects are on the response scale and are reported as linear
   coefficients (strengejacke/sjPlot#771).
-
-* `model_info()`, `get_statistic()`, `find_statistic()`, `find_parameters()`
-  and `get_parameters()` work for `summary()`
-  results of `bifeAPEs` objects (class `summary.bifeAPEs`), so that
-  `sjPlot::plot_model()` and `sjPlot::tab_model()` accept them
-  (strengejacke/sjPlot#771).
 
 * `get_variance()` (and hence `performance::r2_nakagawa()` and
   `performance::icc()`) computes the distribution-specific variance for

@@ -26,17 +26,8 @@ test_that("get_statistic, bifeAPEs", {
   expect_identical(find_statistic(ape), "z-statistic")
 })
 
-test_that("model_info, get_statistic and find_statistic, summary.bifeAPEs", {
+test_that("model_info, summary.bifeAPEs", {
   s <- summary(ape)
   expect_true(model_info(s)$is_linear)
-  expect_true(is_model(s))
-  expect_true(is_model_supported(s))
-  out <- get_statistic(s)
-  expect_identical(out$Parameter, rownames(s))
-  expect_equal(out$Statistic, unname(s[, 3]), tolerance = 1e-8)
-  expect_identical(find_statistic(s), "z-statistic")
-  expect_identical(find_parameters(s, flatten = TRUE), rownames(s))
-  expect_identical(get_parameters(s)$Parameter, rownames(s))
-  expect_equal(get_parameters(s)$Estimate, unname(s[, 1]), tolerance = 1e-8)
-  expect_silent(find_parameters(s))
+  expect_identical(model_info(s)$family, model_info(ape)$family)
 })
