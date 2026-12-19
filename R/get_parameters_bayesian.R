@@ -15,6 +15,12 @@
 #'   calculate means of posterior samples for each parameter, while
 #'   `centrality = "median"` would use the more robust median value as
 #'   measure of central tendency.
+#' @param var_cov_to_sd_cor Only for models of class `stanreg` (from
+#'   \pkg{rstanarm}) and posterior samples (`summary = FALSE`). If `TRUE`, the
+#'   variance and covariance draws of the random effects (columns `Sigma[...]`)
+#'   are converted per draw into standard deviations (`SD[group:term]`) and
+#'   correlations (`Cor[group:term1,term2]`). Defaults to `FALSE`, which returns
+#'   the variances and covariances.
 #' @param verbose Toggle messages and warnings.
 #' @param ... Currently only used for models of class `brmsfit`, where a `variable`
 #'   argument can be used, which is directly passed to the `as.data.frame()`
@@ -258,6 +264,7 @@ get_parameters.brmsfit <- function(
 }
 
 
+#' @rdname get_parameters.BGGM
 #' @export
 get_parameters.stanreg <- function(
   x,
@@ -266,6 +273,7 @@ get_parameters.stanreg <- function(
   parameters = NULL,
   summary = FALSE,
   centrality = "mean",
+  var_cov_to_sd_cor = FALSE,
   ...
 ) {
   # we require namespace, to ensure that `as.data.frame()` works correctly
@@ -287,6 +295,10 @@ get_parameters.stanreg <- function(
   }
 
   out <- as.data.frame(x, pars = variables)
+
+  if (isTRUE(var_cov_to_sd_cor)) {
+    out <- .var_cov_to_sd_cor(out)
+  }
 
   if (isTRUE(summary)) {
     out <- .summary_of_posteriors(out, centrality = centrality)
@@ -669,4 +681,31 @@ get_parameters.CmdStanFit <- function(x, parameters = NULL, ...) {
   out <- as.data.frame(x$draws(variables = par_names, format = "draws_df"))
   out[c(".chain", ".iteration", ".draw")] <- NULL
   out
+}
+
+
+# converts rstanarm's `Sigma[group:term1,term2]` draws (variances and
+# covariances) into `SD[group:term]` and `Cor[group:term1,term2]` draws
+.var_cov_to_sd_cor <- function(out) {
+  pattern <- "^Sigma\\[(.*):(.*),(.*)\\]$"
+  nm <- colnames(out)
+  is_sigma <- grepl(pattern, nm)
+  if (!any(is_sigma)) {
+    return(out)
+  }
+  grp <- gsub(pattern, "\\1", nm[is_sigma])
+  t1 <- gsub(pattern, "\\2", nm[is_sigma])
+  t2 <- gsub(pattern, "\\3", nm[is_sigma])
+  var_cov <- out[, is_sigma, drop = FALSE]
+  sds <- sqrt(as.matrix(var_cov[, t1 == t2, drop = FALSE]))
+  sd_names <- sprintf("SD[%s:%s]", grp[t1 == t2], t1[t1 == t2])
+  colnames(sds) <- sd_names
+  res <- as.data.frame(sds, check.names = FALSE)
+  for (i in which(t1 != t2)) {
+    sd1 <- sds[, sprintf("SD[%s:%s]", grp[i], t1[i])]
+    sd2 <- sds[, sprintf("SD[%s:%s]", grp[i], t2[i])]
+    cor_name <- sprintf("Cor[%s:%s,%s]", grp[i], t1[i], t2[i])
+    res[[cor_name]] <- var_cov[[i]] / (sd1 * sd2)
+  }
+  cbind(out[, !is_sigma, drop = FALSE], res)
 }

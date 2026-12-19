@@ -208,6 +208,11 @@
 * `format_value()` is about twice as fast for large numeric vectors, because the
   scientific format is only evaluated for the values that need it.
 
+* `get_parameters()` for `stanreg` models gains the argument `var_cov_to_sd_cor`.
+  If `TRUE`, the posterior draws of the random effects variances and covariances
+  are converted per draw into standard deviations and correlations
+  (bayestestR#536).
+
 * `standardize_column_order()` has a method for `compare_performance` objects
   from package *performance*. It places information criteria weights and Bayes
   factors next to their criterion (easystats/performance#502).
