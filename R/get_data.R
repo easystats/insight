@@ -2761,6 +2761,9 @@ get_data.phyloglm <- get_data.phylolm
 #'   passed to the `transf` function.
 #' @param ci For meta-analysis models, the Confidence Interval (CI) level if
 #'   `include_interval = TRUE`. Default to 0.95 (95%).
+#' @param additional_variables For meta-analysis models, a character vector of
+#'   extra variables from the original data to return, or `TRUE` to return all
+#'   variables of the original data.
 get_data.rma <- function(
   x,
   source = "environment",
