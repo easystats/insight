@@ -14,7 +14,7 @@ test_that("get_data() for rma models accepts additional_variables", {
   # TRUE returns all variables of the data, plus the weights
   out <- get_data(m, additional_variables = TRUE)
   expect_true(all(c(colnames(dat), "Weights") %in% colnames(out)))
-  expect_identical(nrow(out), 12L)
+  expect_shape(out, nrow = 12L)
 
   # a character vector adds variables to the ones the model needs
   out <- get_data(m, additional_variables = "study")
@@ -41,7 +41,7 @@ test_that("get_data() for rma models works for models fitted in a function", {
   }
   m <- fit()
   out <- get_data(m, verbose = FALSE)
-  expect_identical(nrow(out), 10L)
+  expect_shape(out, nrow = 10L)
   expect_true(all(c("yi", "vi", "x") %in% colnames(out)))
   expect_equal(out$yi, m$data$yi, ignore_attr = TRUE)
 })
