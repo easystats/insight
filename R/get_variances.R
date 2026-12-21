@@ -75,6 +75,8 @@
 #' which depends on the model family.
 #' - **Gaussian:** For Gaussian models, it is
 #'   \ifelse{html}{\out{&sigma;<sup>2</sup>}}{\eqn{\sigma^2}} (i.e. `sigma(model)^2`).
+#'   For `nlme::lme()` models with a residual variance function, it is the
+#'   mean of the fitted conditional residual variances across observations.
 #' - **Bernoulli:** For models with binary outcome, it is
 #'   \ifelse{html}{\out{&pi;<sup>2</sup>/3}}{\eqn{\pi^2 / 3}} for logit-link,
 #'   `1` for probit-link, and \ifelse{html}{\out{&pi;<sup>2</sup>/6}}{\eqn{\pi^2 / 6}}

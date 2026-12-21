@@ -178,6 +178,11 @@
 
 ## Changes
 
+* `get_predicted()` now returns prediction intervals for Gaussian, binomial,
+  and Poisson GAMs and for binomial and Poisson `glmmTMB` models. Gaussian
+  GAMs require an identity link. The discrete models use quantiles of
+  the response distribution (#315).
+
 * `get_variance()` (and hence `performance::r2_nakagawa()`,
   `performance::icc()` and `sjPlot::tab_model()`) fits the null model only when
   the requested components need it: the distribution-specific variance of
@@ -391,9 +396,18 @@
   Before, `mu` was the inverse link of the null model's intercept. A missing
   precision parameter gives `NA` with a warning (easystats/performance#291).
 
+* `clean_names()` returns all variables of `te()`, `ti()` and `t2()` smooth
+  terms, as it did for `s()` terms. It also drops vector arguments such as
+  `k = c(5, 5)`. `get_datagrid()` and `get_predicted()` with
+  `include_smooth = FALSE` now fix all variables of smooth terms with more
+  than one variable (#553).
+
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
+
+* `get_variance()` averages the conditional residual variances of `nlme::lme()`
+  models with a residual variance function (#206).
 
 * `find_formula()` and functions that depend on it, such as `find_predictors()`,
   failed for *mclogit* models with random effects written in parentheses, e.g.

@@ -261,7 +261,7 @@
   }
 
   # Smooth
-  smooths <- clean_names(find_smooth(x, flatten = TRUE))
+  smooths <- .smooth_variables(find_smooth(x, flatten = TRUE))
   if (!is.null(smooths)) {
     for (smooth in smooths) {
       # Fix smooth to average value
