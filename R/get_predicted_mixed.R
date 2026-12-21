@@ -315,15 +315,14 @@ get_predicted.glmmTMB <- function(
     }
   }
 
-  # validation checks. Prediction intervals are available for the gaussian
-  # family with identity link, where the variance of a new observation is the
-  # variance of the prediction plus the residual variance. For other families,
-  # we fall back to confidence intervals.
+  # Gaussian intervals add residual variance to prediction variance.
+  # Binomial and Poisson intervals use quantiles of the response distribution.
   gaussian_pi <- .is_glmmtmb_gaussian_identity(x)
+  discrete_pi <- isTRUE(.get_predicted_pi_family(x) %in% c("binomial", "poisson"))
   if (
     !is.null(predict) &&
       predict %in% c("prediction", "predicted", "classification") &&
-      !(gaussian_pi && predict %in% c("prediction", "predicted"))
+      !((gaussian_pi || discrete_pi) && predict %in% c("prediction", "predicted"))
   ) {
     predict <- "expectation"
     if (verbose) {
@@ -333,9 +332,6 @@ get_predicted.glmmTMB <- function(
       )
     }
   }
-
-  # TODO: prediction intervals for other families
-  # https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html#predictions-andor-confidence-or-prediction-intervals-on-predictions
 
   # Sanitize input
   my_args <- .get_predicted_args(
@@ -426,36 +422,26 @@ get_predicted.glmmTMB <- function(
     out <- list(predictions = predictions, ci_data = ci_data)
   } else {
     # 2. step: confidence or prediction intervals
-    se <- rez$se.fit
-    prediction_interval <- gaussian_pi && identical(my_args$ci_type, "prediction")
-    # For REML fits, `predict(se.fit = TRUE, re.form = NA)` of glmmTMB returns
-    # standard errors that differ from the ones of the fixed-effects vcov (for
-    # ML fits, they are identical; glmmTMB issues #983 and #1143). We use the
-    # vcov for population-level predictions on the link scale. Standard errors
-    # of conditional predictions (`re.form = NULL`) are close to the ones of ML
-    # fits, so we keep them, also for prediction intervals.
-    population_level <- .is_re_form_none(my_args$re.form)
-    reml_population <- isTRUE(x$modelInfo$REML) &&
-      population_level &&
-      (identical(my_args$type, "link") || gaussian_pi)
-    if (reml_population || (prediction_interval && population_level)) {
-      se_fixed <- .safe(.glmmtmb_fixed_se(x, data = my_args$data))
-      if (!is.null(se_fixed) && length(se_fixed) == length(se)) {
-        se <- se_fixed
-      }
+    se <- .glmmtmb_prediction_se(x, rez$se.fit, my_args, gaussian_pi)
+    if (discrete_pi && identical(my_args$ci_type, "prediction")) {
+      ci_data <- get_predicted_ci(
+        x,
+        predictions,
+        data = my_args$data,
+        ci = ci,
+        ci_type = "prediction",
+        verbose = verbose
+      )
+    } else {
+      ci_data <- .get_predicted_se_to_ci(
+        x,
+        predictions = predictions,
+        se = se,
+        ci = ci,
+        verbose = verbose,
+        ...
+      )
     }
-    if (prediction_interval) {
-      # add the residual variance to the variance of the prediction
-      se <- sqrt(se^2 + .glmmtmb_sigma(x, data = my_args$data, re.form = my_args$re.form)^2)
-    }
-    ci_data <- .get_predicted_se_to_ci(
-      x,
-      predictions = predictions,
-      se = se,
-      ci = ci,
-      verbose = verbose,
-      ...
-    )
 
     # 3. step: back-transform
     out <- .get_predicted_transform(
@@ -470,6 +456,32 @@ get_predicted.glmmTMB <- function(
 
   # 4. step: final preparation
   .get_predicted_out(out$predictions, my_args = my_args, ci_data = out$ci_data)
+}
+
+
+.glmmtmb_prediction_se <- function(x, se, my_args, gaussian_pi) {
+  prediction_interval <- gaussian_pi && identical(my_args$ci_type, "prediction")
+  # For REML fits, `predict(se.fit = TRUE, re.form = NA)` of glmmTMB returns
+  # standard errors that differ from the ones of the fixed-effects vcov (for
+  # ML fits, they are identical; glmmTMB issues #983 and #1143). We use the
+  # vcov for population-level predictions on the link scale. Standard errors
+  # of conditional predictions (`re.form = NULL`) are close to the ones of ML
+  # fits, so we keep them, also for prediction intervals.
+  population_level <- .is_re_form_none(my_args$re.form)
+  reml_population <- isTRUE(x$modelInfo$REML) &&
+    population_level &&
+    (identical(my_args$type, "link") || gaussian_pi)
+  if (reml_population || (prediction_interval && population_level)) {
+    se_fixed <- .safe(.glmmtmb_fixed_se(x, data = my_args$data))
+    if (!is.null(se_fixed) && length(se_fixed) == length(se)) {
+      se <- se_fixed
+    }
+  }
+  if (prediction_interval) {
+    # add the residual variance to the variance of the prediction
+    se <- sqrt(se^2 + .glmmtmb_sigma(x, data = my_args$data, re.form = my_args$re.form)^2)
+  }
+  se
 }
 
 
