@@ -516,7 +516,7 @@ get_statistic.zeroinfl <- function(x, component = "all", ...) {
     # remove log(theta)
     theta <- grepl("Log(theta)", rownames(stats), fixed = TRUE)
     if (any(theta)) {
-      stats <- stats[!theta, ]
+      stats <- stats[!theta, , drop = FALSE]
     }
 
     data.frame(
@@ -672,12 +672,7 @@ get_statistic.summary.gam <- function(x, statistic = "t-statistic", ...) {
 .gam_statistic_type <- function(out, p.table, s.table) {
   label <- function(tab) {
     nm <- colnames(tab)[3]
-    switch(nm,
-      `t value` = "t",
-      `z value` = "z",
-      Chi.sq = "Chi2",
-      nm
-    )
+    switch(nm, `t value` = "t", `z value` = "z", Chi.sq = "Chi2", nm)
   }
   types <- c(
     rep(if (!is.null(p.table)) label(p.table), NROW(p.table)),
@@ -2590,7 +2585,7 @@ get_statistic.fixest <- function(x, ...) {
   if (!is.null(rn)) {
     theta_row <- which(rn == ".theta")
     if (length(theta_row)) {
-      cs <- cs[-theta_row, ]
+      cs <- cs[-theta_row, , drop = FALSE]
     }
   }
 

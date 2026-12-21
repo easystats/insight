@@ -537,7 +537,7 @@ model_info.ordinal_weightit <- function(x, verbose = TRUE, ...) {
 model_info.multinom_weightit <- model_info.ordinal_weightit
 
 #' @export
-model_info.mvord <- function(x, verbose = verbose, ...) {
+model_info.mvord <- function(x, verbose = TRUE, ...) {
   link_name <- x$rho$link$name
   faminfo <- stats::binomial(link = ifelse(link_name == "mvprobit", "probit", "logit"))
   .retrieve_model_info(
@@ -926,6 +926,7 @@ model_info.brmsfit <- function(x, response = NULL, ...) {
     out <- lapply(faminfo, function(.x) {
       ## TODO: check for multivariate, if we need "x" or ".x"
       form <- find_formula(x, verbose = FALSE)
+      ## FIXME: does this check for each multivariate formula?
       is_dispersion <- !is_empty_object(form$sigma) || !is_empty_object(form$kappa)
       .retrieve_model_info(
         x = x,
@@ -935,7 +936,7 @@ model_info.brmsfit <- function(x, response = NULL, ...) {
         multi.var = TRUE,
         link.fun = .x$link,
         dispersion = is_dispersion,
-        brms_custom_name = faminfo$name,
+        brms_custom_name = .x$name,
         ...
       )
     })
@@ -1471,7 +1472,7 @@ model_info.gbm <- function(x, ...) {
     poisson = list(name = "poisson", logit = FALSE, link = "log"),
     huberized = ,
     adaboost = ,
-    bernoulli = list(name = "binomial", logit = TRUE, link = "logit"),
+    bernoulli = list(name = "binomial", logit = TRUE, link = "logit")
   )
 
   .retrieve_model_info(
@@ -1587,11 +1588,11 @@ model_info.gamlss <- function(x, ...) {
   faminfo <- get(x$family[1], asNamespace("gamlss"))()
   # for ZIBNB family, we have only one value, so next line returns NA
   fitfam <- faminfo$family[2]
-  if (is.na(fitfam)) {
+  if (!is.null(fitfam) && is.na(fitfam)) {
     fitfam <- faminfo$family
-    if (is.null(fitfam)) {
-      fitfam <- "unknown"
-    }
+  }
+  if (is.null(fitfam)) {
+    fitfam <- "unknown"
   }
   .retrieve_model_info(
     x = x,
