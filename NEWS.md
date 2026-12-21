@@ -60,6 +60,42 @@
   for `zeroinfl` and `fixest`), `get_varcov()` (`clm2` indexing), and
   `model_info()` (multivariate `brmsfit`, `gamlss`, `gbm`).
 
+* `get_transformation()` returns the transformation and inverse functions for
+  responses like `log(y + 0.5)` or `sqrt(y + 3)`, which `find_transformation()`
+  already detected. Previously it returned `NULL` and alerted that the
+  functions could not be determined.
+
+* `find_transformation()` returned `"log"` and `"sqrt"` for `log(y - 2)` and
+  `sqrt(y - 3)`, so that predictions were back-transformed without the
+  constant. It now returns `"log(x+-2)"` and `"sqrt(x+-3)"`, returns
+  `"sqrt(x+3)"` for `sqrt(3 + y)`, and finds constants inside inner parentheses
+  (`log((y + 1))`) and constants computed with `sqrt()` or `exp()`. Shift
+  constants must be finite scalars built from numbers, `pi`, arithmetic
+  operators, `sqrt()` and `exp()`. Other constant expressions return `NULL`.
+  `log(c - y)` returns `"log(c-x)"` (before: `"log"`), and `sqrt(c - y)` returns
+  `NULL`. `get_transformation()` returns `log(c - x)` with the inverse
+  `c - exp(x)`.
+
+* `find_transformation()` and `get_transformation()` return `NULL` (unknown
+  transformation) for shifted terms with a nested call, such as
+  `log(scale(y) + 3)`, `log(1 + sqrt(y))`, `log(y / 2 + 1)` or
+  `sqrt(abs(y) + 1)`, and for shifted logarithms with an explicit base
+  (`log(y - 1, base = 2)`, `log(y + 1, base = 10)`). Before, they returned
+  `"log"`, `"log(x+1)"`, `"sqrt"` or `"log(x,base=2)"`, which dropped the
+  shift, so that back-transformed predictions and log-likelihood adjustments
+  were wrong without a message. The accessors `$`, `[[`, `[` and `@` are not
+  nested calls: `log(d$y + 1)` and `log(d[["y"]] + 1)` return `"log(x+1)"`.
+
+* `get_loglikelihood(check_response = TRUE)` and
+  `get_loglikelihood_adjustment()` now apply the Jacobian to `log(y + c)`,
+  `sqrt(y + c)` and `log(c - y)` responses, and through them
+  `performance::performance_aic()` changes for these models. For
+  `lm(log(mpg + 0.5) ~ hp + wt)`, `performance_aic()` was -46.43 with a warning
+  before and is 144.56 now (strengejacke/sjPlot#967). Responses with a shifted
+  `log()` or `sqrt()` that has no known inverse (see above) get an unadjusted
+  log-likelihood and a warning. `get_loglikelihood()` does not warn for other
+  unknown transformations such as `scale(y)`, as before.
+
 # insight 1.8.0
 
 ## New supported models

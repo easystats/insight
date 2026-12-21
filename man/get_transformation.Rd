@@ -22,7 +22,9 @@ transform the response variable; \verb{$inverse}, the inverse-function of
 \verb{$transformation} (can be used for "back-transformation"). If no
 transformation was applied, both list-elements \verb{$transformation} and
 \verb{$inverse} just return \code{function(x) x}. If transformation is unknown,
-\code{NULL} is returned.
+\code{NULL} is returned. Transformations of the form \verb{log(y + <number>)},
+\verb{log(<number> - y)} and \verb{sqrt(y + <number>)} return functions that include the
+constant.
 }
 \description{
 This functions checks whether any transformation, such as log- or
