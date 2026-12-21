@@ -370,6 +370,9 @@
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
 
+* `get_variance()` averages the conditional residual variances of `nlme::lme()`
+  models with a residual variance function (#206).
+
 * `find_formula()` and functions that depend on it, such as `find_predictors()`,
   failed for *mclogit* models with random effects written in parentheses, e.g.
   `random = (~ 1 | g)`, and returned `NULL` (strengejacke/ggeffects#667).
