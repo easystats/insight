@@ -13,7 +13,7 @@ etc."><meta property="og:image" content="https://easystats.github.io/insight/ref
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -226,7 +226,9 @@ the random effects variance equals the random-intercept variance.</p>
 σ<sup>2</sup><sub>d</sub>,
 is the conditional variance of the response given the predictors , <code>Var[y|x]</code>,
 which depends on the model family.</p><ul><li><p><strong>Gaussian:</strong> For Gaussian models, it is
-σ<sup>2</sup> (i.e. <code>sigma(model)^2</code>).</p></li>
+σ<sup>2</sup> (i.e. <code>sigma(model)^2</code>).
+For <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code> models with a residual variance function, it is the
+mean of the fitted conditional residual variances across observations.</p></li>
 <li><p><strong>Bernoulli:</strong> For models with binary outcome, it is
 π<sup>2</sup>/3 for logit-link,
 <code>1</code> for probit-link, and π<sup>2</sup>/6

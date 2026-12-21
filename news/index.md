@@ -487,10 +487,27 @@ CRAN release: 2026-12-16
   model’s intercept. A missing precision parameter gives `NA` with a
   warning (easystats/performance#291).
 
+- [`clean_names()`](https://easystats.github.io/insight/reference/clean_names.md)
+  returns all variables of `te()`, `ti()` and `t2()` smooth terms, as it
+  did for `s()` terms. It also drops vector arguments such as
+  `k = c(5, 5)`.
+  [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
+  and
+  [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  with `include_smooth = FALSE` now fix all variables of smooth terms
+  with more than one variable
+  ([\#553](https://github.com/easystats/insight/issues/553)).
+
 - [`format_value()`](https://easystats.github.io/insight/reference/format_value.md)
   no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with
   `as_percent = TRUE` or `width`.
+
+- [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
+  averages the conditional residual variances of
+  [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html) models with a
+  residual variance function
+  ([\#206](https://github.com/easystats/insight/issues/206)).
 
 - [`find_formula()`](https://easystats.github.io/insight/reference/find_formula.md)
   and functions that depend on it, such as

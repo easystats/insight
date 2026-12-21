@@ -172,6 +172,9 @@ of the response given the predictors , `Var[y|x]`, which depends on the
 model family.
 
 - **Gaussian:** For Gaussian models, it is σ² (i.e. `sigma(model)^2`).
+  For [`nlme::lme()`](https://rdrr.io/pkg/nlme/man/lme.html) models with
+  a residual variance function, it is the mean of the fitted conditional
+  residual variances across observations.
 
 - **Bernoulli:** For models with binary outcome, it is π²/3 for
   logit-link, `1` for probit-link, and π²/6 for cloglog-links.

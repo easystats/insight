@@ -21,7 +21,7 @@ box-cox (e.g., (y^lambda - 1) / lambda)."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,11 @@ variable, but all model terms.</p></dd>
     <p>A string, with the name of the function of the applied transformation.
 Returns <code>"identity"</code> for no transformation, and e.g. <code>"log(y+3)"</code> when
 a specific values was added to the response variables before
-log-transforming. For unknown transformations, returns <code>NULL</code>.
+log-transforming. A subtracted value is returned as negative number,
+e.g. <code>"log(x+-2)"</code> for <code>log(y - 2)</code>. For unknown transformations, returns
+<code>NULL</code>, including <code>sqrt(2 - y)</code> and shifted logarithms with an explicit
+base, such as <code>log(y - 1, base = 2)</code>. A reflected log-response
+<code>log(2 - y)</code> returns <code>"log(2-x)"</code>.
 With <code>include_all = TRUE</code>, unknown transformations are represented by
 <code>NA_character_</code> in the named vectors of model terms.</p>
     </div>

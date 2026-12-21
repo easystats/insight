@@ -37,7 +37,9 @@ to transform the response variable; `$inverse`, the inverse-function of
 `$transformation` (can be used for "back-transformation"). If no
 transformation was applied, both list-elements `$transformation` and
 `$inverse` just return `function(x) x`. If transformation is unknown,
-`NULL` is returned.
+`NULL` is returned. Transformations of the form `log(y + <number>)`,
+`log(<number> - y)` and `sqrt(y + <number>)` return functions that
+include the constant.
 
 ## Examples
 
@@ -48,14 +50,14 @@ get_transformation(model)
 #> $transformation
 #> function (x) 
 #> x
-#> <bytecode: 0x556670534a90>
-#> <environment: 0x556670533a60>
+#> <bytecode: 0x557e325d1918>
+#> <environment: 0x557e325d4558>
 #> 
 #> $inverse
 #> function (x) 
 #> x
-#> <bytecode: 0x556670534a90>
-#> <environment: 0x556670533a60>
+#> <bytecode: 0x557e325d1918>
+#> <environment: 0x557e325d4558>
 #> 
 
 # log-transformation
@@ -88,14 +90,14 @@ get_transformation(model, include_all = TRUE)
 #> $response$mpg$transformation
 #> function (x) 
 #> x
-#> <bytecode: 0x556670534a90>
-#> <environment: 0x556670dc3228>
+#> <bytecode: 0x557e325d1918>
+#> <environment: 0x557e32eaa180>
 #> 
 #> $response$mpg$inverse
 #> function (x) 
 #> x
-#> <bytecode: 0x556670534a90>
-#> <environment: 0x556670dc3228>
+#> <bytecode: 0x557e325d1918>
+#> <environment: 0x557e32eaa180>
 #> 
 #> 
 #> 
@@ -112,12 +114,12 @@ get_transformation(model, include_all = TRUE)
 #> $conditional$gear$transformation
 #> function (x) 
 #> x^2
-#> <environment: 0x556670e9d560>
+#> <environment: 0x557e32f997c8>
 #> 
 #> $conditional$gear$inverse
 #> function (x) 
 #> x^(2^-1)
-#> <environment: 0x556670e9d560>
+#> <environment: 0x557e32f997c8>
 #> 
 #> 
 #> $conditional$am
