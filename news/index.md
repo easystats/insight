@@ -175,6 +175,13 @@ CRAN release: 2026-12-16
 
 ### Changes
 
+- [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
+  now returns prediction intervals for Gaussian, binomial, and Poisson
+  GAMs and for binomial and Poisson `glmmTMB` models. Gaussian GAMs
+  require an identity link. The discrete models use quantiles of the
+  response distribution
+  ([\#315](https://github.com/easystats/insight/issues/315)).
+
 - [`get_variance()`](https://easystats.github.io/insight/reference/get_variance.md)
   (and hence
   [`performance::r2_nakagawa()`](https://easystats.github.io/performance/reference/r2_nakagawa.html),

@@ -7,7 +7,7 @@ the table_width argument to control this behaviour."><meta property="og:descript
 to the console, or displayed in markdown or HTML format (and thereby, exported
 to other formats like Word or PDF). The table width is automatically adjusted
 to fit into the width of the display device (e.g., width of console). Use
-the table_width argument to control this behaviour."><meta property="og:image" content="https://easystats.github.io/insight/reference/figures/card.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@easystats4u"><meta name="twitter:site" content="@easystats4u"></head><body>
+the table_width argument to control this behaviour."><meta property="og:image" content="https://easystats.github.io/insight/reference/figures/card.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@easystats4u"><meta name="twitter:site" content="@easystats4u"><!-- dependencies from examples --></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -547,35 +547,27 @@ and <a href="https://easystats.github.io/parameters/articles/model_parameters_fo
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># export table with groups, using tinytable format</span></span></span>
 <span class="r-in"><span><span class="fu">export_table</span><span class="op">(</span><span class="va">mp</span>, format <span class="op">=</span> <span class="st">"tt"</span>, row_groups <span class="op">=</span> <span class="va">groups</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Parameter       | Coefficient | SE   | 95% CI       | t(22) | p     |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +=================+=============+======+==============+=======+=======+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Engine                                                              |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   cyl [6]       | -2.47       | 2.21 | -7.05, 2.12  | -1.12 | 0.276 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   cyl [8]       | 1.97        | 5.11 | -8.63, 12.58 | 0.39  | 0.703 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   vs            | 3.18        | 3.79 | -4.68, 11.04 | 0.84  | 0.410 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   hp            | -0.06       | 0.02 | -0.11, -0.02 | -2.91 | 0.008 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Interactions                                                        |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   gear [4] × vs | -2.90       | 4.67 | -12.57, 6.78 | -0.62 | 0.541 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   gear [5] × vs | 2.59        | 4.54 | -6.82, 12.00 | 0.57  | 0.574 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> | Controls                                                            |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   gear [4]      | 3.10        | 4.34 | -5.90, 12.10 | 0.71  | 0.482 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   gear [5]      | 4.80        | 3.48 | -2.42, 12.01 | 1.38  | 0.182 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> |   drat          | 2.70        | 2.03 | -1.52, 6.91  | 1.33  | 0.198 |</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> +-----------------+-------------+------+--------------+-------+-------+ </span>
-<span class="r-in"><span><span class="co"># }</span></span></span>
+
+    <script src="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@e1962c53e1a4580d52476ab6b6c5336504022eec/inst/assets/tinytable.js"></script><script>
+      // The table is complete without scripts. Only adapt rules to live theme changes.
+      if (window.TinyTableRules) {
+        window.TinyTableRules.tables.add("tinytable_v77lccqmpxxrz83lgd7p");
+        window.addEventListener("load", window.TinyTableRules.watch, { once: true });
+      }
+    </script><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/vincentarelbundock/tinytable@e1962c53e1a4580d52476ab6b6c5336504022eec/inst/assets/tinytable.css"><style>
+    #tinytable_v77lccqmpxxrz83lgd7p td.tinytable_css_1, #tinytable_v77lccqmpxxrz83lgd7p th.tinytable_css_1 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    #tinytable_v77lccqmpxxrz83lgd7p td.tinytable_css_2, #tinytable_v77lccqmpxxrz83lgd7p th.tinytable_css_2 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; padding-left: 2em }
+    #tinytable_v77lccqmpxxrz83lgd7p td.tt-s3, #tinytable_v77lccqmpxxrz83lgd7p th.tt-s3 { position: relative; padding-left: 2em }
+    #tinytable_v77lccqmpxxrz83lgd7p td.tinytable_css_4, #tinytable_v77lccqmpxxrz83lgd7p th.tinytable_css_4 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    </style><div class="container">
+      <table class="table tinytable" id="tinytable_v77lccqmpxxrz83lgd7p" style="width: auto; margin-left: auto; margin-right: auto;" data-quarto-disable-processing="true"><thead><tr><th scope="col" data-row="0" data-col="1" class="tinytable_css_4">Parameter</th>
+                <th scope="col" data-row="0" data-col="2" class="tinytable_css_4">Coefficient</th>
+                <th scope="col" data-row="0" data-col="3" class="tinytable_css_4">SE</th>
+                <th scope="col" data-row="0" data-col="4" class="tinytable_css_4">95% CI</th>
+                <th scope="col" data-row="0" data-col="5" class="tinytable_css_4">t(22)</th>
+                <th scope="col" data-row="0" data-col="6" class="tinytable_css_4">p</th>
+              </tr></thead><tbody><tr><td data-row="1" data-col="1" rowspan="1" colspan="6">Engine</td></tr><tr><td data-row="2" data-col="1" class="tt-s3">cyl [6]</td><td data-row="2" data-col="2">-2.47</td><td data-row="2" data-col="3">2.21</td><td data-row="2" data-col="4">-7.05, 2.12</td><td data-row="2" data-col="5">-1.12</td><td data-row="2" data-col="6">0.276</td></tr><tr><td data-row="3" data-col="1" class="tt-s3">cyl [8]</td><td data-row="3" data-col="2">1.97</td><td data-row="3" data-col="3">5.11</td><td data-row="3" data-col="4">-8.63, 12.58</td><td data-row="3" data-col="5">0.39</td><td data-row="3" data-col="6">0.703</td></tr><tr><td data-row="4" data-col="1" class="tt-s3">vs</td><td data-row="4" data-col="2">3.18</td><td data-row="4" data-col="3">3.79</td><td data-row="4" data-col="4">-4.68, 11.04</td><td data-row="4" data-col="5">0.84</td><td data-row="4" data-col="6">0.410</td></tr><tr><td data-row="5" data-col="1" class="tt-s3">hp</td><td data-row="5" data-col="2">-0.06</td><td data-row="5" data-col="3">0.02</td><td data-row="5" data-col="4">-0.11, -0.02</td><td data-row="5" data-col="5">-2.91</td><td data-row="5" data-col="6">0.008</td></tr><tr><td data-row="6" data-col="1" rowspan="1" colspan="6">Interactions</td></tr><tr><td data-row="7" data-col="1" class="tt-s3">gear [4] × vs</td><td data-row="7" data-col="2">-2.90</td><td data-row="7" data-col="3">4.67</td><td data-row="7" data-col="4">-12.57, 6.78</td><td data-row="7" data-col="5">-0.62</td><td data-row="7" data-col="6">0.541</td></tr><tr><td data-row="8" data-col="1" class="tt-s3">gear [5] × vs</td><td data-row="8" data-col="2">2.59</td><td data-row="8" data-col="3">4.54</td><td data-row="8" data-col="4">-6.82, 12.00</td><td data-row="8" data-col="5">0.57</td><td data-row="8" data-col="6">0.574</td></tr><tr><td data-row="9" data-col="1" rowspan="1" colspan="6">Controls</td></tr><tr><td data-row="10" data-col="1" class="tt-s3">gear [4]</td><td data-row="10" data-col="2">3.10</td><td data-row="10" data-col="3">4.34</td><td data-row="10" data-col="4">-5.90, 12.10</td><td data-row="10" data-col="5">0.71</td><td data-row="10" data-col="6">0.482</td></tr><tr><td data-row="11" data-col="1" class="tt-s3">gear [5]</td><td data-row="11" data-col="2">4.80</td><td data-row="11" data-col="3">3.48</td><td data-row="11" data-col="4">-2.42, 12.01</td><td data-row="11" data-col="5">1.38</td><td data-row="11" data-col="6">0.182</td></tr><tr><td data-row="12" data-col="1" class="tinytable_css_2">drat</td><td data-row="12" data-col="2" class="tinytable_css_1">2.70</td><td data-row="12" data-col="3" class="tinytable_css_1">2.03</td><td data-row="12" data-col="4" class="tinytable_css_1">-1.52, 6.91</td><td data-row="12" data-col="5" class="tinytable_css_1">1.33</td><td data-row="12" data-col="6" class="tinytable_css_1">0.198</td></tr></tbody></table></div>
+<!-- hack to avoid NA insertion in last line --><span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -258,11 +258,11 @@ grouping.
 
 | Variable | CI   | CI_low | CI_high | p        |
 |----------|------|--------|---------|----------|
-| A        | A    | A      | A       | A        |
+| A        |      |        |         |          |
 | 1        | 0.95 | 3.35   | 4.23    | 1.00e-03 |
 | 3        | 0.95 | 2.42   | 5.31    | 0.05     |
 | 5        | 0.95 | 6.21   | 7.12    | 0.45     |
-| B        | B    | B      | B       | B        |
+| B        |      |        |         |          |
 | 3        | 0.95 | 12.10  | 13.50   | 4.20e-03 |
 | 1        | 0.95 | 1.23   | 3.61    | 0.34     |
 
@@ -299,7 +299,7 @@ The same table renders to HTML, LaTeX, Word, and other formats.
 | 1                               | B     | \[ 1.23, 3.61\]  | 0.340 |
 | Note. CI = confidence interval. |       |                  |       |
 
-Table 1 {#tinytable_c1yzzmwhjbylz3ax144n .table .tinytable
+Table 1 {#tinytable_1lhyl7ncq3q55pgmok26 .table .tinytable
 style="width: auto; margin-left: auto; margin-right: auto;"
 quarto-disable-processing="true"}
 

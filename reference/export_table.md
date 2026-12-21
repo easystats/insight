@@ -497,33 +497,22 @@ groups <- list(
 
 # export table with groups, using tinytable format
 export_table(mp, format = "tt", row_groups = groups)
-#> 
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> | Parameter       | Coefficient | SE   | 95% CI       | t(22) | p     |
-#> +=================+=============+======+==============+=======+=======+
-#> | Engine                                                              |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   cyl [6]       | -2.47       | 2.21 | -7.05, 2.12  | -1.12 | 0.276 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   cyl [8]       | 1.97        | 5.11 | -8.63, 12.58 | 0.39  | 0.703 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   vs            | 3.18        | 3.79 | -4.68, 11.04 | 0.84  | 0.410 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   hp            | -0.06       | 0.02 | -0.11, -0.02 | -2.91 | 0.008 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> | Interactions                                                        |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   gear [4] × vs | -2.90       | 4.67 | -12.57, 6.78 | -0.62 | 0.541 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   gear [5] × vs | 2.59        | 4.54 | -6.82, 12.00 | 0.57  | 0.574 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> | Controls                                                            |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   gear [4]      | 3.10        | 4.34 | -5.90, 12.10 | 0.71  | 0.482 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   gear [5]      | 4.80        | 3.48 | -2.42, 12.01 | 1.38  | 0.182 |
-#> +-----------------+-------------+------+--------------+-------+-------+
-#> |   drat          | 2.70        | 2.03 | -1.52, 6.91  | 1.33  | 0.198 |
-#> +-----------------+-------------+------+--------------+-------+-------+ 
-# }
+
+    
+      // The table is complete without scripts. Only adapt rules to live theme changes.
+      if (window.TinyTableRules) {
+        window.TinyTableRules.tables.add("tinytable_v77lccqmpxxrz83lgd7p");
+        window.addEventListener("load", window.TinyTableRules.watch, { once: true });
+      }
+    
+
+    #tinytable_v77lccqmpxxrz83lgd7p td.tinytable_css_1, #tinytable_v77lccqmpxxrz83lgd7p th.tinytable_css_1 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    #tinytable_v77lccqmpxxrz83lgd7p td.tinytable_css_2, #tinytable_v77lccqmpxxrz83lgd7p th.tinytable_css_2 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 0; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.08em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.1em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%; ; padding-left: 2em }
+    #tinytable_v77lccqmpxxrz83lgd7p td.tt-s3, #tinytable_v77lccqmpxxrz83lgd7p th.tt-s3 { position: relative; padding-left: 2em }
+    #tinytable_v77lccqmpxxrz83lgd7p td.tinytable_css_4, #tinytable_v77lccqmpxxrz83lgd7p th.tinytable_css_4 {  position: relative; --border-bottom: 1; --border-left: 0; --border-right: 0; --border-top: 1; --line-color-bottom: var(--tt-line-color); --line-color-left: var(--tt-line-color); --line-color-right: var(--tt-line-color); --line-color-top: var(--tt-line-color); --line-width-bottom: 0.05em; --line-width-left: 0.1em; --line-width-right: 0.1em; --line-width-top: 0.08em; --line-type-bottom: solid; --line-type-left: solid; --line-type-right: solid; --line-type-top: solid; --trim-bottom-left: 0%; --trim-bottom-right: 0%; --trim-left-bottom: 0%; --trim-left-top: 0%; --trim-right-bottom: 0%; --trim-right-top: 0%; --trim-top-left: 0%; --trim-top-right: 0%;  }
+    
+
+      
+
+Parameter
 ```
