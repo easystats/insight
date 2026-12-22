@@ -5,7 +5,6 @@ skip_on_os(c("mac", "solaris"))
 skip_if_not_installed("bayestestR")
 skip_if_not_installed("rstanarm")
 skip_if_not_installed("BayesFactor")
-skip_if_not_installed("logspline")
 skip_if_not_installed("httr2")
 
 # test for bayesian models -----------------
@@ -14,6 +13,7 @@ skip_if(is.null(m1))
 
 test_that("format_table with stars bayes", {
   skip_on_os("linux")
+  skip_if_not_installed("logspline")
   set.seed(123)
   x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
     m1,
@@ -55,6 +55,7 @@ test_that("format_table with stars bayes", {
 
 test_that("format_table with stars bayes, Linux", {
   skip_on_os("windows")
+  skip_if_not_installed("logspline")
   set.seed(123)
   x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
     m1,
@@ -84,6 +85,7 @@ test_that("format_table with stars bayes, Linux", {
 
 
 test_that("format_table with column order", {
+  skip_if_not_installed("logspline")
   set.seed(123)
   x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
     m1,
