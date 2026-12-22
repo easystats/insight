@@ -536,14 +536,14 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 .get_loglikelihood_glm <- function(x, info, verbose = TRUE, ...) {
   fam <- info$family
-  resp <- get_response(x, as_proportion = TRUE, verbose = verbose)
+  resp <- NULL
   # get_response() returns the variables of `cbind(succ, total - succ)`, not
   # the evaluated columns
   if (isTRUE(info$is_binomial)) {
-    cbind_response <- .get_cbind_response(x)
-    if (!is.null(cbind_response)) {
-      resp <- cbind_response
-    }
+    resp <- .get_cbind_response(x)
+  }
+  if (is.null(resp)) {
+    resp <- get_response(x, as_proportion = TRUE, verbose = verbose)
   }
   w <- get_weights(x, null_as_ones = TRUE)
   dev <- stats::deviance(x)
@@ -602,25 +602,48 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 # evaluates the arguments of a response like `cbind(a, b - a)`, if at least one
 # of them is not a plain variable. Returns `NULL` for all other responses.
 .get_cbind_response <- function(x) {
-  response <- find_response(x, combine = TRUE)
-  if (length(response) != 1L) {
+  f <- .safe(stats::formula(x))
+  if (!inherits(f, "formula")) {
+    f <- .safe(find_formula(x, verbose = FALSE)$conditional)
+  }
+  if (!inherits(f, "formula") || length(f) < 3L) {
     return(NULL)
   }
-  expr <- .safe(str2lang(response))
-  if (!is.call(expr) || !identical(expr[[1]], quote(cbind))) {
+  expr <- f[[2L]]
+  if (!is.call(expr) || !identical(expr[[1L]], quote(cbind))) {
     return(NULL)
   }
   args <- as.list(expr)[-1]
   if (length(args) < 2L || all(vapply(args, is.symbol, logical(1)))) {
     return(NULL)
   }
+  mf <- .safe(stats::model.frame(x))
+  if (
+    is.data.frame(mf) &&
+      ncol(mf) >= 1L &&
+      is.matrix(mf[[1L]]) &&
+      ncol(mf[[1L]]) >= 2L
+  ) {
+    return(stats::setNames(
+      as.data.frame(mf[[1L]]),
+      paste0("V", seq_len(ncol(mf[[1L]])))
+    ))
+  }
   model_data <- get_data(x, verbose = FALSE)
-  env <- .safe(environment(stats::formula(x)))
+  if (is.null(model_data) || !nrow(model_data)) {
+    return(NULL)
+  }
+  env <- .safe(environment(f))
   if (is.null(env)) {
     env <- parent.frame()
   }
   values <- .safe(lapply(args, eval, envir = model_data, enclos = env))
-  if (is.null(values) || length(unique(lengths(values))) != 1L) {
+  n_rows <- nrow(model_data)
+  if (
+    is.null(values) ||
+      !all(lengths(values) %in% c(1L, n_rows)) ||
+      !any(lengths(values) == n_rows)
+  ) {
     return(NULL)
   }
   as.data.frame(stats::setNames(values, paste0("V", seq_along(values))))
