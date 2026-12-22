@@ -51,9 +51,9 @@ model <- stan_glm(Sepal.Width ~ Species * Petal.Length, data = iris)
 #> Chain 1: Iteration: 1800 / 2000 [ 90%]  (Sampling)
 #> Chain 1: Iteration: 2000 / 2000 [100%]  (Sampling)
 #> Chain 1: 
-#> Chain 1:  Elapsed Time: 0.355 seconds (Warm-up)
-#> Chain 1:                0.359 seconds (Sampling)
-#> Chain 1:                0.714 seconds (Total)
+#> Chain 1:  Elapsed Time: 0.273 seconds (Warm-up)
+#> Chain 1:                0.28 seconds (Sampling)
+#> Chain 1:                0.553 seconds (Total)
 #> Chain 1: 
 #> 
 #> SAMPLING FOR MODEL 'continuous' NOW (CHAIN 2).
@@ -76,9 +76,9 @@ model <- stan_glm(Sepal.Width ~ Species * Petal.Length, data = iris)
 #> Chain 2: Iteration: 1800 / 2000 [ 90%]  (Sampling)
 #> Chain 2: Iteration: 2000 / 2000 [100%]  (Sampling)
 #> Chain 2: 
-#> Chain 2:  Elapsed Time: 0.35 seconds (Warm-up)
-#> Chain 2:                0.362 seconds (Sampling)
-#> Chain 2:                0.712 seconds (Total)
+#> Chain 2:  Elapsed Time: 0.283 seconds (Warm-up)
+#> Chain 2:                0.283 seconds (Sampling)
+#> Chain 2:                0.566 seconds (Total)
 #> Chain 2: 
 #> 
 #> SAMPLING FOR MODEL 'continuous' NOW (CHAIN 3).
@@ -101,15 +101,15 @@ model <- stan_glm(Sepal.Width ~ Species * Petal.Length, data = iris)
 #> Chain 3: Iteration: 1800 / 2000 [ 90%]  (Sampling)
 #> Chain 3: Iteration: 2000 / 2000 [100%]  (Sampling)
 #> Chain 3: 
-#> Chain 3:  Elapsed Time: 0.352 seconds (Warm-up)
-#> Chain 3:                0.361 seconds (Sampling)
-#> Chain 3:                0.713 seconds (Total)
+#> Chain 3:  Elapsed Time: 0.266 seconds (Warm-up)
+#> Chain 3:                0.281 seconds (Sampling)
+#> Chain 3:                0.547 seconds (Total)
 #> Chain 3: 
 #> 
 #> SAMPLING FOR MODEL 'continuous' NOW (CHAIN 4).
 #> Chain 4: 
-#> Chain 4: Gradient evaluation took 8e-06 seconds
-#> Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.08 seconds.
+#> Chain 4: Gradient evaluation took 9e-06 seconds
+#> Chain 4: 1000 transitions using 10 leapfrog steps per transition would take 0.09 seconds.
 #> Chain 4: Adjust your expectations accordingly!
 #> Chain 4: 
 #> Chain 4: 
@@ -126,9 +126,9 @@ model <- stan_glm(Sepal.Width ~ Species * Petal.Length, data = iris)
 #> Chain 4: Iteration: 1800 / 2000 [ 90%]  (Sampling)
 #> Chain 4: Iteration: 2000 / 2000 [100%]  (Sampling)
 #> Chain 4: 
-#> Chain 4:  Elapsed Time: 0.347 seconds (Warm-up)
-#> Chain 4:                0.409 seconds (Sampling)
-#> Chain 4:                0.756 seconds (Total)
+#> Chain 4:  Elapsed Time: 0.266 seconds (Warm-up)
+#> Chain 4:                0.32 seconds (Sampling)
+#> Chain 4:                0.586 seconds (Total)
 #> Chain 4: 
 is_bayesian_model(model)
 #> [1] TRUE
