@@ -5,6 +5,7 @@ skip_on_os(c("mac", "solaris"))
 skip_if_not_installed("bayestestR")
 skip_if_not_installed("rstanarm")
 skip_if_not_installed("BayesFactor")
+skip_if_not_installed("logspline")
 skip_if_not_installed("httr2")
 
 # test for bayesian models -----------------
