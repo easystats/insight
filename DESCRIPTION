@@ -167,6 +167,7 @@ Suggests:
     lmtest,
     logistf,
     logitr,
+    logspline,
     marginaleffects (>= 0.29.0),
     MASS,
     Matrix,
