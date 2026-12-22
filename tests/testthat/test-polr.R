@@ -220,7 +220,7 @@ test_that("get_predicted, confidence intervals include predictions for all metho
       start = c(coef(m1), m1$zeta)
     )
     out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
-    expect_identical(nrow(out), 72L)
+    expect_shape(out, nrow = 72L)
     # limits equal the prediction if all predictors are at their reference level
     expect_true(all(out$CI_low <= out$Predicted + 1e-8))
     expect_true(all(out$CI_high >= out$Predicted - 1e-8))
