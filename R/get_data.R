@@ -1403,6 +1403,12 @@ get_data.MixMod <- function(
       fitfram_zi <- stats::model.frame(x, type = "zi_fixed")
       fitfram_zi_re <- stats::model.frame(x, type = "zi_random")
 
+      # "mixed_model()" drops the attributes of "scale()" columns
+      fitfram <- .restore_scale_attributes(fitfram)
+      fitfram_re <- lapply(fitfram_re, .restore_scale_attributes)
+      fitfram_zi <- .restore_scale_attributes(fitfram_zi)
+      fitfram_zi_re <- lapply(fitfram_zi_re, .restore_scale_attributes)
+
       if (!is_empty_object(fitfram_re)) {
         for (i in seq_along(fitfram_re)) {
           fitfram <- .merge_dataframes(fitfram_re[[i]], fitfram, replace = TRUE)

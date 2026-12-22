@@ -54,6 +54,7 @@
 
   # backtransform variables, such as log, sqrt etc ----------------------------
 
+  mf <- .restore_scale_attributes(mf, x)
   mf <- .backtransform(mf, x)
 
   # clean 1-dimensional matrices ---------------------------------------------
@@ -567,6 +568,54 @@
 }
 
 
+# restore scaling attributes of model frames ---------------------------------
+
+# Subsetting rows drops the "scaled:center" and "scaled:scale" attributes of
+# "scale()" columns, which are required to back-transform these columns. This
+# happens in "stats::na.omit()", in "model.frame()" for models with a "subset"
+# argument, and in packages like GLMMadaptive. The center and scale used to fit
+# the model are still stored in the "predvars" of the terms.
+.restore_scale_attributes <- function(mf, x = NULL) {
+  scaled <- vapply(
+    mf,
+    function(i) !is.null(attr(i, "scaled:center")) || !is.null(attr(i, "scaled:scale")),
+    logical(1)
+  )
+  if (!any(grepl("^scale\\(", colnames(mf)) & !scaled)) {
+    return(mf)
+  }
+  model_terms <- attr(mf, "terms")
+  if (is.null(model_terms)) {
+    model_terms <- .safe(attr(stats::model.frame(x), "terms"))
+  }
+  predvars <- as.list(attr(model_terms, "predvars"))[-1]
+  variables <- as.list(attr(model_terms, "variables"))[-1]
+  for (i in seq_along(predvars)) {
+    term <- predvars[[i]]
+    # same names as in "model.frame()"
+    column <- match(
+      paste(deparse(variables[[i]], width.cutoff = 500L), collapse = " "),
+      colnames(mf)
+    )
+    if (
+      is.call(term) &&
+        identical(term[[1]], quote(scale)) &&
+        !is.na(column) &&
+        !scaled[column]
+    ) {
+      # "center = FALSE" and "scale = FALSE" mean that nothing is restored
+      if (is.numeric(term$center)) {
+        attr(mf[[column]], "scaled:center") <- term$center
+      }
+      if (is.numeric(term$scale)) {
+        attr(mf[[column]], "scaled:scale") <- term$scale
+      }
+    }
+  }
+  mf
+}
+
+
 # combine data from different model components -------------------------------
 
 # This helper functions ensures that data from different model components
@@ -934,6 +983,11 @@
   }
   if (is.null(s)) {
     s <- 1
+  }
+
+  # matrices have one center and one scale for each column
+  if (is.matrix(x) && ncol(x) > 1) {
+    return(sweep(sweep(x, 2, s, "*"), 2, m, "+"))
   }
 
   s * x + m

@@ -724,3 +724,57 @@ test_that("get_data, single numeric in bracket", {
   expect_identical(nrow(out), 1L)
   expect_equal(out$disp, 2)
 })
+
+test_that("get_data restores variables in scale() for models with subset", {
+  data(mtcars)
+  used <- mtcars$gear < 5
+  terms_and_variables <- list(
+    "scale(wt)" = "wt",
+    "scale(wt, center = FALSE)" = "wt",
+    "scale(wt, scale = FALSE)" = "wt",
+    "scale(wt, FALSE, FALSE)" = "wt",
+    "scale(log(hp))" = "hp",
+    "scale(wt) * scale(hp)" = c("wt", "hp")
+  )
+  for (i in names(terms_and_variables)) {
+    f <- stats::reformulate(i, "mpg")
+    m <- lm(f, data = mtcars, subset = gear < 5)
+    out <- get_data(m, source = "frame")
+    for (v in terms_and_variables[[i]]) {
+      expect_equal(out[[v]], mtcars[[v]][used], ignore_attr = TRUE, info = i)
+    }
+  }
+  m <- lm(scale(mpg) ~ wt, data = mtcars, subset = gear < 5)
+  expect_equal(get_data(m, source = "frame")$mpg, mtcars$mpg[used], ignore_attr = TRUE)
+
+  # matrix with one center and one scale for each column, original data not available
+  models <- local({
+    d <- mtcars
+    d$m <- as.matrix(mtcars[c("wt", "hp")])
+    out <- list(
+      lm(mpg ~ scale(m), data = d),
+      lm(mpg ~ scale(m), data = d, subset = gear < 5)
+    )
+    rm(d)
+    out
+  })
+  out1 <- suppressWarnings(get_data(models[[1]], source = "frame"))
+  out2 <- suppressWarnings(get_data(models[[2]], source = "frame"))
+  for (v in c("wt", "hp")) {
+    expect_equal(out1[[paste0("m.", v)]], mtcars[[v]], ignore_attr = TRUE)
+    expect_equal(out2[[paste0("m.", v)]], mtcars[[v]][used], ignore_attr = TRUE)
+  }
+
+  skip_if_not_installed("lme4")
+  data(sleepstudy, package = "lme4")
+  m <- lme4::lmer(
+    Reaction ~ 1 + (1 + scale(Days) | Subject),
+    data = sleepstudy,
+    subset = Days > 1
+  )
+  expect_equal(
+    get_data(m, source = "frame")$Days,
+    sleepstudy$Days[sleepstudy$Days > 1],
+    ignore_attr = TRUE
+  )
+})

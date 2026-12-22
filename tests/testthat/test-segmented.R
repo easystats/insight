@@ -38,3 +38,11 @@ test_that("model_info", {
   expect_true(model_info(m_lm)$is_linear)
   expect_true(model_info(m_glm)$is_poisson)
 })
+
+test_that("get_data restores variables in scale()", {
+  set.seed(1)
+  dat <- data.frame(x = 1:100, z = rgamma(100, 6, 1.2))
+  dat$y <- pmax(dat$x - 50, 0) + rnorm(100)
+  m <- segmented::segmented(lm(y ~ x + scale(z), data = dat), seg.Z = ~x, psi = 50)
+  expect_equal(get_data(m, source = "frame")$z, dat$z, ignore_attr = TRUE)
+})

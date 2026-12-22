@@ -133,3 +133,13 @@ test_that("find_terms", {
 test_that("find_statistic", {
   expect_identical(find_statistic(m1), "t-statistic")
 })
+
+test_that("get_data restores variables in scale()", {
+  set.seed(1)
+  d <- data.frame(x = rnorm(100), z = rgamma(100, 6, 1.2), iv = rnorm(100))
+  d$y <- d$x + rnorm(100)
+  d$x[1:5] <- NA
+  m <- ivreg::ivreg(y ~ x + scale(z) | scale(z) + iv, data = d)
+  out <- get_data(m, source = "frame")
+  expect_equal(out$z, d$z[-(1:5)], ignore_attr = TRUE)
+})
