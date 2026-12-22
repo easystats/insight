@@ -166,7 +166,7 @@ m <- lm(mpg ~ wt + cyl + vs, data = mtcars)
 find_formula(m)
 #> $conditional
 #> mpg ~ wt + cyl + vs
-#> <environment: 0x5597eae92b98>
+#> <environment: 0x55870bbff240>
 #> 
 #> attr(,"class")
 #> [1] "insight_formula" "list"           
@@ -176,11 +176,11 @@ f <- find_formula(m)
 f
 #> $conditional
 #> Sepal.Length ~ Sepal.Width
-#> <environment: 0x5597eae92b98>
+#> <environment: 0x55870bbff240>
 #> 
 #> $random
 #> ~1 | Species
-#> <environment: 0x5597e8612070>
+#> <environment: 0x55870a6779e8>
 #> 
 #> attr(,"class")
 #> [1] "insight_formula" "list"           
