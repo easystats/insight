@@ -482,8 +482,10 @@
 }
 
 
+# link name of cumulative link models, `polr` and `svyolr` store it as "method"
 .get_ordinal_link <- function(x) {
-  switch(x$link, logistic = "logit", cloglog = "log", x$link)
+  link <- if (inherits(x, c("polr", "svyolr"))) x$method else x$link
+  switch(link, logistic = "logit", link)
 }
 
 

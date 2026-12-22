@@ -2,6 +2,22 @@
 
 ## Bug fixes
 
+* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
+  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
+  `link_function()` returned the log-link for `polr` and `svyolr` models with
+  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
+  `ordinal_weightit` models with `"cloglog"` link.
+
+* `link_function()`, `link_inverse()` and `model_info()` now support the
+  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+
+* `get_predicted()` for `polr` models used the logit link to compute confidence
+  intervals for all methods. For other methods than `"logistic"`, many intervals
+  did not include the predicted probability.
+
+* `get_variance()` now returns the residual variance of `clmm` models with
+  `"cloglog"` or `"loglog"` link.
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 

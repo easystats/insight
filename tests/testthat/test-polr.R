@@ -174,3 +174,95 @@ test_that("get_predicted", {
   expect_named(p1, c("Row", "Type", "Response", "Predicted"))
   expect_identical(dim(p1), c(12L, 4L))
 })
+
+test_that("link functions, all methods", {
+  nd <- expand.grid(
+    Infl = levels(housing$Infl),
+    Type = levels(housing$Type),
+    Cont = levels(housing$Cont)
+  )
+  X <- model.matrix(~ Infl + Type + Cont, nd)[, -1]
+  for (method in c("logistic", "probit", "cloglog", "loglog", "cauchit")) {
+    m <- MASS::polr(
+      Sat ~ Infl + Type + Cont,
+      data = housing,
+      weights = Freq,
+      method = method,
+      Hess = TRUE,
+      # the default starting values fail for "cauchit"
+      start = c(coef(m1), m1$zeta)
+    )
+    linkinv <- link_inverse(m)
+    expect_equal(link_function(m)(linkinv(0.7)), 0.7, tolerance = 1e-6)
+    cumulative <- t(apply(predict(m, nd, type = "probs"), 1, cumsum))[, 1:2]
+    expect_equal(
+      linkinv(outer(-drop(X %*% coef(m)), m$zeta, "+")),
+      cumulative,
+      tolerance = 1e-6,
+      ignore_attr = TRUE
+    )
+    expect_identical(
+      model_info(m)$link_function,
+      if (method == "logistic") "logit" else method
+    )
+  }
+})
+
+test_that("get_predicted, confidence intervals include predictions for all methods", {
+  nd <- unique(housing[c("Infl", "Type", "Cont")])
+  for (method in c("logistic", "probit", "cloglog", "loglog", "cauchit")) {
+    m <- MASS::polr(
+      Sat ~ Infl + Type + Cont,
+      data = housing,
+      weights = Freq,
+      method = method,
+      Hess = TRUE,
+      start = c(coef(m1), m1$zeta)
+    )
+    out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
+    expect_identical(nrow(out), 72L)
+    # limits equal the prediction if all predictors are at their reference level
+    expect_true(all(out$CI_low <= out$Predicted + 1e-8))
+    expect_true(all(out$CI_high >= out$Predicted - 1e-8))
+    # intervals are symmetric on the link scale
+    linkfun <- link_function(m)
+    expect_equal(
+      linkfun(out$CI_high) - linkfun(out$Predicted),
+      linkfun(out$Predicted) - linkfun(out$CI_low),
+      tolerance = 1e-5
+    )
+  }
+})
+
+test_that("link functions, svyolr", {
+  skip_if_not_installed("survey")
+  design <- survey::svydesign(ids = ~1, weights = ~Freq, data = housing)
+  nd <- expand.grid(
+    Infl = levels(housing$Infl),
+    Type = levels(housing$Type),
+    Cont = levels(housing$Cont)
+  )
+  X <- model.matrix(~ Infl + Type + Cont, nd)[, -1]
+  # svyolr() has no "loglog" method for these designs
+  for (method in c("logistic", "probit", "cloglog", "cauchit")) {
+    m <- survey::svyolr(Sat ~ Infl + Type + Cont, design = design, method = method)
+    linkinv <- link_inverse(m)
+    expect_equal(link_function(m)(linkinv(0.7)), 0.7, tolerance = 1e-6)
+    expect_identical(
+      model_info(m)$link_function,
+      if (method == "logistic") "logit" else method
+    )
+    # survey 4.5 fits "cloglog" with the distribution function of the "loglog"
+    # link, but predicts with the "cloglog" link
+    if (method == "cloglog") {
+      next
+    }
+    cumulative <- t(apply(predict(m, newdata = nd, type = "probs"), 1, cumsum))[, 1:2]
+    expect_equal(
+      linkinv(outer(-drop(X %*% coef(m)[colnames(X)]), m$zeta, "+")),
+      cumulative,
+      tolerance = 1e-6,
+      ignore_attr = TRUE
+    )
+  }
+})

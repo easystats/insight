@@ -484,12 +484,12 @@ model_info.blavaan <- model_info.lavaan
 
 #' @export
 model_info.clm <- function(x, verbose = TRUE, ...) {
-  faminfo <- stats::binomial(link = .get_ordinal_link(x))
+  link <- .get_ordinal_link(x)
   .retrieve_model_info(
     x = x,
-    fitfam = faminfo$family,
-    logit.link = faminfo$link == "logit",
-    link.fun = faminfo$link,
+    fitfam = "binomial",
+    logit.link = link == "logit",
+    link.fun = link,
     verbose = verbose,
     ...
   )
@@ -508,26 +508,16 @@ model_info.serp <- model_info.clm
 model_info.mixor <- model_info.clm
 
 #' @export
-model_info.fastglm_ordinal <- function(x, verbose = TRUE, ...) {
-  faminfo <- stats::binomial(link = x$link)
-  .retrieve_model_info(
-    x = x,
-    fitfam = faminfo$family,
-    logit.link = faminfo$link == "logit",
-    link.fun = faminfo$link,
-    verbose = verbose,
-    ...
-  )
-}
+model_info.fastglm_ordinal <- model_info.clm
 
 #' @export
 model_info.ordinal_weightit <- function(x, verbose = TRUE, ...) {
-  faminfo <- stats::binomial(link = .get_ordinal_link(x$family))
+  link <- .get_ordinal_link(x$family)
   .retrieve_model_info(
     x = x,
-    fitfam = faminfo$family,
-    logit.link = faminfo$link == "logit",
-    link.fun = faminfo$link,
+    fitfam = "binomial",
+    logit.link = link == "logit",
+    link.fun = link,
     verbose = verbose,
     ...
   )
@@ -1507,16 +1497,12 @@ model_info.MCMCglmm <- function(x, ...) {
 
 #' @export
 model_info.polr <- function(x, ...) {
-  link <- x$method
-  if (link == "logistic") {
-    link <- "logit"
-  }
-  faminfo <- stats::binomial(link = link)
+  link <- .get_ordinal_link(x)
   .retrieve_model_info(
     x = x,
-    fitfam = faminfo$family,
-    logit.link = faminfo$link == "logit",
-    link.fun = faminfo$link,
+    fitfam = "binomial",
+    logit.link = link == "logit",
+    link.fun = link,
     ...
   )
 }
@@ -1571,13 +1557,12 @@ model_info.orm <- function(x, ...) {
 
 #' @export
 model_info.svyolr <- function(x, ...) {
-  l <- switch(x$method, logistic = "logit", x$method)
-  faminfo <- stats::binomial(link = l)
+  link <- .get_ordinal_link(x)
   .retrieve_model_info(
     x = x,
-    fitfam = faminfo$family,
-    logit.link = faminfo$link == "logit",
-    link.fun = faminfo$link,
+    fitfam = "binomial",
+    logit.link = link == "logit",
+    link.fun = link,
     ...
   )
 }

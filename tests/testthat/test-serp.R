@@ -475,3 +475,18 @@ test_that("get_statistic", {
     ignore_attr = TRUE
   )
 })
+
+test_that("link functions, all links", {
+  for (link in c("logit", "probit", "cloglog", "loglog", "cauchit")) {
+    m <- serp::serp(
+      rating ~ temp + contact,
+      slope = "parallel",
+      link = link,
+      reverse = FALSE,
+      data = wine
+    )
+    linkinv <- link_inverse(m)
+    expect_equal(link_function(m)(linkinv(0.7)), 0.7, tolerance = 1e-6)
+    expect_identical(model_info(m)$link_function, link)
+  }
+})
