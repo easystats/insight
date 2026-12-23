@@ -977,7 +977,7 @@ test_that("get_modelmatrix - new data, glmmTMB", {
   nd <- data.frame(x = 3:4, f = "lo", stringsAsFactors = FALSE)
   expect_equal(get_modelmatrix(m, data = nd), cbind(1, 3:4), ignore_attr = TRUE)
   # component that the model does not have
-  expect_identical(ncol(get_modelmatrix(m, data = nd, component = "disp")), 0L)
+  expect_shape(get_modelmatrix(m, data = nd, component = "disp"), ncol = 0L)
 })
 
 test_that("get_modelmatrix - new data, MixMod", {
