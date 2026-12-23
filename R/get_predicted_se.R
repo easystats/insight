@@ -58,9 +58,8 @@ get_predicted_se <- function(
     return(NULL)
   }
 
-  # some tweaking for multinomial / ordinal models, and for models with a scale
-  # parameter in the variance-covariance matrix
-  if (inherits(x, c("polr", "survreg"))) {
+  # some tweaking for multinomial / ordinal models
+  if (inherits(x, "polr")) {
     keep <- intersect(colnames(mm), colnames(vcovmat))
     vcovmat <- vcovmat[keep, keep, drop = FALSE]
     mm <- mm[, keep, drop = FALSE]
@@ -125,11 +124,15 @@ get_predicted_se <- function(
   # add sigma to standard errors, i.e. confidence or prediction intervals
   ci_type <- match.arg(ci_type, c("confidence", "prediction"))
   if (ci_type == "prediction") {
+    residual_variance <- NULL
     if (is_mixed_model(x)) {
-      se <- sqrt(var_diag + get_variance_residual(x))
-    } else {
-      se <- sqrt(var_diag + get_sigma(x)^2)
+      residual_variance <- get_variance_residual(x)
     }
+    # GEE models have a grouping factor, but no variance components
+    if (is.null(residual_variance)) {
+      residual_variance <- get_sigma(x)^2
+    }
+    se <- sqrt(var_diag + residual_variance)
   } else {
     se <- sqrt(var_diag)
   }
@@ -254,7 +257,21 @@ get_predicted_se <- function(
 
   # fix rank deficiency
   if (ncol(vcovmat) < ncol(mm)) {
-    mm <- mm[, intersect(colnames(mm), colnames(vcovmat))]
+    mm <- mm[, intersect(colnames(mm), colnames(vcovmat)), drop = FALSE]
+  }
+
+  # predict() for svyglm() models drops rows with missing values. In character
+  # vectors, these are also missing if the factor of the model has a level NA
+  if (inherits(x, "svyglm") && !is.null(data)) {
+    predictors <- intersect(
+      find_predictors(x, flatten = TRUE, verbose = FALSE),
+      colnames(data)
+    )
+    keep <- stats::complete.cases(mm)
+    if (length(predictors) && nrow(mm) == nrow(data)) {
+      keep <- keep & stats::complete.cases(data[predictors])
+    }
+    mm <- mm[keep, , drop = FALSE]
   }
 
   mm

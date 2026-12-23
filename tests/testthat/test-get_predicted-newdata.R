@@ -343,17 +343,66 @@ test_that("get_predicted - standard errors for any type of factor in new data", 
   expect_pnd_se(robustbase::glmrob(b ~ x + f, data = d_pnd, family = binomial()))
 })
 
-test_that("get_predicted - standard errors for survreg with estimated scale", {
-  skip_if_not_installed("survival")
+test_that("get_predicted - standard errors, special cases of new data", {
   d_pnd <- pnd_fixture_sum()
-  m <- survival::survreg(survival::Surv(exp(y)) ~ x + f, data = d_pnd)
-  expect_pnd_se(m)
-  # intervals on the response scale
-  nd <- data.frame(x = 0.5, f = "c")
+  se <- function(model, nd, ...) {
+    as.data.frame(get_predicted(model, data = nd, ci = 0.95, ...))$SE
+  }
+
+  # variables for weights are not in the new data, basis of poly()
+  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"))
+  d_pnd$w <- rep(1:2, 60)
+  m <- glm(b ~ poly(x, 2) + f, data = d_pnd, weights = w, family = quasibinomial())
+  expected <- predict(m, newdata = nd, se.fit = TRUE)$se.fit
+  expect_equal(
+    se(m, nd, predict = "link"),
+    expected,
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+
+  # one row, more coefficients in the design matrix than in the covariance matrix
+  d_pnd$f2 <- d_pnd$f
+  m <- lm(y ~ f + f2, data = d_pnd)
+  nd <- data.frame(f = "a", f2 = "a")
+  expected <- suppressWarnings(predict(m, newdata = nd, se.fit = TRUE)$se.fit)
+  out <- suppressWarnings(se(m, nd, verbose = FALSE))
+  expect_equal(out, expected, tolerance = 1e-4, ignore_attr = TRUE)
+
+  # covariance matrix of another model
+  m <- lm(y ~ x, data = d_pnd)
+  expect_warning(se(m, data.frame(x = 1), vcov = diag(3)), "non-conformable")
+
+  skip_if_not_installed("geepack")
+  m <- geepack::geeglm(y ~ x + f, id = grp, data = d_pnd[order(d_pnd$grp), ])
+  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"))
+  variance <- se(m, nd, predict = "link", verbose = FALSE)^2 + get_sigma(m)^2
+  out <- se(m, nd, predict = "prediction", verbose = FALSE)
+  expect_equal(out, sqrt(variance), tolerance = 1e-4, ignore_attr = TRUE)
+})
+
+test_that("get_predicted - svyglm with missing values in new data", {
+  skip_if_not_installed("survey")
+  d_pnd <- pnd_fixture_sum()
+  d_pnd$w <- 1
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d_pnd)
+  m <- survey::svyglm(y ~ x + f, design = design)
+  nd <- data.frame(x = c(0.5, NA, 1), f = c("c", "b", "a"))
   out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
-  pr <- predict(m, newdata = nd, type = "link", se.fit = TRUE)
-  limits <- exp(pr$fit + c(-1, 1) * qnorm(0.975) * pr$se.fit)
-  expect_equal(c(out$CI_low, out$CI_high), limits, tolerance = 1e-4, ignore_attr = TRUE)
+  expected <- predict(m, newdata = nd[-2, ])
+  expect_equal(out$Predicted, as.vector(expected), tolerance = 1e-4)
+  expect_equal(out$SE, survey::SE(expected), tolerance = 1e-4, ignore_attr = TRUE)
+
+  # missing values are a level of the factor
+  d_pnd$f[1:10] <- NA
+  d_pnd$f <- addNA(d_pnd$f)
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d_pnd)
+  m <- survey::svyglm(y ~ x + f, design = design)
+  nd <- data.frame(x = c(0.5, 1, 1), f = c("c", NA, "a"))
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
+  expected <- predict(m, newdata = nd)
+  expect_equal(out$Predicted, as.vector(expected), tolerance = 1e-4)
+  expect_equal(out$SE, survey::SE(expected), tolerance = 1e-4, ignore_attr = TRUE)
 })
 
 test_that("get_predicted - intervals of zero-inflated models for any type of factor in new data", {
@@ -382,4 +431,10 @@ test_that("get_predicted - intervals of zero-inflated models for any type of fac
     m <- fun(k ~ x + I(x^2) + f | f, data = d_treatment)
     expect_equal(predict_zi(m, all_levels), expected, tolerance = 0.05)
   }
+
+  # models without model frame
+  m <- pscl::zeroinfl(k ~ x + f | f, data = d_pnd)
+  expected <- predict_zi(m, all_levels)
+  m <- pscl::zeroinfl(k ~ x + f | f, data = d_pnd, model = FALSE)
+  expect_equal(predict_zi(m, c("c", "a")), expected, tolerance = 1e-6)
 })

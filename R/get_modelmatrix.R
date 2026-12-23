@@ -32,12 +32,35 @@ get_modelmatrix.default <- function(x, data = NULL, ...) {
 
 
 #' @export
+get_modelmatrix.lm <- function(x, data = NULL, ...) {
+  # other classes that extend "lm" or "glm" can have own model.matrix() methods
+  if (is.null(data) || !class(x)[1] %in% c("lm", "glm", "negbin", "geeglm")) {
+    return(get_modelmatrix.default(x, data = data, ...))
+  }
+  get_modelmatrix.rq(x, data = data, ...)
+}
+
+#' @export
+get_modelmatrix.gam <- function(x, data = NULL, ...) {
+  # "gamlss" also extends "gam", but has an own model.matrix() method
+  if (is.null(data) || inherits(x, "gamlss")) {
+    return(get_modelmatrix.default(x, data = data, ...))
+  }
+  # model.matrix() for gam objects ignores the `data` argument
+  stats::predict(x, newdata = data, type = "lpmatrix", ...)
+}
+
+#' @export
 get_modelmatrix.merMod <- function(x, data = NULL, ...) {
   mm <- stats::model.matrix(object = x, ...)
   if (is.null(data)) {
     return(mm)
   }
+  if (inherits(x, "nlmerMod")) {
+    format_error("The `data` argument is not supported for nonlinear mixed models.")
+  }
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(stats::terms(x)),
     model_data = stats::model.frame(x),
     model_contrasts = attr(mm, "contrasts"),
@@ -50,10 +73,12 @@ get_modelmatrix.merMod <- function(x, data = NULL, ...) {
 get_modelmatrix.glmmTMB <- function(x, data = NULL, component = "cond", ...) {
   # model.matrix() for glmmTMB objects ignores the `data` argument
   mm <- stats::model.matrix(object = x, component = component, ...)
-  if (is.null(data)) {
+  # models without this component have no columns
+  if (is.null(data) || ncol(mm) == 0) {
     return(mm)
   }
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(stats::terms(x, component = component)),
     model_data = stats::model.frame(x),
     model_contrasts = attr(mm, "contrasts"),
@@ -72,6 +97,7 @@ get_modelmatrix.MixMod <- function(x, data = NULL, type = "fixed", ...) {
   zero_part <- type == "zi_fixed"
   model_terms <- if (zero_part) x$Terms$termsX_zi else x$Terms$termsX
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(model_terms),
     model_data = if (zero_part) x$model_frames$mfX_zi else x$model_frames$mfX,
     model_contrasts = attr(mm, "contrasts"),
@@ -86,13 +112,17 @@ get_modelmatrix.rq <- function(x, data = NULL, ...) {
     return(stats::model.matrix(object = x, ...))
   }
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(stats::terms(x)),
-    model_data = .safe(stats::model.frame(x), get_data(x, verbose = FALSE)),
+    model_data = .safe(stats::model.frame(x)),
     model_contrasts = x$contrasts,
     data = as.data.frame(data),
     ...
   )
 }
+
+#' @export
+get_modelmatrix.lmrob <- get_modelmatrix.rq
 
 #' @export
 get_modelmatrix.glmrob <- get_modelmatrix.rq
@@ -116,11 +146,17 @@ get_modelmatrix.zeroinfl <- function(x, data = NULL, model = "count", ...) {
   if (is.null(data)) {
     return(stats::model.matrix(object = x, model = model, ...))
   }
+  # models fitted with `model = FALSE` have no model frame
+  model_data <- x$model
+  if (is.null(model_data)) {
+    model_data <- lapply(x$levels, function(i) factor(i, levels = i))
+  }
   # only the terms of the full model have the basis of terms like poly()
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(x$terms[[model]]),
     frame_terms = stats::delete.response(x$terms$full),
-    model_data = stats::model.frame(x),
+    model_data = model_data,
     model_contrasts = x$contrasts[[model]],
     data = data,
     ...
@@ -267,6 +303,7 @@ get_modelmatrix.lme <- function(x, ...) {
   # of terms like poly() for new data, and model.matrix() methods for lme
   # objects from other packages (like MuMIn) ignore `data` and `contrasts.arg`
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::terms(x),
     model_data = get_data(x, verbose = FALSE),
     model_contrasts = x$contrasts,
@@ -283,6 +320,7 @@ get_modelmatrix.glmmPQL <- function(x, ...) {
   # fit, which is not in the data. The model matrix does not need the
   # response, so we remove it from the terms.
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(stats::terms(x)),
     model_data = get_data(x, verbose = FALSE),
     model_contrasts = x$contrasts,
@@ -301,6 +339,7 @@ get_modelmatrix.clmm <- function(x, ...) {
     model_data <- get_data(x, verbose = FALSE)
   }
   .modelmatrix_model_contrasts(
+    model = x,
     object = stats::delete.response(stats::terms(x)),
     model_data = model_data,
     model_contrasts = x$contrasts,
@@ -681,6 +720,7 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
 # user provides no `data` argument, `model_contrasts` are the contrasts the
 # model was fitted with, and `frame_terms` are the terms for the model frame.
 .modelmatrix_model_contrasts <- function(
+  model,
   object,
   model_data,
   model_contrasts = NULL,
@@ -701,6 +741,9 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
     # vectors are converted to factors by model.matrix(), so they need
     # the levels from the model data, too. Ordered factors stay ordered,
     # so that they get the polynomial contrasts of the model.
+    # The model frame has the levels of terms like factor(x), but not of the
+    # variables in terms like relevel(x, ref = "a").
+    model_data <- c(as.list(model_data), as.list(get_data(model, verbose = FALSE)))
     is_categorical <- function(i) is.factor(i) || is.character(i)
     for (i in intersect(names(Filter(is_categorical, model_data)), colnames(dots$data))) {
       dots$data[[i]] <- factor(
@@ -712,13 +755,14 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
     # model.matrix() drops rows with missing values, which includes levels
     # that the model data does not have. We keep these rows, so that the
     # model matrix has one row per row of the new data. Model frames also have
-    # the levels of terms like factor(x).
-    dots$data <- stats::model.frame(
+    # the levels of terms like factor(x). The contrasts are set below, so we
+    # suppress the warning that they are dropped here.
+    dots$data <- suppressWarnings(stats::model.frame(
       frame_terms,
       data = dots$data,
       na.action = stats::na.pass,
       xlev = .safe(stats::.getXlevels(frame_terms, model_data))
-    )
+    ))
   }
   do.call(stats::model.matrix, c(list(object = object), dots))
 }
@@ -726,13 +770,7 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
 
 .pad_modelmatrix_unpad <- function(x, data, ...) {
   data <- .pad_modelmatrix(x = x, data = data)
-  # Keep missing model variables for lm and glm. Auxiliary columns such as
-  # weights can still need a placeholder to build the model matrix.
-  columns <- names(data)
-  if (class(x)[1] %in% c("lm", "glm")) {
-    columns <- setdiff(columns, all.vars(stats::terms(x)))
-  }
-  for (n in columns) {
+  for (n in names(data)) {
     if (all(is.na(data[[n]]))) {
       data[[n]] <- 1
     }
@@ -741,7 +779,7 @@ get_modelmatrix.BFBayesFactor <- function(x, ...) {
   # match the rows of `data` (and the padding rows can be removed)
   attr(data, "na.action") <- stats::na.pass
   # model.matrix() ignores `data` if the model has a stored design matrix
-  if (inherits(x, c("lm", "glm", "lmrob"))) {
+  if (inherits(x, "lm")) {
     x$x <- NULL
   }
   mm <- stats::model.matrix(object = x, data = data, ...)

@@ -932,12 +932,33 @@ test_that("get_modelmatrix - new data, lm and glm", {
   # with stored design matrix
   expect_mml_matrix(lm(y ~ f + x, data = d_mml, x = TRUE))
   expect_mml_matrix(glm(b ~ f + x, data = d_mml, family = binomial(), x = TRUE))
+
+  # new data need no variables for weights, and poly() keeps its basis
+  nd <- data.frame(x = 3:4)
+  basis <- cbind(1, predict(poly(d_mml$x, 2), 3:4))
+  m <- lm(y ~ poly(x, 2), data = d_mml, weights = w)
+  expect_equal(get_modelmatrix(m, data = nd), basis, ignore_attr = TRUE)
+  m <- glm(b ~ poly(x, 2), data = d_mml, weights = w, family = binomial())
+  expect_equal(get_modelmatrix(m, data = nd), basis, ignore_attr = TRUE)
+})
+
+test_that("get_modelmatrix - new data, gam", {
+  skip_if_not_installed("mgcv")
+  m <- mgcv::gam(y ~ s(x) + f, data = mml_fixture())
+  nd <- data.frame(x = c(0, 1), f = c("hi", "lo"))
+  out <- get_modelmatrix(m, data = nd)
+  expect_equal(drop(out %*% coef(m)), predict(m, newdata = nd), ignore_attr = TRUE)
 })
 
 test_that("get_modelmatrix - new data, merMod", {
   skip_if_not_installed("lme4")
   d_mml <- mml_fixture()
   expect_mml_matrix(lme4::lmer(y ~ f + x + (1 | id), data = d_mml))
+  # levels of factors that are created in the formula
+  d_mml$code <- as.integer(d_mml$f)
+  m <- lme4::lmer(y ~ factor(code) + x + (1 | id), data = d_mml)
+  out <- get_modelmatrix(m, data = data.frame(x = 3:4, code = 3))
+  expect_equal(out, cbind(1, 0, 1, 3:4), ignore_attr = TRUE)
 })
 
 test_that("get_modelmatrix - new data, glmmTMB", {
@@ -948,6 +969,8 @@ test_that("get_modelmatrix - new data, glmmTMB", {
   expect_mml_matrix(m, component = "zi")
   nd <- data.frame(x = 3:4, f = "lo")
   expect_equal(get_modelmatrix(m, data = nd), cbind(1, 3:4), ignore_attr = TRUE)
+  # component that the model does not have
+  expect_identical(ncol(get_modelmatrix(m, data = nd, component = "disp")), 0L)
 })
 
 test_that("get_modelmatrix - new data, MixMod", {
@@ -994,10 +1017,20 @@ test_that("get_modelmatrix - new data, lmrob and glmrob", {
   d_mml <- mml_fixture()
   expect_mml_matrix(robustbase::lmrob(y ~ f + x, data = d_mml))
   expect_mml_matrix(robustbase::glmrob(b ~ f + x, data = d_mml, family = binomial()))
+  m <- robustbase::lmrob(y ~ poly(x, 2), data = d_mml)
+  basis <- cbind(1, predict(poly(d_mml$x, 2), 3:4))
+  expect_equal(get_modelmatrix(m, data = data.frame(x = 3:4)), basis, ignore_attr = TRUE)
 })
 
 test_that("get_modelmatrix - new data, survey models", {
   skip_if_not_installed("survey")
-  design <- survey::svydesign(ids = ~1, weights = ~w, data = mml_fixture())
+  d_mml <- mml_fixture()
+  d_mml$ordered_y <- cut(d_mml$y, 3)
+  d_mml$time <- exp(d_mml$y)
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d_mml)
   expect_mml_matrix(survey::svyglm(y ~ f + x, design = design))
+  expect_mml_matrix(survey::svyolr(ordered_y ~ f + x, design = design))
+  skip_if_not_installed("survival")
+  expect_mml_matrix(survey::svycoxph(survival::Surv(time) ~ f + x, design = design))
+  expect_mml_matrix(survey::svysurvreg(survival::Surv(time) ~ f + x, design = design))
 })
