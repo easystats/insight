@@ -898,3 +898,106 @@ test_that("get_modelmatrix - brmsfit fixtures, interactions and transformations"
     ignore_attr = TRUE
   )
 })
+
+
+# levels and contrasts of the model for new data ----
+
+# data names that no other test file uses
+mml_fixture <- function() {
+  set.seed(123)
+  d_mml <- data.frame(
+    f = factor(rep(c("lo", "mid", "hi"), 60), levels = c("lo", "mid", "hi")),
+    x = rnorm(180),
+    id = factor(rep(1:15, each = 12)),
+    w = 1
+  )
+  d_mml$y <- as.numeric(d_mml$f) + d_mml$x + rnorm(180)
+  d_mml$b <- as.integer(d_mml$y > 2)
+  d_mml$k <- rpois(180, exp(d_mml$y / 4)) * rep(c(0, 1, 1, 1), 45)
+  stats::contrasts(d_mml$f) <- stats::contr.sum(3)
+  d_mml
+}
+
+expect_mml_matrix <- function(model, ...) {
+  nd <- data.frame(y = 0, b = 0, k = 0, x = c(0, 1), f = c("hi", "lo"))
+  # sum contrasts use the code -1 for the last level
+  out <- get_modelmatrix(model, data = nd, ...)
+  expect_equal(out, cbind(1, c(-1, 1), c(-1, 0), c(0, 1)), ignore_attr = TRUE)
+}
+
+test_that("get_modelmatrix - new data, lm and glm", {
+  d_mml <- mml_fixture()
+  expect_mml_matrix(lm(y ~ f + x, data = d_mml))
+  expect_mml_matrix(glm(b ~ f + x, data = d_mml, family = binomial()))
+  # with stored design matrix
+  expect_mml_matrix(lm(y ~ f + x, data = d_mml, x = TRUE))
+  expect_mml_matrix(glm(b ~ f + x, data = d_mml, family = binomial(), x = TRUE))
+})
+
+test_that("get_modelmatrix - new data, merMod", {
+  skip_if_not_installed("lme4")
+  d_mml <- mml_fixture()
+  expect_mml_matrix(lme4::lmer(y ~ f + x + (1 | id), data = d_mml))
+})
+
+test_that("get_modelmatrix - new data, glmmTMB", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  d_mml <- mml_fixture()
+  m <- glmmTMB::glmmTMB(k ~ x, ziformula = ~ f + x, data = d_mml, family = poisson())
+  expect_mml_matrix(m, component = "zi")
+  nd <- data.frame(x = 3:4, f = "lo")
+  expect_equal(get_modelmatrix(m, data = nd), cbind(1, 3:4), ignore_attr = TRUE)
+})
+
+test_that("get_modelmatrix - new data, MixMod", {
+  skip_on_cran()
+  skip_if_not_installed("GLMMadaptive")
+  d_mml <- mml_fixture()
+  m <- GLMMadaptive::mixed_model(
+    k ~ f + x,
+    random = ~ 1 | id,
+    data = d_mml,
+    family = GLMMadaptive::zi.poisson(),
+    zi_fixed = ~x
+  )
+  # mixed_model() always uses treatment contrasts
+  nd <- data.frame(x = 3:4, f = c("hi", "lo"))
+  expect_equal(get_modelmatrix(m, data = nd), cbind(1, 0, 1:0, 3:4), ignore_attr = TRUE)
+  expect_equal(
+    get_modelmatrix(m, data = nd, type = "zi_fixed"),
+    cbind(1, 3:4),
+    ignore_attr = TRUE
+  )
+})
+
+test_that("get_modelmatrix - new data, zeroinfl and hurdle", {
+  skip_if_not_installed("pscl")
+  d_mml <- mml_fixture()
+  for (fun in list(pscl::zeroinfl, pscl::hurdle)) {
+    m <- fun(k ~ f + x | poly(x, 2), data = d_mml)
+    expect_mml_matrix(m)
+    basis <- cbind(1, predict(poly(d_mml$x, 2), 3:4))
+    out <- get_modelmatrix(m, data = data.frame(x = 3:4, f = "lo"), model = "zero")
+    expect_equal(out, basis, ignore_attr = TRUE)
+  }
+})
+
+test_that("get_modelmatrix - new data, rq", {
+  skip_if_not_installed("quantreg")
+  d_mml <- mml_fixture()
+  expect_mml_matrix(quantreg::rq(y ~ f + x, data = d_mml))
+})
+
+test_that("get_modelmatrix - new data, lmrob and glmrob", {
+  skip_if_not_installed("robustbase")
+  d_mml <- mml_fixture()
+  expect_mml_matrix(robustbase::lmrob(y ~ f + x, data = d_mml))
+  expect_mml_matrix(robustbase::glmrob(b ~ f + x, data = d_mml, family = binomial()))
+})
+
+test_that("get_modelmatrix - new data, survey models", {
+  skip_if_not_installed("survey")
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = mml_fixture())
+  expect_mml_matrix(survey::svyglm(y ~ f + x, design = design))
+})

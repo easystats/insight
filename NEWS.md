@@ -8,6 +8,23 @@
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
 
+* `get_modelmatrix()` with new data now uses the factor levels and contrasts of
+  the model for `merMod`, `glmmTMB`, `MixMod`, `zeroinfl`, `hurdle`, `rq`,
+  `glmrob` and *survey* models, and `lm()` and `glm()` models accept character
+  vectors for factors. It returned rows of the model data for `glmmTMB`, `lmrob`
+  and `glmrob` models, and for models with a stored design matrix, such as
+  `lm(x = TRUE)`.
+
+* `get_predicted()` now returns correct standard errors and confidence intervals
+  for new data of these models. They were wrong for `merMod`, *pscl*, `rq` and
+  *survey* models with other contrasts than `contr.treatment()`, and missing if
+  factors in the new data were character vectors or did not have all levels.
+  Zero-inflated models with `poly()` terms and all zero-inflated `MixMod` models
+  had no intervals.
+
+* `get_predicted()` now returns standard errors and confidence intervals for
+  `survreg()` models with an estimated scale parameter.
+
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
 

@@ -292,3 +292,94 @@ test_that("get_predicted - zero-inflated glmmTMB and zeroinfl, `newdata` gives t
   with_newdata <- get_predicted(models$glmmTMB, newdata = nd_zipnd2, iterations = 5)
   expect_equal(with_newdata, with_data, tolerance = 1e-10, ignore_attr = TRUE)
 })
+
+
+# factors with other levels or types than in the model data ----
+
+# compares standard errors on the link scale with sqrt(diag(X V X'))
+expect_pnd_se <- function(model, V = stats::vcov(model)) {
+  # rows for the levels "c" and "a" of a factor with sum contrasts
+  X <- cbind(1, c(0.5, 1), c(-1, 1), c(-1, 0))
+  expected <- sqrt(diag(X %*% as.matrix(V)[1:4, 1:4] %*% t(X)))
+  for (f in list(
+    c("c", "a"),
+    factor(c("c", "a")),
+    factor(c("c", "a"), levels = c("c", "b", "a"))
+  )) {
+    out <- get_predicted(
+      model,
+      data = data.frame(x = c(0.5, 1), f = f),
+      predict = "link",
+      ci = 0.95,
+      include_random = FALSE
+    )
+    expect_equal(as.data.frame(out)$SE, expected, tolerance = 1e-4, ignore_attr = TRUE)
+  }
+}
+
+pnd_fixture_sum <- function() {
+  d_pnd <- pnd_fixture()
+  stats::contrasts(d_pnd$f) <- stats::contr.sum(3)
+  d_pnd$b <- as.integer(d_pnd$y > 3)
+  d_pnd$k <- rpois(120, exp(d_pnd$y / 4)) * rep(c(0, 1, 1, 1), 30)
+  d_pnd
+}
+
+test_that("get_predicted - standard errors for any type of factor in new data", {
+  d_pnd <- pnd_fixture_sum()
+  expect_pnd_se(lm(y ~ x + f, data = d_pnd))
+  expect_pnd_se(lm(y ~ x + f, data = d_pnd, x = TRUE))
+  expect_pnd_se(glm(b ~ x + f, data = d_pnd, family = binomial()))
+
+  skip_if_not_installed("lme4")
+  expect_pnd_se(lme4::lmer(y ~ x + f + (1 | grp), data = d_pnd))
+
+  skip_if_not_installed("quantreg")
+  m <- quantreg::rq(y ~ x + f, data = d_pnd)
+  expect_pnd_se(m, V = get_varcov(m))
+
+  skip_if_not_installed("robustbase")
+  expect_pnd_se(robustbase::lmrob(y ~ x + f, data = d_pnd))
+  expect_pnd_se(robustbase::glmrob(b ~ x + f, data = d_pnd, family = binomial()))
+})
+
+test_that("get_predicted - standard errors for survreg with estimated scale", {
+  skip_if_not_installed("survival")
+  d_pnd <- pnd_fixture_sum()
+  m <- survival::survreg(survival::Surv(exp(y)) ~ x + f, data = d_pnd)
+  expect_pnd_se(m)
+  # intervals on the response scale
+  nd <- data.frame(x = 0.5, f = "c")
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
+  pr <- predict(m, newdata = nd, type = "link", se.fit = TRUE)
+  limits <- exp(pr$fit + c(-1, 1) * qnorm(0.975) * pr$se.fit)
+  expect_equal(c(out$CI_low, out$CI_high), limits, tolerance = 1e-4, ignore_attr = TRUE)
+})
+
+test_that("get_predicted - intervals of zero-inflated models for any type of factor in new data", {
+  skip_on_cran()
+  skip_if_not_installed("pscl")
+  d_pnd <- pnd_fixture_sum()
+  predict_zi <- function(model, f) {
+    set.seed(1)
+    out <- get_predicted(
+      model,
+      data = data.frame(x = 1, f = f),
+      ci = 0.95,
+      include_random = FALSE,
+      iterations = 4000
+    )
+    as.data.frame(out)[c("Predicted", "SE", "CI_low", "CI_high")]
+  }
+  d_treatment <- d_pnd
+  stats::contrasts(d_treatment$f) <- stats::contr.treatment(3)
+  all_levels <- factor(c("c", "a"), levels = c("a", "b", "c"))
+  for (fun in list(pscl::zeroinfl, pscl::hurdle)) {
+    m <- fun(k ~ poly(x, 2) + f | f, data = d_pnd)
+    expected <- predict_zi(m, all_levels)
+    expect_equal(predict_zi(m, c("c", "a")), expected, tolerance = 1e-6)
+    # the same model with other contrasts and without poly()
+    m <- fun(k ~ x + I(x^2) + f | f, data = d_treatment)
+    expect_equal(predict_zi(m, all_levels), expected, tolerance = 0.05)
+  }
+})

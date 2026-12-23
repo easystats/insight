@@ -58,8 +58,9 @@ get_predicted_se <- function(
     return(NULL)
   }
 
-  # some tweaking for multinomial / ordinal models
-  if (inherits(x, "polr")) {
+  # some tweaking for multinomial / ordinal models, and for models with a scale
+  # parameter in the variance-covariance matrix
+  if (inherits(x, c("polr", "survreg"))) {
     keep <- intersect(colnames(mm), colnames(vcovmat))
     vcovmat <- vcovmat[keep, keep, drop = FALSE]
     mm <- mm[, keep, drop = FALSE]
@@ -179,7 +180,7 @@ get_predicted_se <- function(
     # terms.  When we do not need to drop offset terms, we call get_modelmatrix
     # on the model itself. The latter strategy is safer in cases where `data`
     # does not include all the levels of a factor variable.
-    if (inherits(x, c("zeroinfl", "hurdle", "zerotrunc", "MixMod"))) {
+    if (inherits(x, "zerotrunc")) {
       # model terms, required for model matrix
       model_terms <- tryCatch(stats::terms(x), error = function(e) {
         find_formula(x, verbose = FALSE)$conditional
