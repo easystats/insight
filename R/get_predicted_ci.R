@@ -530,7 +530,15 @@ get_predicted_ci.nlme <- function(
     # prediction. Else, the df vector is recycled against the predictions.
     dof <- .mmrm_df_per_obs(x, data = data)
   } else {
-    dof <- get_df(x, type = .check_df_type(ci_method))
+    df_type <- .check_df_type(ci_method)
+    dof <- get_df(x, type = df_type)
+    # For models with a chi-squared statistic, these are the degrees of freedom
+    # of this statistic, which must not be used for the t-distribution
+    if (
+      tolower(df_type) == "wald" && identical(find_statistic(x), "chi-squared statistic")
+    ) {
+      dof <- Inf
+    }
     # lme models have one df per coefficient, not one per prediction, so we
     # use the smallest one. Else, the df vector is recycled against the
     # predictions.
