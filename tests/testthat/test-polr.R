@@ -271,7 +271,7 @@ test_that("get_predicted, missing values and na.exclude", {
     Hess = TRUE
   )
   out <- as.data.frame(get_predicted(m, ci = 0.95))
-  expect_identical(nrow(out), 3L * nrow(housing_na))
+  expect_shape(out, nrow = 3L * nrow(housing_na))
   expect_identical(is.na(out$CI_low), out$Row %in% c(2, 5))
   expect_true(all(out$CI_low < out$Predicted & out$Predicted < out$CI_high, na.rm = TRUE))
 })
