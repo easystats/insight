@@ -749,13 +749,13 @@ test_that("get_data restores variables in scale() for models with subset", {
 
   # matrix with one center and one scale for each column, original data not available
   models <- local({
-    d <- mtcars
-    d$m <- as.matrix(mtcars[c("wt", "hp")])
+    d_matrix <- mtcars
+    d_matrix$m <- as.matrix(mtcars[c("wt", "hp")])
     out <- list(
-      lm(mpg ~ scale(m), data = d),
-      lm(mpg ~ scale(m), data = d, subset = gear < 5)
+      lm(mpg ~ scale(m), data = d_matrix),
+      lm(mpg ~ scale(m), data = d_matrix, subset = gear < 5)
     )
-    rm(d)
+    rm(d_matrix)
     out
   })
   out1 <- suppressWarnings(get_data(models[[1]], source = "frame"))

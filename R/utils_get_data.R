@@ -576,12 +576,16 @@
 # argument, and in packages like GLMMadaptive. The center and scale used to fit
 # the model are still stored in the "predvars" of the terms.
 .restore_scale_attributes <- function(mf, x = NULL) {
+  # e.g. models without zero-inflation component
+  if (is.null(mf)) {
+    return(mf)
+  }
   scaled <- vapply(
     mf,
     function(i) !is.null(attr(i, "scaled:center")) || !is.null(attr(i, "scaled:scale")),
     logical(1)
   )
-  if (!any(grepl("^scale\\(", colnames(mf)) & !scaled)) {
+  if (!any(startsWith(colnames(mf), "scale(") & !scaled)) {
     return(mf)
   }
   model_terms <- attr(mf, "terms")
@@ -593,10 +597,7 @@
   for (i in seq_along(predvars)) {
     term <- predvars[[i]]
     # same names as in "model.frame()"
-    column <- match(
-      paste(deparse(variables[[i]], width.cutoff = 500L), collapse = " "),
-      colnames(mf)
-    )
+    column <- match(safe_deparse(variables[[i]]), colnames(mf))
     if (
       is.call(term) &&
         identical(term[[1]], quote(scale)) &&

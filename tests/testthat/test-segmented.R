@@ -41,8 +41,8 @@ test_that("model_info", {
 
 test_that("get_data restores variables in scale()", {
   set.seed(1)
-  dat <- data.frame(x = 1:100, z = rgamma(100, 6, 1.2))
-  dat$y <- pmax(dat$x - 50, 0) + rnorm(100)
-  m <- segmented::segmented(lm(y ~ x + scale(z), data = dat), seg.Z = ~x, psi = 50)
-  expect_equal(get_data(m, source = "frame")$z, dat$z, ignore_attr = TRUE)
+  d_scaled <- data.frame(x = 1:100, z = rgamma(100, 6, 1.2))
+  d_scaled$y <- pmax(d_scaled$x - 50, 0) + rnorm(100)
+  m <- segmented::segmented(lm(y ~ x + scale(z), data = d_scaled), seg.Z = ~x, psi = 50)
+  expect_equal(get_data(m, source = "frame")$z, d_scaled$z, ignore_attr = TRUE)
 })
