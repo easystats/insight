@@ -2,6 +2,9 @@
 
 ## Bug fixes
 
+* `get_priors()` now names the priors of *rstanarm* negative binomial models,
+  so `parameters::model_parameters()` no longer fails on them (#1438).
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 
