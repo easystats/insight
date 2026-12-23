@@ -44,5 +44,8 @@ test_that("get_data restores variables in scale()", {
   d_scaled <- data.frame(x = 1:100, z = rgamma(100, 6, 1.2))
   d_scaled$y <- pmax(d_scaled$x - 50, 0) + rnorm(100)
   m <- segmented::segmented(lm(y ~ x + scale(z), data = d_scaled), seg.Z = ~x, psi = 50)
+  # segmented() drops predictors from the model frame if another package, e.g.
+  # logistf, has loaded "formula.tools", which changes as.character() for formulas
+  skip_if_not("scale(z)" %in% colnames(m$model))
   expect_equal(get_data(m, source = "frame")$z, d_scaled$z, ignore_attr = TRUE)
 })
