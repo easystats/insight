@@ -174,3 +174,104 @@ test_that("get_predicted", {
   expect_named(p1, c("Row", "Type", "Response", "Predicted"))
   expect_identical(dim(p1), c(12L, 4L))
 })
+
+test_that("get_predicted, confidence intervals equal those of ordinal::clm()", {
+  skip_if_not_installed("ordinal")
+  data(wine, package = "ordinal")
+  wine_grid <- unique(wine[c("temp", "contact")])
+  rownames(wine_grid) <- NULL
+  links <- c(
+    logistic = "logit",
+    probit = "probit",
+    cloglog = "cloglog",
+    loglog = "loglog"
+  )
+  for (i in names(links)) {
+    m_polr <- MASS::polr(rating ~ temp + contact, data = wine, method = i, Hess = TRUE)
+    m_clm <- ordinal::clm(rating ~ temp + contact, data = wine, link = links[[i]])
+    # with new data, one row of new data, and the model data
+    for (new_data in list(wine_grid, wine_grid[2, ], NULL)) {
+      out <- as.data.frame(get_predicted(m_polr, data = new_data, ci = 0.9))
+      expected <- as.data.frame(get_predicted(m_clm, data = new_data, ci = 0.9))
+      expected <- merge(out[c("Row", "Response")], expected, sort = FALSE)
+      for (j in c("Predicted", "SE", "CI_low", "CI_high")) {
+        expect_equal(out[[j]], expected[[j]], tolerance = 1e-2, ignore_attr = TRUE)
+      }
+    }
+  }
+})
+
+test_that("get_predicted, standard errors for user-defined covariance matrix", {
+  new_data <- data.frame(
+    Infl = "Low",
+    Type = c("Tower", "Atrium"),
+    Cont = "High",
+    stringsAsFactors = FALSE
+  )
+  out1 <- as.data.frame(get_predicted(m1, data = new_data, ci = 0.95))
+  out2 <- as.data.frame(get_predicted(
+    m1,
+    data = new_data,
+    ci = 0.95,
+    vcov = 4 * stats::vcov(m1)
+  ))
+  expect_equal(out2$SE, 2 * out1$SE, tolerance = 1e-6)
+  # unnamed matrix
+  out3 <- as.data.frame(get_predicted(
+    m1,
+    data = new_data,
+    ci = 0.95,
+    vcov = 4 * unname(stats::vcov(m1))
+  ))
+  expect_equal(out3$SE, 2 * out1$SE, tolerance = 1e-6)
+  # `vcov_args` is no abbreviation of `vcov`
+  expect_length(out1$SE, 6)
+  out4 <- as.data.frame(get_predicted(
+    m1,
+    data = new_data,
+    ci = 0.95,
+    vcov_args = list(type = "HC1")
+  ))
+  expect_equal(out4$SE, out1$SE, tolerance = 1e-6)
+  expect_warning(
+    get_predicted(m1, data = new_data, ci = 0.95, vcov = matrix(1)),
+    regex = "The\\s+reason\\s+was"
+  )
+  # list with one observation
+  one_row <- list(Infl = "Low", Type = "Tower", Cont = "High")
+  out5 <- as.data.frame(get_predicted(m1, data = one_row, ci = 0.95))
+  expect_equal(out5$SE, out1$SE[out1$Row == 1], tolerance = 1e-6)
+})
+
+test_that("get_predicted, several confidence levels", {
+  new_data <- data.frame(
+    Infl = "Low",
+    Type = c("Tower", "Atrium"),
+    Cont = "High",
+    stringsAsFactors = FALSE
+  )
+  out <- as.data.frame(get_predicted(m1, data = new_data, ci = c(0.8, 0.95)))
+  limits <- c("CI_low_0.8", "CI_high_0.8", "CI_low_0.95", "CI_high_0.95")
+  expect_true(all(c("SE", limits) %in% names(out)))
+  for (i in c(0.8, 0.95)) {
+    expected <- as.data.frame(get_predicted(m1, data = new_data, ci = i))
+    expect_equal(out[[paste0("CI_low_", i)]], expected$CI_low, tolerance = 1e-6)
+    expect_equal(out[[paste0("CI_high_", i)]], expected$CI_high, tolerance = 1e-6)
+  }
+})
+
+test_that("get_predicted, missing values and na.exclude", {
+  housing_na <- housing
+  housing_na$Infl[c(2, 5)] <- NA
+  m <- MASS::polr(
+    Sat ~ Infl + Type,
+    data = housing_na,
+    weights = Freq,
+    na.action = na.exclude,
+    Hess = TRUE
+  )
+  out <- as.data.frame(get_predicted(m, ci = 0.95))
+  expect_identical(nrow(out), 3L * nrow(housing_na))
+  expect_identical(is.na(out$CI_low), out$Row %in% c(2, 5))
+  expect_true(all(out$CI_low < out$Predicted & out$Predicted < out$CI_high, na.rm = TRUE))
+})

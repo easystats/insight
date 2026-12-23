@@ -175,3 +175,14 @@ test_that("find_statistic", {
 })
 
 unloadNamespace("cplm")
+
+test_that("get_predicted, fitted values of cpglm() models", {
+  # package cplm is not attached, so its S4 method for predict() is not found, and
+  # fitted values are used
+  data(FineRoot, package = "cplm")
+  m_cpglm <- cplm::cpglm(RLD ~ Stock + Zone, data = FineRoot)
+  out <- suppressWarnings(get_predicted(m_cpglm))
+  expect_equal(as.vector(out), as.vector(cplm::fitted(m_cpglm)), tolerance = 1e-6)
+  out <- suppressWarnings(get_predicted(m_cpglm, predict = "link"))
+  expect_equal(as.vector(out), log(as.vector(cplm::fitted(m_cpglm))), tolerance = 1e-6)
+})

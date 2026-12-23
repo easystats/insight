@@ -335,7 +335,10 @@ get_predicted.default <- function(
   # still fails? try fitted(). The fitted values belong to the model data, so
   # for new data we only use them if the new data has the same rows and holds
   # all predictor columns of the model data with the same values.
+  # predict() for clm2() models ignores `type` and always returns fitted values.
+  is_fitted <- inherits(x, "clm2")
   if (is.null(predictions)) {
+    is_fitted <- TRUE
     predictions <- .safe(do.call("fitted", short_args))
     new_data <- data
     if (is.null(new_data)) {
@@ -350,6 +353,22 @@ get_predicted.default <- function(
     }
   }
 
+  # Fitted values are on the response scale, but the next steps need values on
+  # the link scale. For ordinal and multinomial models, fitted values are the
+  # probabilities of the observed or of all response levels. We can't transform these
+  # into linear predictors or predicted levels, and have no standard errors for them.
+  has_se <- TRUE
+  if (is_fitted && (my_args$transform || my_args$scale == "link")) {
+    if (isTRUE(my_args$info$is_ordinal) || isTRUE(my_args$info$is_multinomial)) {
+      has_se <- my_args$transform <- FALSE
+      if (!my_args$predict %in% c("expectation", "prediction")) {
+        predictions <- NULL
+      }
+    } else {
+      predictions <- .safe(link_function(x)(predictions))
+    }
+  }
+
   # stop here if we have no predictions
   if (is.null(predictions) && isTRUE(verbose)) {
     format_warning(
@@ -358,18 +377,29 @@ get_predicted.default <- function(
   }
 
   # 2. step: confidence intervals
-  ci_data <- .safe({
-    get_predicted_ci(
-      x,
-      predictions,
-      data = my_args$data,
-      ci_type = my_args$ci_type,
-      ci_method = ci_method,
-      vcov = vcov,
-      vcov_args = vcov_args,
-      ...
-    )
-  })
+  if (is.null(predictions)) {
+    ci_data <- NULL
+  } else if (has_se) {
+    # these methods return intervals even if no level is given
+    if (is.null(ci)) {
+      ci <- 0.95
+    }
+    ci_data <- .safe({
+      get_predicted_ci(
+        x,
+        predictions,
+        data = my_args$data,
+        ci = ci,
+        ci_type = my_args$ci_type,
+        ci_method = ci_method,
+        vcov = vcov,
+        vcov_args = vcov_args,
+        ...
+      )
+    })
+  } else {
+    ci_data <- .get_predicted_ci_unsupported(x, verbose = verbose && !is.null(ci))
+  }
 
   # 3. step: back-transform
   if (is.null(predictions)) {

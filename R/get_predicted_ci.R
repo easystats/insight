@@ -341,41 +341,116 @@ get_predicted_ci.mlm <- function(
 }
 
 
+# The probability of a response level depends on the coefficients and on the
+# thresholds, so we use the delta method. Confidence intervals are computed on the
+# logit scale, as in `ordinal::predict.clm()`.
 #' @export
 get_predicted_ci.polr <- function(
   x,
   predictions = NULL,
   data = NULL,
-  se = NULL,
   ci = 0.95,
   type = NULL,
+  vcov = NULL,
+  vcov_args = NULL,
   verbose = TRUE,
   ...
 ) {
-  ci_data <- NULL
-  # add CI, if type = "probs"
-  if (identical(type, "probs") && !is.null(data)) {
-    # standard errors are assumed to be on the link-scale,
-    # because they're are based on the vcov of the coefficients
-    se <- get_predicted_se(x, data = data, verbose = verbose)
-    if (!is.null(se)) {
-      # predicted values are probabilities, so we back-transform to "link scale"
-      # using qlogis(), and then calculate CIs on the link-scale and transform
-      # back to probabilities using link-inverse.
-      linv <- link_inverse(x)
-      ci_data <- data.frame(
-        Row = predictions$Row,
-        Response = predictions$Response,
-        CI_low = linv(
-          stats::qlogis(predictions$Predicted) - stats::qnorm((1 + ci) / 2) * se
-        ),
-        CI_high = linv(
-          stats::qlogis(predictions$Predicted) + stats::qnorm((1 + ci) / 2) * se
-        )
+  # no CI for predicted classes
+  if (!identical(type, "probs")) {
+    return(NULL)
+  }
+  se <- tryCatch(
+    .standard_error_polr(x, data, vcov = vcov, vcov_args = vcov_args),
+    error = function(e) e
+  )
+  if (inherits(se, "error")) {
+    if (isTRUE(verbose)) {
+      format_warning(
+        "Could not compute standard errors or confidence intervals. The reason was:",
+        conditionMessage(se)
       )
     }
+    return(NULL)
   }
-  ci_data
+
+  out <- data.frame(Row = predictions$Row, Response = predictions$Response, SE = se)
+  probabilities <- predictions$Predicted
+  se_logit <- se / (probabilities * (1 - probabilities))
+  # no margin for probabilities of zero or one
+  se_logit[probabilities %in% c(0, 1)] <- 0
+  for (i in ci) {
+    margin <- stats::qnorm((1 + i) / 2) * se_logit
+    limits <- data.frame(
+      CI_low = stats::plogis(stats::qlogis(probabilities) - margin),
+      CI_high = stats::plogis(stats::qlogis(probabilities) + margin)
+    )
+    if (length(ci) > 1L) {
+      names(limits) <- paste0(names(limits), "_", i)
+    }
+    out <- cbind(out, limits)
+  }
+  out
+}
+
+# Standard errors of the probabilities of all response levels:
+# P(y = k) = F(threshold[k] - eta) - F(threshold[k - 1] - eta)
+.standard_error_polr <- function(x, data = NULL, vcov = NULL, vcov_args = NULL) {
+  density_function <- switch(
+    x$method,
+    logistic = stats::dlogis,
+    probit = stats::dnorm,
+    cloglog = function(q) exp(q - exp(q)),
+    loglog = function(q) exp(-q - exp(-q)),
+    cauchit = stats::dcauchy
+  )
+
+  # same model matrix as in `MASS:::predict.polr()`
+  model_terms <- stats::delete.response(stats::terms(x))
+  if (is.null(data)) {
+    model_frame <- stats::model.frame(x)
+  } else {
+    model_frame <- stats::model.frame(
+      model_terms,
+      data,
+      na.action = stats::na.pass,
+      xlev = x$xlevels
+    )
+  }
+  mm <- stats::model.matrix(model_terms, model_frame, contrasts.arg = x$contrasts)
+  mm <- mm[, names(x$coefficients), drop = FALSE]
+  eta <- if (is.null(data)) x$lp else drop(mm %*% x$coefficients)
+
+  # coefficients and thresholds
+  vcovmat <- get_varcov(x, vcov = vcov, vcov_args = vcov_args, verbose = FALSE)
+  params <- text_remove_backticks(names(c(x$coefficients, x$zeta)))
+  if (is.null(dimnames(vcovmat)) && ncol(vcovmat) == length(params)) {
+    dimnames(vcovmat) <- list(params, params)
+  }
+  dimnames(vcovmat) <- lapply(dimnames(vcovmat), text_remove_backticks)
+  vcovmat <- vcovmat[params, params, drop = FALSE]
+
+  # density at the thresholds. The first and last level have one threshold only
+  dens <- cbind(0, density_function(outer(-eta, x$zeta, "+")), 0)
+  thresholds <- seq_along(x$zeta)
+
+  se <- vapply(
+    seq_along(x$lev),
+    function(k) {
+      gradient <- cbind(
+        (dens[, k] - dens[, k + 1]) * mm,
+        outer(dens[, k + 1], thresholds == k) - outer(dens[, k], thresholds == k - 1)
+      )
+      sqrt(rowSums((gradient %*% vcovmat) * gradient))
+    },
+    numeric(nrow(mm))
+  )
+  se <- matrix(se, nrow = nrow(mm))
+  # `predict()` returns `NA` for the rows that "na.exclude" dropped
+  if (is.null(data)) {
+    se <- stats::napredict(x$na.action, se)
+  }
+  as.vector(se)
 }
 
 
