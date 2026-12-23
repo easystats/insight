@@ -554,6 +554,7 @@ get_modelmatrix.brmsfit <- function(x, ...) {
         .modelmatrix_model_contrasts,
         c(
           list(
+            model = x,
             object = attr(model_frame, "terms"),
             model_data = model_data,
             model_contrasts = model_contrasts
