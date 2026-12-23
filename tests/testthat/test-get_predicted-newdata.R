@@ -350,7 +350,7 @@ test_that("get_predicted - standard errors, special cases of new data", {
   }
 
   # variables for weights are not in the new data, basis of poly()
-  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"))
+  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"), stringsAsFactors = FALSE)
   d_pnd$w <- rep(1:2, 60)
   m <- glm(b ~ poly(x, 2) + f, data = d_pnd, weights = w, family = quasibinomial())
   expected <- predict(m, newdata = nd, se.fit = TRUE)$se.fit
@@ -364,7 +364,7 @@ test_that("get_predicted - standard errors, special cases of new data", {
   # one row, more coefficients in the design matrix than in the covariance matrix
   d_pnd$f2 <- d_pnd$f
   m <- lm(y ~ f + f2, data = d_pnd)
-  nd <- data.frame(f = "a", f2 = "a")
+  nd <- data.frame(f = "a", f2 = "a", stringsAsFactors = FALSE)
   expected <- suppressWarnings(predict(m, newdata = nd, se.fit = TRUE)$se.fit)
   out <- suppressWarnings(se(m, nd, verbose = FALSE))
   expect_equal(out, expected, tolerance = 1e-4, ignore_attr = TRUE)
@@ -375,7 +375,7 @@ test_that("get_predicted - standard errors, special cases of new data", {
 
   skip_if_not_installed("geepack")
   m <- geepack::geeglm(y ~ x + f, id = grp, data = d_pnd[order(d_pnd$grp), ])
-  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"))
+  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"), stringsAsFactors = FALSE)
   variance <- se(m, nd, predict = "link", verbose = FALSE)^2 + get_sigma(m)^2
   out <- se(m, nd, predict = "prediction", verbose = FALSE)
   expect_equal(out, sqrt(variance), tolerance = 1e-4, ignore_attr = TRUE)
@@ -387,7 +387,7 @@ test_that("get_predicted - svyglm with missing values in new data", {
   d_pnd$w <- 1
   design <- survey::svydesign(ids = ~1, weights = ~w, data = d_pnd)
   m <- survey::svyglm(y ~ x + f, design = design)
-  nd <- data.frame(x = c(0.5, NA, 1), f = c("c", "b", "a"))
+  nd <- data.frame(x = c(0.5, NA, 1), f = c("c", "b", "a"), stringsAsFactors = FALSE)
   out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
   expected <- predict(m, newdata = nd[-2, ])
   expect_equal(out$Predicted, as.vector(expected), tolerance = 1e-4)
@@ -398,7 +398,7 @@ test_that("get_predicted - svyglm with missing values in new data", {
   d_pnd$f <- addNA(d_pnd$f)
   design <- survey::svydesign(ids = ~1, weights = ~w, data = d_pnd)
   m <- survey::svyglm(y ~ x + f, design = design)
-  nd <- data.frame(x = c(0.5, 1, 1), f = c("c", NA, "a"))
+  nd <- data.frame(x = c(0.5, 1, 1), f = c("c", NA, "a"), stringsAsFactors = FALSE)
   out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
   expected <- predict(m, newdata = nd)
   expect_equal(out$Predicted, as.vector(expected), tolerance = 1e-4)

@@ -919,7 +919,14 @@ mml_fixture <- function() {
 }
 
 expect_mml_matrix <- function(model, ...) {
-  nd <- data.frame(y = 0, b = 0, k = 0, x = c(0, 1), f = c("hi", "lo"))
+  nd <- data.frame(
+    y = 0,
+    b = 0,
+    k = 0,
+    x = c(0, 1),
+    f = c("hi", "lo"),
+    stringsAsFactors = FALSE
+  )
   # sum contrasts use the code -1 for the last level
   out <- get_modelmatrix(model, data = nd, ...)
   expect_equal(out, cbind(1, c(-1, 1), c(-1, 0), c(0, 1)), ignore_attr = TRUE)
@@ -945,7 +952,7 @@ test_that("get_modelmatrix - new data, lm and glm", {
 test_that("get_modelmatrix - new data, gam", {
   skip_if_not_installed("mgcv")
   m <- mgcv::gam(y ~ s(x) + f, data = mml_fixture())
-  nd <- data.frame(x = c(0, 1), f = c("hi", "lo"))
+  nd <- data.frame(x = c(0, 1), f = c("hi", "lo"), stringsAsFactors = FALSE)
   out <- get_modelmatrix(m, data = nd)
   expect_equal(drop(out %*% coef(m)), predict(m, newdata = nd), ignore_attr = TRUE)
 })
@@ -967,7 +974,7 @@ test_that("get_modelmatrix - new data, glmmTMB", {
   d_mml <- mml_fixture()
   m <- glmmTMB::glmmTMB(k ~ x, ziformula = ~ f + x, data = d_mml, family = poisson())
   expect_mml_matrix(m, component = "zi")
-  nd <- data.frame(x = 3:4, f = "lo")
+  nd <- data.frame(x = 3:4, f = "lo", stringsAsFactors = FALSE)
   expect_equal(get_modelmatrix(m, data = nd), cbind(1, 3:4), ignore_attr = TRUE)
   # component that the model does not have
   expect_identical(ncol(get_modelmatrix(m, data = nd, component = "disp")), 0L)
@@ -985,7 +992,7 @@ test_that("get_modelmatrix - new data, MixMod", {
     zi_fixed = ~x
   )
   # mixed_model() always uses treatment contrasts
-  nd <- data.frame(x = 3:4, f = c("hi", "lo"))
+  nd <- data.frame(x = 3:4, f = c("hi", "lo"), stringsAsFactors = FALSE)
   expect_equal(get_modelmatrix(m, data = nd), cbind(1, 0, 1:0, 3:4), ignore_attr = TRUE)
   expect_equal(
     get_modelmatrix(m, data = nd, type = "zi_fixed"),
@@ -1001,7 +1008,11 @@ test_that("get_modelmatrix - new data, zeroinfl and hurdle", {
     m <- fun(k ~ f + x | poly(x, 2), data = d_mml)
     expect_mml_matrix(m)
     basis <- cbind(1, predict(poly(d_mml$x, 2), 3:4))
-    out <- get_modelmatrix(m, data = data.frame(x = 3:4, f = "lo"), model = "zero")
+    out <- get_modelmatrix(
+      m,
+      data = data.frame(x = 3:4, f = "lo", stringsAsFactors = FALSE),
+      model = "zero"
+    )
     expect_equal(out, basis, ignore_attr = TRUE)
   }
 })
