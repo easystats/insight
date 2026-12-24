@@ -2,6 +2,11 @@
 
 ## Bug fixes
 
+* `get_variance()` returns the estimated variances of singular models if at
+  least one random effect variance is larger than zero. Before, all random
+  effects were ignored if a single variance was zero, and `performance::r2()`
+  returned a marginal R2 that was too large (easystats/performance#1138).
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 

@@ -147,6 +147,68 @@ test_that("get_variance, var.random includes uncorrelated random slopes", {
 })
 
 
+test_that("get_variance uses the estimated variances of singular models", {
+  skip_if_not_installed("performance")
+  d <- lme4::sleepstudy
+  d$g <- factor(rep(1:5, 36))
+
+  # the variance of `g` is zero, so both models are equivalent
+  m1 <- lme4::lmer(Reaction ~ Days + (1 | Subject), data = d)
+  m2 <- suppressMessages(
+    lme4::lmer(Reaction ~ Days + (1 | Subject) + (1 | g), data = d)
+  )
+  expect_true(performance::check_singularity(m2))
+  expect_warning(
+    {
+      out <- get_variance(m2)
+    },
+    regexp = "singularity"
+  )
+  expect_equal(out[1:3], get_variance(m1)[1:3], tolerance = 1e-3)
+
+  # all variances are zero
+  m3 <- suppressMessages(lme4::lmer(Reaction ~ Days + (1 | g), data = d))
+  expect_warning(
+    {
+      out <- get_variance(m3)
+    },
+    regexp = "Can't compute"
+  )
+  expect_null(out$var.random)
+
+  # the result does not depend on the unit of the outcome
+  d$seconds <- d$Reaction / 1000
+  m4 <- suppressMessages(lme4::lmer(seconds ~ Days + (1 | g), data = d))
+  expect_null(get_variance(m4, verbose = FALSE)$var.random)
+  m5 <- suppressMessages(
+    lme4::lmer(seconds ~ Days + (1 | Subject) + (1 | g), data = d)
+  )
+  expect_equal(
+    get_variance(m5, verbose = FALSE)$var.random,
+    get_variance(m1)$var.random / 1e6,
+    tolerance = 1e-3
+  )
+})
+
+
+test_that("get_variance uses the null model of singular count models", {
+  skip_if_not_installed("performance")
+  set.seed(1)
+  d <- data.frame(id = factor(rep(1:20, each = 10)), h = factor(rep(1:5, 40)))
+  d$n <- rpois(200, exp(1 + rnorm(20)[d$id]))
+  m1 <- lme4::glmer(n ~ 1 + (1 | id), data = d, family = poisson())
+  m2 <- suppressMessages(
+    lme4::glmer(n ~ 1 + (1 | id) + (1 | h), data = d, family = poisson())
+  )
+  skip_if_not(performance::check_singularity(m2))
+  expect_equal(
+    get_variance(m2, verbose = FALSE)[c("var.random", "var.residual")],
+    get_variance(m1)[c("var.random", "var.residual")],
+    tolerance = 1e-3
+  )
+})
+
+
 test_that("get_variance-8", {
   model <- lme4::lmer(Reaction ~ Days + (0 + Days || Subject), data = study_data)
   vmodel <- get_variance(model)
@@ -212,6 +274,8 @@ test_that("get_variance-10", {
     vmodel,
     list(
       var.fixed = 807.08545355676,
+      # 738.6 + 0.3 * 994.0 + 0.3 * 1545.7, see `var.intercept` and `var.slope`
+      var.random = 1500.55764318603,
       var.residual = 740.875581179784,
       var.distribution = 740.875581179784,
       var.dispersion = 0,

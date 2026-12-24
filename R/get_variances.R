@@ -21,7 +21,10 @@
 #' @param tolerance Tolerance for singularity check of random effects, to decide
 #' whether to compute random effect variances or not. Indicates up to which
 #' value the convergence result is accepted. The larger tolerance is, the
-#' stricter the test will be. See [`performance::check_singularity()`].
+#' stricter the test will be. See [`performance::check_singularity()`]. The
+#' random effect variances of a singular model are computed if at least one of
+#' them is larger than `tolerance` (relative to the residual variance in linear
+#' mixed models).
 #' @param null_model Optional, a null-model to be used for the calculation of
 #' random effect variances. If `NULL`, the null-model is computed internally.
 #' @param approximation Character string, indicating the approximation method
