@@ -270,3 +270,14 @@ test_that("get_predicted, arguments passed on to predict()", {
     tolerance = 1e-8
   )
 })
+
+test_that("get_predicted, level of the confidence intervals", {
+  width <- lapply(c(0.5, 0.95), function(ci) {
+    void <- capture.output({
+      out <- as.data.frame(suppressWarnings(get_predicted(m_gamlss1, ci = ci)))
+    })
+    out$CI_high - out$CI_low
+  })
+  expect_length(width[[1]], nrow(abdom))
+  expect_equal(width[[1]] / width[[2]], rep(0.344, nrow(abdom)), tolerance = 0.01)
+})
