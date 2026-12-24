@@ -129,3 +129,13 @@ test_that("find_statistic", {
 })
 
 unloadNamespace("logistf")
+
+test_that("get_predicted, confidence intervals use normal quantiles", {
+  nd <- data.frame(age = 0:1, oc = 1, vic = 0, vicl = 0, vis = 0, dia = 0)
+  X <- cbind(1, as.matrix(nd))
+  eta <- drop(X %*% coef(m1))
+  se <- sqrt(rowSums((X %*% vcov(m1)) * X))
+  out <- as.data.frame(get_predicted(m1, data = nd, ci = 0.95))
+  expect_equal(out$CI_low, plogis(eta - qnorm(0.975) * se), tolerance = 1e-5)
+  expect_equal(out$CI_high, plogis(eta + qnorm(0.975) * se), tolerance = 1e-5)
+})

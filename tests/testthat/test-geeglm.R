@@ -136,3 +136,17 @@ test_that("find_algorithm", {
 test_that("find_statistic", {
   expect_identical(find_statistic(m1), "chi-squared statistic")
 })
+
+test_that("get_predicted, confidence intervals use normal quantiles", {
+  nd <- data.frame(tension = factor(c("L", "H"), levels = c("L", "M", "H")))
+  X <- cbind(1, 0, 0:1)
+  eta <- drop(X %*% coef(m1))
+  se <- sqrt(rowSums((X %*% vcov(m1)) * X))
+  out <- as.data.frame(get_predicted(m1, data = nd, ci = 0.95))
+  expect_equal(out$Predicted, exp(eta), tolerance = 1e-5)
+  expect_equal(out$CI_low, exp(eta - qnorm(0.975) * se), tolerance = 1e-5)
+  expect_equal(out$CI_high, exp(eta + qnorm(0.975) * se), tolerance = 1e-5)
+  # other degrees of freedom are still available
+  out <- as.data.frame(get_predicted(m1, data = nd, ci = 0.95, ci_method = "residual"))
+  expect_equal(out$CI_low, exp(eta - qt(0.975, df.residual(m1)) * se), tolerance = 1e-5)
+})
