@@ -968,159 +968,236 @@
 
 
 .retrieve_htest_data <- function(x) {
-  out <- tryCatch(
-    {
-      # special handling of survey-objects
-      if (startsWith(x$data.name, "svy")) {
-        if (grepl("pearson's x^2", tolower(x$method), fixed = TRUE)) {
-          d <- x$observed
-        } else {
-          d <- NULL
-        }
-      } else {
-        # split by "and" and "by". E.g., for t.test(1:3, c(1,1:3)), we have
-        # x$data.name = "1:3 and c(1, 1:3)". Split at whole words only, so
-        # that names like "brand" or "standby" remain intact.
-        data_name <- trim_ws(unlist(
-          strsplit(x$data.name, "[[:space:]]+(and|by)[[:space:]]+"),
-          use.names = FALSE
-        ))
-
-        # now we may have exceptions, e.g. for friedman.test(wb$x, wb$w, wb$t)
-        # x$data.name is "wb$x, wb$w and wb$t" and we now have "wb$x, wb$w" and
-        # "wb$t", so we need to split at comma as well. However, the above t-test
-        # example returns "1:3" and "c(1, 1:3)", so we only must split at comma
-        # when it is not inside parentheses.
-        data_comma <- unlist(strsplit(data_name, "(\\([^)]*\\))"), use.names = FALSE)
-
-        # any comma not inside parentheses?
-        if (any(grepl(",", data_comma, fixed = TRUE))) {
-          data_name <- trim_ws(unlist(strsplit(data_comma, ", ", fixed = TRUE)))
-        }
-
-        # exeception: list for kruskal-wallis
-        if (
-          grepl("Kruskal-Wallis", x$method, fixed = TRUE) &&
-            (length(data_name) == 1 && startsWith(data_name, "list("))
-        ) {
-          l <- eval(str2lang(x$data.name))
-          names(l) <- paste0("x", seq_along(l))
-          return(l)
-        }
-
-        data_call <- lapply(data_name, str2lang)
-        columns <- lapply(data_call, eval)
-
-        # detect which kind of tests we have -----------------
-
-        # McNemar ============================================================
-
-        if (
-          !grepl(" (and|by) ", x$data.name) &&
-            !grepl("Paired t-test", x$method, fixed = TRUE) &&
-            !startsWith(x$method, "Wilcoxon") &&
-            (startsWith(x$method, "McNemar") ||
-              (length(columns) == 1 && is.matrix(columns[[1]])))
-        ) {
-          # McNemar: preserve table data for McNemar ----
-          return(as.table(columns[[1]]))
-        } else if (
-          startsWith(x$method, "Kruskal-Wallis") &&
-            length(columns) == 1 &&
-            is.list(columns[[1]])
-        ) {
-          # Kruskal-Wallis: check if data is a list for kruskal-wallis ----
-          l <- columns[[1]]
-          names(l) <- paste0("x", seq_along(l))
-          return(l)
-        } else if (grepl("t-test", x$method, fixed = TRUE)) {
-          # t-Test: (Welch) Two Sample t-test ----
-          if (grepl("Two", x$method, fixed = TRUE)) {
-            if (grepl(" and ", x$data.name, fixed = TRUE)) {
-              return(.htest_reshape_long(columns))
-            } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
-              return(.htest_no_reshape(columns))
-            }
-
-            # t-Test: Paired t-test
-          } else if (startsWith(x$method, "Paired")) {
-            if (grepl(" and ", x$data.name, fixed = TRUE)) {
-              # t-Test: Paired t-test, two vectors ----
-              return(.htest_reshape_long(columns))
-            } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
-              # t-Test: Paired t-test, formula (no reshape required) ----
-              return(.htest_no_reshape(columns))
-            } else if (startsWith(x$data.name, "Pair(")) {
-              # t-Test: Paired t-test ----
-              return(.htest_reshape_matrix(columns))
-            }
-
-            # t-Test: One Sample
-          } else {
-            d <- .htest_other_format(columns)
-          }
-        } else if (startsWith(x$method, "Wilcoxon rank sum")) {
-          # Wilcoxon ========================================================
-          if (grepl(" by ", x$data.name, fixed = TRUE)) {
-            # Wilcoxon: Paired Wilcoxon, formula (no reshape required) ----
-            return(.htest_no_reshape(columns))
-          } else {
-            return(.htest_reshape_long(columns))
-          }
-        } else if (startsWith(x$method, "Wilcoxon signed rank")) {
-          if (startsWith(x$data.name, "Pair(")) {
-            return(.htest_reshape_matrix(columns))
-          } else if (grepl(" and ", x$data.name, fixed = TRUE)) {
-            # Wilcoxon: Paired Wilcoxon, two vectors ----
-            return(.htest_reshape_long(columns))
-          } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
-            # Wilcoxon: Paired Wilcoxon, formula (no reshape required) ----
-            return(.htest_no_reshape(columns))
-          } else {
-            # Wilcoxon: One sample ----
-            d <- .htest_other_format(columns)
-          }
-        } else {
-          # Other htests ======================================================
-          d <- .htest_other_format(columns)
-        }
-
-        # fix column names
-        if (
-          all(grepl("(.*)\\$(.*)", data_name)) && length(data_name) == length(colnames(d))
-        ) {
-          colnames(d) <- gsub("(.*)\\$(.*)", "\\2", data_name)
-        } else if (ncol(d) > 2L) {
-          colnames(d) <- paste0("x", seq_len(ncol(d)))
-        } else if (ncol(d) == 2) {
-          colnames(d) <- c("x", "y")
-        } else {
-          colnames(d) <- "x"
-        }
-      }
-
-      d
-    },
-    error = function(e) {
-      NULL
+  # special handling of survey-objects
+  if (any(startsWith(x$data.name, "svy"))) {
+    if (grepl("pearson's x^2", tolower(x$method), fixed = TRUE)) {
+      return(x$observed)
     }
-  )
-
-  # 2nd try
-  if (is.null(out)) {
-    for (parent_level in 1:5) {
-      out <- .safe({
-        data_name <- trim_ws(unlist(
-          strsplit(x$data.name, ",[[:space:]]*|[[:space:]]+(and|by)[[:space:]]+"),
-          use.names = FALSE
-        ))
-        as.table(get(data_name, envir = parent.frame(n = parent_level)))
-      })
-      if (!is.null(out)) break
-    }
+    return(NULL)
   }
 
-  out
+  # Another object can have the same name as the data, for example if the function
+  # that created the test is finished. If the test can be repeated, the data is
+  # only returned if it reproduces the test.
+  for (envir in .safe(.htest_environments(x))) {
+    out <- .safe(.htest_format_columns(x, .htest_find_columns(x, envir)))
+    if (!is.null(out) && !isFALSE(.safe(.htest_is_reproduced(x, out), FALSE))) {
+      return(out)
+    }
+  }
+  NULL
+}
+
+
+# The test only stores the names of its data. This function returns the
+# environments of all calling functions that know an object with such a name,
+# starting with the closest one, and the global environment. It fails if the
+# names are no code, as for `prop.trend.test()`.
+.htest_environments <- function(x) {
+  # names of columns, such as "score" in "data$score", are no objects
+  data_name <- gsub("[$@](`[^`]+`|[[:alnum:]._]+)", "", .htest_data_names(x))
+  data_objects <- all.vars(parse(text = data_name))
+  knows_data <- function(envir) {
+    # search the function and the functions in which it was created
+    while (!identical(envir, topenv(envir))) {
+      if (any(vapply(data_objects, exists, logical(1), envir = envir, inherits = FALSE))) {
+        return(TRUE)
+      }
+      envir <- parent.env(envir)
+    }
+    FALSE
+  }
+  c(Filter(knows_data, rev(sys.frames())), globalenv())
+}
+
+
+# names of the objects or expressions that a test used as data
+.htest_data_names <- function(x) {
+  # split by "and" and "by". E.g., for t.test(1:3, c(1,1:3)), we have
+  # x$data.name = "1:3 and c(1, 1:3)". Split at whole words only, so
+  # that names like "brand" or "standby" remain intact.
+  data_name <- trim_ws(unlist(
+    strsplit(x$data.name, "[[:space:]]+(and|by)[[:space:]]+"),
+    use.names = FALSE
+  ))
+
+  # now we may have exceptions, e.g. for friedman.test(wb$x, wb$w, wb$t)
+  # x$data.name is "wb$x, wb$w and wb$t" and we now have "wb$x, wb$w" and
+  # "wb$t", so we need to split at comma as well. However, the above t-test
+  # example returns "1:3" and "c(1, 1:3)", so we only must split at comma
+  # when it is not inside parentheses.
+  data_comma <- unlist(strsplit(data_name, "(\\([^)]*\\))"), use.names = FALSE)
+
+  # any comma not inside parentheses?
+  if (any(grepl(",", data_comma, fixed = TRUE))) {
+    data_name <- trim_ws(unlist(strsplit(data_comma, ", ", fixed = TRUE)))
+  }
+  data_name
+}
+
+
+.htest_find_columns <- function(x, envir) {
+  columns <- lapply(lapply(.htest_data_names(x), str2lang), eval, envir = envir)
+  # in functions like `get_data(x)`, the object "x" is the test
+  if (any(vapply(columns, inherits, logical(1), "htest"))) {
+    return(NULL)
+  }
+  columns
+}
+
+
+# Repeats a test with the retrieved data, and compares the results. Returns `NA`
+# for tests that cannot be repeated.
+.htest_is_reproduced <- function(x, data) {
+  same <- function(a, b) {
+    isTRUE(all.equal(as.vector(a), as.vector(b), check.attributes = FALSE))
+  }
+  method <- trim_ws(x$method)
+
+  # chi-squared tests include their data
+  if (!is.null(x$observed)) {
+    if (!is.data.frame(data)) {
+      return(same(data, x$observed))
+    }
+    return(
+      same(data[[ncol(data)]], x$observed) ||
+        same(table(droplevels(stats::na.omit(data))), x$observed)
+    )
+  }
+
+  samples <- if (inherits(data, "table")) list(data) else unname(as.list(data))
+  args <- list(correct = grepl("continuity correction", method, fixed = TRUE))
+  if (startsWith(method, "Kruskal-Wallis")) {
+    fun <- stats::kruskal.test
+    args <- NULL
+    # a list has one sample per element
+    if (!is.data.frame(data)) samples <- list(samples)
+  } else if (startsWith(method, "Friedman")) {
+    fun <- stats::friedman.test
+    args <- NULL
+  } else if (startsWith(method, "McNemar")) {
+    fun <- stats::mcnemar.test
+  } else if (startsWith(method, "Fisher") && !grepl("simulated", method, fixed = TRUE)) {
+    fun <- stats::fisher.test
+    args <- list(alternative = x$alternative)
+    args$or <- x$null.value
+  } else if (grepl("t-test$|^Wilcoxon", method)) {
+    # the second column is the group
+    if (length(samples) == 2L) {
+      samples <- unname(split(samples[[1]], samples[[2]], drop = TRUE))
+    }
+    if (startsWith(method, "Wilcoxon")) {
+      fun <- stats::wilcox.test
+      args$exact <- grepl("exact", method, fixed = TRUE)
+    } else {
+      fun <- stats::t.test
+      args <- list(var.equal = !startsWith(method, "Welch"))
+    }
+    args$mu <- x$null.value
+    args$alternative <- x$alternative
+    args$paired <- length(samples) == 2L && grepl("^Paired|signed rank", method)
+  } else {
+    return(NA)
+  }
+
+  # the call contains no data, because the tests deparse their arguments
+  sample_names <- lapply(seq_along(samples), function(i) call("[[", quote(samples), i))
+  out <- suppressWarnings(do.call(fun, c(sample_names, args)))
+  same(out$statistic, x$statistic) && same(out$p.value, x$p.value)
+}
+
+
+# Converts the data of a test into a data frame, a table or a list
+.htest_format_columns <- function(x, columns) {
+  # detect which kind of tests we have -----------------
+
+  # McNemar ============================================================
+
+  if (
+    !grepl(" (and|by) ", x$data.name) &&
+      !grepl("Paired t-test", x$method, fixed = TRUE) &&
+      !startsWith(x$method, "Wilcoxon") &&
+      (startsWith(x$method, "McNemar") ||
+        (length(columns) == 1 && is.matrix(columns[[1]])))
+  ) {
+    # McNemar: preserve table data for McNemar ----
+    return(as.table(columns[[1]]))
+  } else if (
+    startsWith(x$method, "Kruskal-Wallis") &&
+      length(columns) == 1 &&
+      is.list(columns[[1]])
+  ) {
+    # Kruskal-Wallis: check if data is a list for kruskal-wallis ----
+    l <- as.list(columns[[1]])
+    names(l) <- paste0("x", seq_along(l))
+    return(l)
+  } else if (grepl("t-test", x$method, fixed = TRUE)) {
+    # t-Test: (Welch) Two Sample t-test ----
+    if (grepl("Two", x$method, fixed = TRUE)) {
+      if (grepl(" and ", x$data.name, fixed = TRUE)) {
+        return(.htest_reshape_long(columns))
+      } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
+        return(.htest_no_reshape(columns))
+      }
+
+      # t-Test: Paired t-test
+    } else if (startsWith(x$method, "Paired")) {
+      if (grepl(" and ", x$data.name, fixed = TRUE)) {
+        # t-Test: Paired t-test, two vectors ----
+        return(.htest_reshape_long(columns))
+      } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
+        # t-Test: Paired t-test, formula (no reshape required) ----
+        return(.htest_no_reshape(columns))
+      } else if (startsWith(x$data.name, "Pair(")) {
+        # t-Test: Paired t-test ----
+        return(.htest_reshape_matrix(columns))
+      }
+
+      # t-Test: One Sample
+    } else {
+      d <- .htest_other_format(columns)
+    }
+  } else if (startsWith(x$method, "Wilcoxon rank sum")) {
+    # Wilcoxon ========================================================
+    if (grepl(" by ", x$data.name, fixed = TRUE)) {
+      # Wilcoxon: Paired Wilcoxon, formula (no reshape required) ----
+      return(.htest_no_reshape(columns))
+    } else {
+      return(.htest_reshape_long(columns))
+    }
+  } else if (startsWith(x$method, "Wilcoxon signed rank")) {
+    if (startsWith(x$data.name, "Pair(")) {
+      return(.htest_reshape_matrix(columns))
+    } else if (grepl(" and ", x$data.name, fixed = TRUE)) {
+      # Wilcoxon: Paired Wilcoxon, two vectors ----
+      return(.htest_reshape_long(columns))
+    } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
+      # Wilcoxon: Paired Wilcoxon, formula (no reshape required) ----
+      return(.htest_no_reshape(columns))
+    } else {
+      # Wilcoxon: One sample ----
+      d <- .htest_other_format(columns)
+    }
+  } else {
+    # Other htests ======================================================
+    d <- .htest_other_format(columns)
+  }
+
+  # fix column names
+  data_name <- .htest_data_names(x)
+  if (
+    all(grepl("(.*)\\$(.*)", data_name)) && length(data_name) == length(colnames(d))
+  ) {
+    colnames(d) <- gsub("(.*)\\$(.*)", "\\2", data_name)
+  } else if (ncol(d) > 2L) {
+    colnames(d) <- paste0("x", seq_len(ncol(d)))
+  } else if (ncol(d) == 2) {
+    colnames(d) <- c("x", "y")
+  } else {
+    colnames(d) <- "x"
+  }
+
+  d
 }
 
 
