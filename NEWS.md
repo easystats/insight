@@ -2,6 +2,11 @@
 
 ## Bug fixes
 
+* `get_data()` with `source = "frame"` no longer returns standardized values for
+  terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
+  models with a `subset` argument. For matrix columns, it no longer uses the
+  center and scale of the wrong column.
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 
