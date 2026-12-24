@@ -360,17 +360,18 @@ get_predicted_ci.polr <- function(
     se <- get_predicted_se(x, data = data, verbose = verbose)
     if (!is.null(se)) {
       # predicted values are probabilities, so we back-transform to "link scale"
-      # using qlogis(), and then calculate CIs on the link-scale and transform
-      # back to probabilities using link-inverse.
+      # using the link-function, and then calculate CIs on the link-scale and
+      # transform back to probabilities using link-inverse.
+      linkfun <- link_function(x)
       linv <- link_inverse(x)
       ci_data <- data.frame(
         Row = predictions$Row,
         Response = predictions$Response,
         CI_low = linv(
-          stats::qlogis(predictions$Predicted) - stats::qnorm((1 + ci) / 2) * se
+          linkfun(predictions$Predicted) - stats::qnorm((1 + ci) / 2) * se
         ),
         CI_high = linv(
-          stats::qlogis(predictions$Predicted) + stats::qnorm((1 + ci) / 2) * se
+          linkfun(predictions$Predicted) + stats::qnorm((1 + ci) / 2) * se
         )
       )
     }

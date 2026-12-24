@@ -200,3 +200,29 @@ test_that("find_statistic", {
   expect_identical(find_statistic(m1), "z-statistic")
   expect_identical(find_statistic(m2), "z-statistic")
 })
+
+test_that("link functions, all links", {
+  X <- model.matrix(~ temp + contact, wine)[, -1]
+  category <- as.integer(wine$rating)
+  for (link in c("logit", "probit", "cloglog", "loglog", "cauchit")) {
+    m <- ordinal::clmm(rating ~ temp + contact + (1 | judge), data = wine, link = link)
+    linkinv <- link_inverse(m)
+    expect_equal(link_function(m)(linkinv(0.7)), 0.7, tolerance = 1e-6)
+    expect_identical(model_info(m)$link_function, link)
+    # clmm() (ordinal 2026.7.26) fits "cloglog" with the distribution that
+    # clm() uses for "loglog", and vice versa, so fitted() is not compared
+    if (link %in% c("cloglog", "loglog")) {
+      # variance of the Gumbel distribution
+      out <- suppressWarnings(get_variance_residual(m))
+      expect_equal(out, pi^2 / 6, tolerance = 1e-6, ignore_attr = TRUE)
+      next
+    }
+    # fitted() is the probability of the observed category, conditional on the
+    # random effects
+    eta <- drop(X %*% m$beta) + m$ranef[as.integer(wine$judge)]
+    theta <- c(-Inf, m$alpha, Inf)
+    upper <- ifelse(category == 5, 1, linkinv(theta[category + 1] - eta))
+    lower <- ifelse(category == 1, 0, linkinv(theta[category] - eta))
+    expect_equal(upper - lower, fitted(m), tolerance = 1e-5, ignore_attr = TRUE)
+  }
+})
