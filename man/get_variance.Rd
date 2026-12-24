@@ -83,7 +83,10 @@ a few seconds to calculate.}
 \item{tolerance}{Tolerance for singularity check of random effects, to decide
 whether to compute random effect variances or not. Indicates up to which
 value the convergence result is accepted. The larger tolerance is, the
-stricter the test will be. See \code{\link[performance:check_singularity]{performance::check_singularity()}}.}
+stricter the test will be. See \code{\link[performance:check_singularity]{performance::check_singularity()}}. The
+random effect variances of a singular model are computed if at least one of
+them is larger than \code{tolerance} (relative to the residual variance in linear
+mixed models).}
 
 \item{null_model}{Optional, a null-model to be used for the calculation of
 random effect variances. If \code{NULL}, the null-model is computed internally.}

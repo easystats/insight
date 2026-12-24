@@ -418,6 +418,7 @@ test_that("get_variance", {
     suppressWarnings(get_variance(m2)),
     list(
       var.fixed = 889.3301,
+      var.random = 1381.832,
       var.residual = 941.8135,
       var.distribution = 941.8135,
       var.dispersion = 0,
