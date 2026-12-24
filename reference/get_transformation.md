@@ -50,14 +50,14 @@ get_transformation(model)
 #> $transformation
 #> function (x) 
 #> x
-#> <bytecode: 0x55872ac52d70>
-#> <environment: 0x55872ac559b0>
+#> <bytecode: 0x558d55156288>
+#> <environment: 0x558d55155098>
 #> 
 #> $inverse
 #> function (x) 
 #> x
-#> <bytecode: 0x55872ac52d70>
-#> <environment: 0x55872ac559b0>
+#> <bytecode: 0x558d55156288>
+#> <environment: 0x558d55155098>
 #> 
 
 # log-transformation
@@ -90,14 +90,14 @@ get_transformation(model, include_all = TRUE)
 #> $response$mpg$transformation
 #> function (x) 
 #> x
-#> <bytecode: 0x55872ac52d70>
-#> <environment: 0x55872b52cba0>
+#> <bytecode: 0x558d55156288>
+#> <environment: 0x558d4fd43cc8>
 #> 
 #> $response$mpg$inverse
 #> function (x) 
 #> x
-#> <bytecode: 0x55872ac52d70>
-#> <environment: 0x55872b52cba0>
+#> <bytecode: 0x558d55156288>
+#> <environment: 0x558d4fd43cc8>
 #> 
 #> 
 #> 
@@ -114,12 +114,12 @@ get_transformation(model, include_all = TRUE)
 #> $conditional$gear$transformation
 #> function (x) 
 #> x^2
-#> <environment: 0x55872b61c340>
+#> <environment: 0x558d530e0420>
 #> 
 #> $conditional$gear$inverse
 #> function (x) 
 #> x^(2^-1)
-#> <environment: 0x55872b61c340>
+#> <environment: 0x558d530e0420>
 #> 
 #> 
 #> $conditional$am
