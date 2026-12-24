@@ -467,72 +467,102 @@ format_table <- function(
 }
 
 
-# formatting for various effect size columns. This function also checks if
-# unicode for special characters is available, and if so, use these for
-# column name formatting
+# labels of effect sizes. This function also checks if unicode for special
+# characters is available, and if so, uses symbols for these labels. The columns
+# of confidence intervals get the label of their effect size.
 
 .format_effectsize_columns <- function(x, use_symbols) {
-  names(x)[names(x) == "Cohens_d"] <- "Cohen's d"
-  names(x)[names(x) == "Cohens_d_CI_low"] <- "Cohen's d_CI_low"
-  names(x)[names(x) == "Cohens_d_CI_high"] <- "Cohen's d_CI_high"
-  names(x)[names(x) == "Cohens_w"] <- "Cohen's w"
-  names(x)[names(x) == "Cohens_h"] <- "Cohen's h"
-  names(x)[names(x) == "Cohens_g"] <- "Cohen's g"
-  names(x)[names(x) == "Cohens_f"] <- "Cohen's f"
-  names(x)[names(x) == "Cohens_f_partial"] <- "Cohen's f (partial)"
-  names(x)[names(x) == "Cohens_d_robust"] <- "Robust Cohen's d"
-  names(x)[names(x) == "Cohens_d_robust_CI_low"] <- "Robust Cohen's d_CI_low"
-  names(x)[names(x) == "Cohens_d_robust_CI_high"] <- "Robust Cohen's d_CI_high"
-  names(x)[names(x) == "d_partial"] <- "d (partial)"
-  names(x)[names(x) == "d_marginal"] <- "d (marginal)"
-  names(x)[names(x) == "Cramers_v"] <- "Cramer's V"
-  names(x)[names(x) == "Cramers_v_adjusted"] <- "Cramer's V (adj.)"
-  names(x)[names(x) == "r_rank_biserial"] <- "r (rank biserial)"
-  names(x)[names(x) == "Hedges_g"] <- "Hedges' g"
-  names(x)[names(x) == "Hedges_g_CI_low"] <- "Hedges' g_CI_low"
-  names(x)[names(x) == "Hedges_g_CI_high"] <- "Hedges' g_CI_high"
-  names(x)[names(x) == "Mahalanobis_D"] <- "Mahalanobis' D"
-  names(x)[names(x) == "Pearsons_c"] <- "Pearson's C"
-  names(x)[names(x) == "Kendalls_W"] <- "Kendall's W"
-  names(x)[names(x) == "Odds_ratio"] <- "Odds ratio"
-  names(x)[names(x) == "log_Odds_ratio"] <- "log(Odds ratio)"
-  names(x)[names(x) == "Risk_ratio"] <- "Risk ratio"
-  names(x)[names(x) == "log_Risk_ratio"] <- "log(Risk ratio)"
+  labels <- c(
+    Beckers_d = "Becker's d",
+    Cohens_d = "Cohen's d",
+    Cohens_d_robust = "Robust Cohen's d",
+    Cohens_f = "Cohen's f",
+    Cohens_f2 = "Cohen's f2",
+    Cohens_f2_generalized = "Cohen's f2 (generalized)",
+    Cohens_f2_partial = "Cohen's f2 (partial)",
+    Cohens_f_generalized = "Cohen's f (generalized)",
+    Cohens_f_partial = "Cohen's f (partial)",
+    Cohens_g = "Cohen's g",
+    Cohens_h = "Cohen's h",
+    Cohens_U1 = "Cohen's U1",
+    Cohens_U2 = "Cohen's U2",
+    Cohens_U3 = "Cohen's U3",
+    Cohens_w = "Cohen's w",
+    Cohens_w_adjusted = "Cohen's w (adj.)",
+    Cramers_v = "Cramer's V",
+    Cramers_v_adjusted = "Cramer's V (adj.)",
+    d_av = "d (av)",
+    d_marginal = "d (marginal)",
+    d_partial = "d (partial)",
+    d_r = "d (r)",
+    d_rm = "d (rm)",
+    d_z = "d (z)",
+    Epsilon2 = "Epsilon2",
+    Epsilon2_partial = "Epsilon2 (partial)",
+    Eta2 = "Eta2",
+    Eta2_generalized = "Eta2 (generalized)",
+    Eta2_partial = "Eta2 (partial)",
+    Fei = "Fei",
+    Fei_adjusted = "Fei (adj.)",
+    Glass_delta = "Glass' delta",
+    Glass_delta_adjusted = "Glass' delta (adj.)",
+    Hedges_g = "Hedges' g",
+    Kendalls_W = "Kendall's W",
+    log_Means_ratio = "log(Means ratio)",
+    log_Means_ratio_adjusted = "log(Means ratio, adj.)",
+    log_Odds_ratio = "log(Odds ratio)",
+    log_Risk_ratio = "log(Risk ratio)",
+    Mahalanobis_D = "Mahalanobis' D",
+    Means_ratio = "Means ratio",
+    Means_ratio_adjusted = "Means ratio (adj.)",
+    Odds_ratio = "Odds ratio",
+    Omega2 = "Omega2",
+    Omega2_generalized = "Omega2 (generalized)",
+    Omega2_partial = "Omega2 (partial)",
+    p_superiority = "Pr(superiority)",
+    Pearsons_c = "Pearson's C",
+    Pearsons_c_adjusted = "Pearson's C (adj.)",
+    phi = "Phi",
+    phi_adjusted = "Phi (adj.)",
+    r_rank_biserial = "r (rank biserial)",
+    rank_epsilon_squared = "Epsilon2 (rank)",
+    rank_eta_squared = "Eta2 (rank)",
+    Risk_ratio = "Risk ratio",
+    Tschuprows_t = "Tschuprow's T",
+    Tschuprows_t_adjusted = "Tschuprow's T (adj.)",
+    WMW_odds = "WMW odds"
+  )
 
   # we can use unicode symbols
   if (isTRUE(use_symbols) && .unicode_symbols()) {
-    names(x)[names(x) == "Glass_delta"] <- "Glass' \u0394"
-    names(x)[names(x) == "phi"] <- "\u03D5"
-    names(x)[names(x) == "phi_adjusted"] <- "\u03D5 (adj.)"
-    names(x)[names(x) == "Fei"] <- "\u05E4\u200E"
-    names(x)[names(x) == "Eta2"] <- "\u03B7\u00b2"
-    names(x)[names(x) == "Eta2_partial"] <- "\u03B7\u00b2 (partial)"
-    names(x)[names(x) == "Eta2_generalized"] <- "\u03B7\u00b2 (generalized)"
-    names(x)[names(x) == "Epsilon2"] <- "\u03b5\u00b2"
-    names(x)[names(x) == "Epsilon2_partial"] <- "\u03b5\u00b2 (partial)"
-    names(x)[names(x) == "Omega2"] <- "\u03C9\u00b2"
-    names(x)[names(x) == "Omega2_partial"] <- "\u03C9\u00b2 (partial)"
-    names(x)[names(x) == "Cohens_f2"] <- "Cohen's f\u00b2"
-    names(x)[names(x) == "Cohens_f2_partial"] <- "Cohen's f\u00b2 (partial)"
-    names(x)[names(x) == "rank_epsilon_squared"] <- "\u03B5\u00b2(R)"
-    names(x)[names(x) == "rank_eta_squared"] <- "\u03B7\u00b2(H)"
-  } else {
-    names(x)[names(x) == "Glass_delta"] <- "Glass' delta"
-    names(x)[names(x) == "phi"] <- "Phi"
-    names(x)[names(x) == "phi_adjusted"] <- "Phi (adj.)"
-    names(x)[names(x) == "Fei"] <- "Fei"
-    names(x)[names(x) == "Eta2"] <- "Eta2"
-    names(x)[names(x) == "Eta2_partial"] <- "Eta2 (partial)"
-    names(x)[names(x) == "Eta2_generalized"] <- "Eta2 (generalized)"
-    names(x)[names(x) == "Epsilon2"] <- "Epsilon2"
-    names(x)[names(x) == "Epsilon2_partial"] <- "Epsilon2 (partial)"
-    names(x)[names(x) == "Omega2"] <- "Omega2"
-    names(x)[names(x) == "Omega2_partial"] <- "Omega2 (partial)"
-    names(x)[names(x) == "Cohens_f2"] <- "Cohen's f2"
-    names(x)[names(x) == "Cohens_f2_partial"] <- "Cohen's f2 (partial)"
-    names(x)[names(x) == "rank_epsilon_squared"] <- "Epsilon2 (rank)"
-    names(x)[names(x) == "rank_eta_squared"] <- "Eta2 (rank)"
+    symbols <- c(
+      Cohens_f2 = "Cohen's f\u00b2",
+      Cohens_f2_generalized = "Cohen's f\u00b2 (generalized)",
+      Cohens_f2_partial = "Cohen's f\u00b2 (partial)",
+      Epsilon2 = "\u03b5\u00b2",
+      Epsilon2_partial = "\u03b5\u00b2 (partial)",
+      Eta2 = "\u03B7\u00b2",
+      Eta2_generalized = "\u03B7\u00b2 (generalized)",
+      Eta2_partial = "\u03B7\u00b2 (partial)",
+      Fei = "\u05E4\u200E",
+      Fei_adjusted = "\u05E4\u200E (adj.)",
+      Glass_delta = "Glass' \u0394",
+      Glass_delta_adjusted = "Glass' \u0394 (adj.)",
+      Omega2 = "\u03C9\u00b2",
+      Omega2_generalized = "\u03C9\u00b2 (generalized)",
+      Omega2_partial = "\u03C9\u00b2 (partial)",
+      phi = "\u03D5",
+      phi_adjusted = "\u03D5 (adj.)",
+      rank_epsilon_squared = "\u03B5\u00b2(R)",
+      rank_eta_squared = "\u03B7\u00b2(H)"
+    )
+    labels[names(symbols)] <- symbols
   }
+
+  effectsize_names <- sub("_CI_(low|high)$", "", names(x))
+  suffix <- substring(names(x), nchar(effectsize_names) + 1L)
+  has_label <- effectsize_names %in% names(labels)
+  names(x)[has_label] <- paste0(labels[effectsize_names], suffix)[has_label]
   x
 }
 

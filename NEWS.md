@@ -2,6 +2,11 @@
 
 ## Bug fixes
 
+* `format_table()` has labels for all effect sizes that *effectsize* returns for
+  hypothesis tests, such as `Tschuprows_t`, `Means_ratio` and
+  `Glass_delta_adjusted`. The columns of their confidence intervals get the same
+  label.
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 

@@ -393,3 +393,18 @@ test_that("format_table uses unicode symbols safely", {
   d <- data.frame(Eta = 1)
   expect_named(format_table(d, use_symbols = TRUE), "η")
 })
+
+test_that("format_table labels effect sizes and their confidence intervals", {
+  d <- data.frame(Tschuprows_t_adjusted = 0.2, Tschuprows_t_CI_low = 0.1, Tschuprows_t_CI_high = 1)
+  attr(d, "ci") <- 0.95
+  expect_named(format_table(d), c("Tschuprow's T (adj.)", "Tschuprow's T 95% CI"))
+
+  d <- data.frame(Fei_adjusted = 0.2, Glass_delta_adjusted = 1, Eta2_partial = 0.1, d_CI_low = 1, d_CI_high = 2)
+  attr(d, "ci") <- 0.95
+  expect_named(format_table(d), c("Fei (adj.)", "Glass' delta (adj.)", "Eta2 (partial)", "d 95% CI"))
+  skip_if_not(.unicode_symbols())
+  expect_named(
+    format_table(d, use_symbols = TRUE),
+    c("\u05E4\u200E (adj.)", "Glass' \u0394 (adj.)", "\u03B7\u00b2 (partial)", "d 95% CI")
+  )
+})
