@@ -100,6 +100,16 @@
 
 ## New supported models
 
+* Support for models from package *INLA* (class `inla`, fitted with
+  `INLA::inla()`). `model_info()`, `find_formula()`, `find_variables()`,
+  `find_response()`, `find_predictors()`, `find_parameters()`, `get_data()`,
+  `n_obs()`, `link_function()`, `link_inverse()`, `find_algorithm()` and
+  `get_priors()` work for these models. `get_parameters()` returns posterior
+  draws of the fixed effects. Joint draws need a model fitted with
+  `control.compute = list(config = TRUE)`. Otherwise, draws come from the
+  marginals and ignore posterior correlations. `f()` terms are returned as
+  `random` part of the formula (#75).
+
 * Support for models from `rethinking::ulam()` (`ulam`). `model_info()`,
   `find_response()`, `get_response()`, `get_data()`, `n_obs()`,
   `find_parameters()`, `get_parameters()` and `find_algorithm()` work for these
