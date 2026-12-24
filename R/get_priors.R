@@ -75,7 +75,7 @@ get_priors.stanreg <- function(x, verbose = TRUE, ...) {
     prior_info$adjusted_scale[flat] <- NA
   }
 
-  params <- find_parameters(x, parameters = "^(?!(R2|log-fit_ratio))")$conditional
+  params <- find_parameters(x, parameters = "^(?!(R2|log-fit_ratio|reciprocal_dispersion))")$conditional
 
   # this is a particular fix for the "R2" prior, which conveys prior
   # information about *all* the parameters. In this case, number of
