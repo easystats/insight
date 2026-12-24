@@ -2,6 +2,13 @@
 
 ## Bug fixes
 
+* `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
+  REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
+  returns the ML log-likelihood at the REML estimates, as for models from *lme4*
+  and *nlme*. This also affects functions that compare models, such as
+  `performance::test_likelihoodratio()` and `performance::compare_performance()`
+  (easystats/performance#1134).
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 

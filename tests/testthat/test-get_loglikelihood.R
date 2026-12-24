@@ -342,6 +342,48 @@ test_that("get_loglikelihood - lme, ML for REML fits", {
   )
 })
 
+test_that("get_loglikelihood - glmmTMB, ML for REML fits", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  skip_if_not_installed("TMB")
+  skip_if_not_installed("nlme")
+  data(Orthodont, package = "nlme")
+  d <- as.data.frame(Orthodont)
+
+  ml <- glmmTMB::glmmTMB(distance ~ age * Sex + (1 | Subject), data = d)
+  reml <- glmmTMB::glmmTMB(distance ~ age * Sex + (1 | Subject), data = d, REML = TRUE)
+  expect_equal(get_loglikelihood(reml), logLik(reml), ignore_attr = TRUE)
+  expect_equal(
+    get_loglikelihood(reml, estimator = "REML"),
+    logLik(reml),
+    ignore_attr = TRUE
+  )
+  # slightly below the maximum, because the model is not refitted
+  ll <- as.numeric(get_loglikelihood(reml, estimator = "ML"))
+  expect_lt(ll, as.numeric(logLik(ml)))
+  expect_equal(ll, as.numeric(logLik(ml)), tolerance = 1e-3)
+  expect_identical(as.numeric(get_loglikelihood(reml, REML = FALSE)), ll)
+  # models fitted by ML are not changed
+  expect_equal(get_loglikelihood(ml, estimator = "ML"), logLik(ml), ignore_attr = TRUE)
+
+  # the likelihood ratio is close to the ratio of the models fitted by ML
+  ml0 <- glmmTMB::glmmTMB(distance ~ age + (1 | Subject), data = d)
+  reml0 <- glmmTMB::glmmTMB(distance ~ age + (1 | Subject), data = d, REML = TRUE)
+  expect_equal(
+    2 * (ll - as.numeric(get_loglikelihood(reml0, estimator = "ML"))),
+    2 * as.numeric(logLik(ml) - logLik(ml0)),
+    tolerance = 0.01
+  )
+
+  # no random effects
+  reml <- glmmTMB::glmmTMB(distance ~ age, data = d, REML = TRUE)
+  expect_equal(
+    as.numeric(get_loglikelihood(reml, estimator = "ML")),
+    as.numeric(logLik(lm(distance ~ age, data = d))),
+    tolerance = 1e-3
+  )
+})
+
 test_that("get_loglikelihood - Bernoulli with inversed levels", {
   d <- mtcars
   d$zero <- factor(d$vs, levels = c(0, 1))

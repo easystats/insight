@@ -25,6 +25,8 @@
 #' `estimator="REML"`. It will give the same results as
 #' `stats::logLik(..., REML=TRUE)`. Note that individual log-likelihoods
 #' are not available under REML.
+#' If the ML log-likelihood is requested for a mixed model that was fitted by
+#' REML, it is evaluated at the REML estimates. The model is not refitted.
 #' @param check_response Logical, if `TRUE`, checks if the response variable
 #' is transformed (like `log()` or `sqrt()`), and if so, returns a corrected
 #' log-likelihood. To get back to the original scale, the likelihood of the
@@ -282,7 +284,35 @@ get_loglikelihood.glmerMod <- function(x, check_response = FALSE, verbose = TRUE
 }
 
 #' @export
-get_loglikelihood.glmmTMB <- get_loglikelihood.lmerMod
+get_loglikelihood.glmmTMB <- function(
+  x,
+  estimator = NULL,
+  REML = FALSE,
+  check_response = FALSE,
+  verbose = TRUE,
+  ...
+) {
+  lls <- stats::logLik(x)
+  if (identical(estimator, "REML")) {
+    REML <- TRUE
+  }
+  # `logLik()` has no `REML` argument for these models. It always returns the
+  # likelihood that was used to fit the model.
+  use_ml <- !REML && !((missing(estimator) || is.null(estimator)) && missing(REML))
+  if (use_ml && isTRUE(x$modelInfo$REML) && !is.na(lls)) {
+    lls[1] <- .ml_loglikelihood_glmmTMB(x)
+  }
+
+  .loglikelihood_prep_output(
+    x,
+    lls,
+    check_response = check_response,
+    verbose = verbose,
+    REML = REML,
+    lls2 = .per_observation_ll(x),
+    ...
+  )
+}
 
 #' @export
 get_loglikelihood.lme <- get_loglikelihood.lmerMod
@@ -624,6 +654,26 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
     return(NULL)
   }
   as.data.frame(stats::setNames(values, paste0("V", seq_along(values))))
+}
+
+
+# ML log-likelihood of a glmmTMB model that was fitted by REML. The likelihood is
+# evaluated at the REML estimates, the model is not refitted. This is similar to
+# `logLik(x, REML = FALSE)` for models from packages lme4 and nlme.
+.ml_loglikelihood_glmmTMB <- function(x) {
+  check_if_installed(c("glmmTMB", "TMB"))
+  env <- x$obj$env
+  # REML treats the fixed effects as random effects with a flat prior
+  random <- setdiff(names(env$par)[env$random], "beta")
+  obj <- TMB::MakeADFun(
+    env$data,
+    parameters = env$parList(x$fit$par, env$last.par.best),
+    map = env$map,
+    random = if (length(random)) random,
+    DLL = "glmmTMB",
+    silent = TRUE
+  )
+  -as.numeric(obj$fn(obj$par))
 }
 
 
