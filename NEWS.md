@@ -2,6 +2,14 @@
 
 ## Bug fixes
 
+* `get_data()` for `htest` objects no longer returns the data of another object
+  with the same name. It evaluated the names of the data in the global
+  environment, even if the test was called in a function. Functions such as
+  `effectsize::effectsize()`, `parameters::model_parameters()` and
+  `report::report()` then silently returned effect sizes for other data. The
+  data is now searched in the calling functions first, and it is only returned
+  if it reproduces the test.
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 

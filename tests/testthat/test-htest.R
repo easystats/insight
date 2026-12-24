@@ -307,3 +307,73 @@ test_that("get_data.htest, variable names that contain 'and' or 'by'", {
     ignore_attr = TRUE
   )
 })
+
+# objects with the same name ---------------
+
+test_that("get_data.htest uses the data of the test, and no object with the same name", {
+  other <- list(
+    score = c(100, 101, 103, 99, 98, 102, 97, 105),
+    group = rep(c("a", "b"), 4),
+    counts = as.table(matrix(1:4, 2)),
+    dat = data.frame(score = 1:8, group = rep(1:2, 4))
+  )
+  list2env(other, envir = globalenv())
+  on.exit(rm(list = names(other), envir = globalenv()))
+
+  tests <- alist(
+    t.test(score, mu = 5),
+    t.test(score ~ group),
+    t.test(score[group == "x"], score[group == "y"], paired = TRUE),
+    t.test(dat$score, dat$other, var.equal = TRUE),
+    wilcox.test(score, mu = 5, exact = FALSE),
+    wilcox.test(dat$score, dat$other, exact = FALSE),
+    kruskal.test(score, group),
+    kruskal.test(list(score, score[-1] + 2)),
+    chisq.test(counts, correct = FALSE),
+    fisher.test(counts),
+    mcnemar.test(counts),
+    shapiro.test(score)
+  )
+  fun <- function() {
+    score <- c(4.1, 5.6, 3.9, 7.2, 6.6, 5.1, 9.3, 5.8)
+    group <- rep(c("x", "y"), each = 4)
+    counts <- as.table(matrix(c(12, 5, 7, 9), 2))
+    dat <- data.frame(score = score, other = rev(score) + 1)
+    values <- list(
+      score,
+      score,
+      score,
+      c(score, rev(score) + 1),
+      score,
+      c(score, rev(score) + 1),
+      score,
+      list(x1 = score, x2 = score[-1] + 2),
+      counts,
+      counts,
+      counts,
+      score
+    )
+    for (i in seq_along(tests)) {
+      out <- get_data(suppressWarnings(eval(tests[[i]])))
+      if (is.data.frame(out)) {
+        out <- out[[1]]
+      }
+      expect_equal(out, values[[i]], ignore_attr = TRUE, info = deparse(tests[[i]]))
+    }
+  }
+  fun()
+})
+
+test_that("get_data.htest returns no data that does not reproduce the test", {
+  assign("score", c(100, 101, 103, 99, 98), envir = globalenv())
+  on.exit(rm("score", envir = globalenv()))
+  fun <- function() {
+    score <- c(4.1, 5.6, 3.9, 7.2)
+    t.test(score)
+  }
+  expect_null(get_data(fun()))
+  expect_null(get_data(t.test(rnorm(10))))
+
+  # the data name is no code
+  expect_null(get_data(prop.trend.test(c(15, 10, 5), c(30, 30, 30))))
+})
