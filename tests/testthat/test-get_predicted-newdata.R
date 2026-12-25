@@ -438,3 +438,58 @@ test_that("get_predicted - intervals of zero-inflated models for any type of fac
   m <- pscl::zeroinfl(k ~ x + f | f, data = d_pnd, model = FALSE)
   expect_equal(predict_zi(m, c("c", "a")), expected, tolerance = 1e-6)
 })
+
+test_that("get_predicted - svyglm predictions use the basis and offset of the model", {
+  skip_if_not_installed("survey")
+  set.seed(1)
+  d <- data.frame(
+    x = rnorm(100),
+    f = factor(sample(c("a", "b", "c"), 100, TRUE)),
+    o = runif(100),
+    w = runif(100, 1, 3)
+  )
+  d$y <- d$x^2 + rnorm(100)
+  d$b <- rbinom(100, 1, plogis(d$x))
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d)
+  nd <- data.frame(x = c(0.1, 1, 2), f = c("a", "b", "c"), o = c(0, 0.5, 1), stringsAsFactors = FALSE)
+
+  # reference: X %*% coef from the terms of the model, which have "predvars"
+  eta <- function(m, data, offset = 0) {
+    X <- model.matrix(delete.response(terms(m)), data, xlev = list(f = levels(d$f)))
+    as.vector(X %*% coef(m)) + offset
+  }
+
+  formulas <- list(
+    y ~ f + poly(x, 2),
+    y ~ f + splines::ns(x, 3),
+    y ~ f + scale(x),
+    y ~ f + x + offset(2 * o)
+  )
+  for (i in formulas) {
+    m <- survey::svyglm(i, design = design)
+    off <- if (any(all.vars(i) == "o")) 2 * nd$o else rep(0, 3)
+    for (rows in list(1, 1:3)) {
+      out <- as.data.frame(get_predicted(m, data = nd[rows, ], ci = 0.95))
+      expect_equal(out$Predicted, eta(m, nd[rows, ], off[rows]), tolerance = 1e-6)
+      expect_equal((out$CI_low + out$CI_high) / 2, out$Predicted, tolerance = 1e-6)
+    }
+    # original rows, with the SE from survey
+    out <- as.data.frame(get_predicted(m, ci = 0.95))
+    expect_equal(out$Predicted, unname(fitted(m)), tolerance = 1e-6)
+    V <- model.matrix(m)
+    expect_equal(out$SE, sqrt(rowSums((V %*% vcov(m)) * V)), tolerance = 1e-6, ignore_attr = TRUE)
+
+    m <- survey::svyglm(update(i, b ~ .), design = design, family = quasibinomial())
+    for (rows in list(1, 1:3)) {
+      out <- as.vector(get_predicted(m, data = nd[rows, ]))
+      expect_equal(out, plogis(eta(m, nd[rows, ], off[rows])), tolerance = 1e-6)
+    }
+    expect_equal(as.vector(get_predicted(m)), unname(fitted(m)), tolerance = 1e-6)
+  }
+
+  # `offset` argument
+  m <- survey::svyglm(y ~ x, design = design, offset = o)
+  X <- cbind(1, nd$x)
+  expect_equal(as.vector(get_predicted(m, data = nd)), as.vector(X %*% coef(m)) + nd$o, tolerance = 1e-6)
+  expect_equal(as.vector(get_predicted(m)), unname(fitted(m)), tolerance = 1e-6)
+})

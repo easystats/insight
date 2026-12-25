@@ -22,6 +22,10 @@
   vectors or did not have all levels, or if the new data had no variables for the
   `weights` of `lm()` and `glm()` models.
 
+  `get_predicted()` also computes the predictions of `svyglm()` models from this
+  model matrix, with their offsets. Predictions for new data were wrong for
+  terms like `poly()` or `scale()`, and ignored offsets.
+
 * `get_predicted()` no longer fails for prediction intervals of `geeglm()` models.
 
 * `export_table()` no longer fails when `by` gives more than one column

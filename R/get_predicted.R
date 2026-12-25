@@ -454,6 +454,23 @@ get_predicted.lm <- function(
     })
   }
 
+  # predict.svyglm() computes terms like poly() or scale() from the new data,
+  # and ignores offsets. Without new data, the data from `get_data()` can have
+  # the columns of the basis instead of the variables, so we use the values that
+  # are stored in the model
+  ci_newdata <- my_args$data
+  if (inherits(x, "svyglm")) {
+    has_newdata <- !is.null(data) || !is.null(list(...)$newdata)
+    if (has_newdata || is.null(iterations)) {
+      if (!has_newdata) {
+        ci_newdata <- NULL
+      }
+      predict_function <- function(x, data, ...) {
+        .predict_svyglm(x, data = if (has_newdata) data, type = my_args$type)
+      }
+    }
+  }
+
   # 1. step: predictions
   if (is.null(iterations)) {
     predictions <- predict_function(x, data = my_args$data)
@@ -472,7 +489,7 @@ get_predicted.lm <- function(
   ci_data <- get_predicted_ci(
     x,
     predictions,
-    data = my_args$data,
+    data = ci_newdata,
     ci = ci,
     ci_type = my_args$ci_type,
     verbose = verbose,
@@ -509,6 +526,52 @@ get_predicted.lm <- function(
 
 #' @export
 get_predicted.glm <- get_predicted.lm
+
+
+# predictions of "svyglm" models from the model matrix that is also used for
+# the standard errors. It has the basis and the factor levels of the model.
+.predict_svyglm <- function(x, data = NULL, type = "response") {
+  # values of the model data, which include the offsets
+  if (is.null(data)) {
+    eta <- x$linear.predictors
+    if (identical(type, "response")) {
+      eta <- stats::family(x)$linkinv(eta)
+    }
+    return(unname(eta))
+  }
+  data <- as.data.frame(data)
+  mm <- .get_predicted_ci_modelmatrix(x, data = data, vcovmat = stats::vcov(x))
+  if (is.null(mm)) {
+    format_error("Could not create the model matrix for the new data.")
+  }
+  coefs <- stats::coef(x)
+  coefs <- coefs[!is.na(coefs)]
+  eta <- drop(mm[, names(coefs), drop = FALSE] %*% coefs)
+
+  # offsets from the formula and from the `offset` argument, as in predict.lm()
+  model_terms <- stats::delete.response(stats::terms(x))
+  offset_calls <- as.list(attr(model_terms, "variables"))[-1][attr(model_terms, "offset")]
+  if (!is.null(x$call$offset)) {
+    offset_calls <- c(offset_calls, x$call$offset)
+  }
+  if (length(offset_calls)) {
+    total <- 0
+    for (i in offset_calls) {
+      value <- eval(i, data, environment(model_terms))
+      if (length(value) != nrow(data)) {
+        format_error("The offset does not have one value for each row of the data.")
+      }
+      total <- total + as.vector(value)
+    }
+    # rows with missing values are not in the model matrix
+    eta <- eta + total[match(rownames(mm), rownames(data))]
+  }
+
+  if (identical(type, "response")) {
+    eta <- stats::family(x)$linkinv(eta)
+  }
+  unname(eta)
+}
 
 
 # rms -------------------------------------------------------------------
