@@ -832,16 +832,16 @@ get_predicted.rma <- function(
     }
     check_if_installed("metafor")
     names(args)[1] <- "x"
-    out <- do.call(metafor::blup, c(args, list(level = level)))
-    out <- as.data.frame(out)[, c("pred", "se", "pi.lb", "pi.ub")]
+    out <- as.data.frame(do.call(metafor::blup, c(args, list(level = level))))
   } else {
     out <- as.data.frame(do.call(stats::predict, c(args, list(level = level))))
-    if (predict == "prediction") {
-      out <- out[, c("pred", "se", "pi.lb", "pi.ub")]
-    } else {
-      out <- out[, c("pred", "se", "ci.lb", "ci.ub")]
-    }
   }
+  # metafor returns no standard errors for transformed values
+  if (!is.null(transf)) {
+    out$se <- NA_real_
+  }
+  bounds <- if (predict %in% c("prediction", "blup")) c("pi.lb", "pi.ub") else c("ci.lb", "ci.ub")
+  out <- out[, c("pred", "se", bounds)]
   out <- stats::setNames(out, c("Predicted", "SE", "CI_low", "CI_high"))
   rownames(out) <- NULL
 

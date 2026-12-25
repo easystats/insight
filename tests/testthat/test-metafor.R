@@ -127,3 +127,33 @@ test_that("get_predicted, rma", {
   expect_identical(nrow(as.data.frame(get_predicted(m0, data = nd))), 3L)
   expect_error(get_predicted(m1, data = nd, predict = "blup"), regex = "only available")
 })
+
+test_that("get_predicted.rma with `transf`", {
+  skip_if_not_installed("metafor")
+  d <- metafor::escalc(
+    measure = "RR",
+    ai = tpos,
+    bi = tneg,
+    ci = cpos,
+    di = cneg,
+    data = metadat::dat.bcg
+  )
+  m <- metafor::rma(yi, vi, data = d)
+  # reference: exponentiate the Wald interval of the log risk ratio
+  b <- unname(m$beta[1])
+  ci <- b + c(-1, 1) * stats::qnorm(0.975) * m$se
+
+  out <- as.data.frame(get_predicted(m, transf = exp, ci = 0.95))
+  expect_identical(nrow(out), nrow(d))
+  expect_equal(out$Predicted, rep(exp(b), nrow(d)), tolerance = 1e-6)
+  expect_equal(out$CI_low, rep(exp(ci[1]), nrow(d)), tolerance = 1e-6)
+  expect_equal(out$CI_high, rep(exp(ci[2]), nrow(d)), tolerance = 1e-6)
+  expect_true(all(is.na(out$SE)))
+
+  # BLUPs: exponentiated bounds of the untransformed BLUPs
+  ref <- as.data.frame(metafor::blup(m))
+  out <- as.data.frame(get_predicted(m, predict = "blup", transf = exp, ci = 0.95))
+  expect_equal(out$Predicted, exp(ref$pred), tolerance = 1e-6)
+  expect_equal(out$CI_low, exp(ref$pi.lb), tolerance = 1e-6)
+  expect_true(all(is.na(out$SE)))
+})
