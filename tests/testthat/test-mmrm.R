@@ -293,3 +293,16 @@ test_that("get_varcov", {
 test_that("find_statistic", {
   expect_identical(find_statistic(mod_mmrm), "t-statistic")
 })
+
+test_that("get_sigma", {
+  # one variance per visit
+  expect_null(get_sigma(mod_mmrm))
+
+  # one variance for all visits
+  m <- mmrm::mmrm(FEV1 ~ ARMCD * AVISIT + ar1(AVISIT | USUBJID), data = fev_data)
+  expect_equal(
+    as.numeric(get_sigma(m)),
+    sqrt(mmrm::component(m, "varcor")[1, 1]),
+    tolerance = 1e-6
+  )
+})
