@@ -155,3 +155,29 @@ test_that("is_multivariate", {
 test_that("find_statistic", {
   expect_identical(find_statistic(mod_survreg_1), "z-statistic")
 })
+
+test_that("get_sigma", {
+  # the scale is fixed for the exponential distribution
+  expect_identical(as.numeric(get_sigma(mod_survreg_1)), 1)
+  # one scale per stratum
+  expect_null(get_sigma(mod_survreg_2))
+
+  # maximum likelihood estimate for Gaussian data without censoring
+  m <- survival::survreg(Surv(mpg) ~ wt, data = mtcars, dist = "gaussian")
+  m_lm <- stats::lm(mpg ~ wt, data = mtcars)
+  sigma_ml <- sqrt(stats::deviance(m_lm) / 32)
+  expect_equal(as.numeric(get_sigma(m)), sigma_ml, tolerance = 1e-5)
+
+  out <- as.data.frame(get_predicted(
+    m,
+    data = data.frame(wt = 3:4),
+    predict = "prediction",
+    ci = 0.95
+  ))
+  se <- sqrt(sum(stats::vcov(m)[1:2, 1:2] * tcrossprod(c(1, 3))) + sigma_ml^2)
+  expect_equal(
+    out$CI_high[1] - out$CI_low[1],
+    2 * stats::qnorm(0.975) * se,
+    tolerance = 1e-4
+  )
+})
