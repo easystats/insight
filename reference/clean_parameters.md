@@ -56,10 +56,44 @@ identical to `Parameter`, except for for models from **brms** or
 ``` r
 # \donttest{
 model <- download_model("brms_zi_2")
-#> Could not download model. Request failed with following error:
-#>   HTTP 503 Service Unavailable.
 if (!is.null(model)) {
   clean_parameters(model)
 }
+#>                     Parameter Effects   Component              Group
+#> 1                 b_Intercept   fixed conditional                   
+#> 2                   b_persons   fixed conditional                   
+#> 3                     b_child   fixed conditional                   
+#> 4                    b_camper   fixed conditional                   
+#> 5      r_persons[1,Intercept]  random conditional Intercept: persons
+#> 6      r_persons[2,Intercept]  random conditional Intercept: persons
+#> 7      r_persons[3,Intercept]  random conditional Intercept: persons
+#> 8      r_persons[4,Intercept]  random conditional Intercept: persons
+#> 9       sd_persons__Intercept  random conditional    SD/Cor: persons
+#> 10             b_zi_Intercept   fixed          zi                   
+#> 11                 b_zi_child   fixed          zi                   
+#> 12                b_zi_camper   fixed          zi                   
+#> 13 r_persons__zi[1,Intercept]  random          zi Intercept: persons
+#> 14 r_persons__zi[2,Intercept]  random          zi Intercept: persons
+#> 15 r_persons__zi[3,Intercept]  random          zi Intercept: persons
+#> 16 r_persons__zi[4,Intercept]  random          zi Intercept: persons
+#> 17   sd_persons__zi_Intercept  random          zi    SD/Cor: persons
+#>    Cleaned_Parameter
+#> 1        (Intercept)
+#> 2            persons
+#> 3              child
+#> 4             camper
+#> 5          persons.1
+#> 6          persons.2
+#> 7          persons.3
+#> 8          persons.4
+#> 9        (Intercept)
+#> 10       (Intercept)
+#> 11             child
+#> 12            camper
+#> 13         persons.1
+#> 14         persons.2
+#> 15         persons.3
+#> 16         persons.4
+#> 17       (Intercept)
 # }
 ```
