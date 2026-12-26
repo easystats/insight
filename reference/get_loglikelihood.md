@@ -60,7 +60,9 @@ get_loglikelihood(
   it to `TRUE` will overwrite the `estimator` argument and is thus
   equivalent to setting `estimator="REML"`. It will give the same
   results as `stats::logLik(..., REML=TRUE)`. Note that individual
-  log-likelihoods are not available under REML.
+  log-likelihoods are not available under REML. If the ML log-likelihood
+  is requested for a mixed model that was fitted by REML, it is
+  evaluated at the REML estimates. The model is not refitted.
 
 - check_response:
 

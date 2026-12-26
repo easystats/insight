@@ -128,7 +128,9 @@ compatibility with <code><a href="https://rdrr.io/r/stats/logLik.html" class="ex
 overwrite the <code>estimator</code> argument and is thus equivalent to setting
 <code>estimator="REML"</code>. It will give the same results as
 <code>stats::logLik(..., REML=TRUE)</code>. Note that individual log-likelihoods
-are not available under REML.</p></dd>
+are not available under REML.
+If the ML log-likelihood is requested for a mixed model that was fitted by
+REML, it is evaluated at the REML estimates. The model is not refitted.</p></dd>
 
 
 <dt id="arg-check-response">check_response<a class="anchor" aria-label="anchor" href="#arg-check-response"></a></dt>
