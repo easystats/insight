@@ -266,6 +266,11 @@
   different statistics. For `scam::scam()` fits, it also returns the statistic
   values from the model summary (#135).
 
+* `format_table()` with `select` now places the columns named in the `idvars`
+  attribute of `x` before the formatted columns, in the same way as
+  `focal_terms`. Packages can use this attribute to mark columns that identify
+  a row, in addition to `Parameter` (see easystats/parameters#1023).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
