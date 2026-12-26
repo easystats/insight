@@ -1,5 +1,3 @@
-skip_if_not_installed("nonnest2")
-
 test_that("get_loglikelihood - lm", {
   x <- lm(Sepal.Length ~ Petal.Width + Species, data = iris)
   ll <- loglikelihood(x, estimator = "ML")
@@ -11,12 +9,14 @@ test_that("get_loglikelihood - lm", {
     tolerance = 1e-4,
     ignore_attr = TRUE
   )
-  expect_equal(
-    sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
-    0,
-    tolerance = 1e-4,
-    ignore_attr = TRUE
-  )
+  if (requireNamespace("nonnest2", quietly = TRUE)) {
+    expect_equal(
+      sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
+      0,
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
 
   # REML
   ll <- loglikelihood(x, estimator = "REML")
@@ -116,12 +116,14 @@ test_that("get_loglikelihood - glm", {
     tolerance = 1e-4,
     ignore_attr = TRUE
   )
-  expect_equal(
-    sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
-    0,
-    tolerance = 1e-4,
-    ignore_attr = TRUE
-  )
+  if (requireNamespace("nonnest2", quietly = TRUE)) {
+    expect_equal(
+      sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
+      0,
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
 
   x <- glm(cbind(cyl, gear) ~ mpg, data = mtcars, weights = disp, family = binomial)
   ll <- loglikelihood(x)
@@ -461,6 +463,60 @@ test_that("get_loglikelihood - binomial with cbind() expression", {
   expect_equal(
     as.numeric(get_loglikelihood(m2)),
     as.numeric(stats::logLik(m2)),
+    tolerance = 1e-8
+  )
+})
+
+test_that("get_loglikelihood - binomial with cbind() and constants (#1437)", {
+  d <- data.frame(k = c(2, 3, 5, 4, 6, 7), x = 1:6, size = 8)
+  m1 <- glm(cbind(k, 8 - k) ~ x, family = binomial, data = d)
+  m2 <- glm(cbind(k, size - k) ~ x, family = binomial, data = d)
+  m_const <- glm(cbind(k, 5) ~ x, family = binomial, data = d)
+
+  expect_equal(
+    as.numeric(get_loglikelihood(m1)),
+    as.numeric(stats::logLik(m1)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m2)),
+    as.numeric(stats::logLik(m2)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m1)),
+    as.numeric(get_loglikelihood(m2)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m_const)),
+    as.numeric(stats::logLik(m_const)),
+    tolerance = 1e-8
+  )
+
+  d_binary <- data.frame(k = c(0, 1, 0, 1, 1, 1), x = 1:6)
+  m3 <- glm(cbind(k, 2 - k) ~ x, family = binomial, data = d_binary)
+  expect_equal(
+    as.numeric(get_loglikelihood(m3)),
+    as.numeric(stats::logLik(m3)),
+    tolerance = 1e-8
+  )
+
+  # Fallback when original data object is overwritten after fit
+  d_overwritten <- data.frame(k = c(2, 3, 5, 4, 6, 7), x = 1:6)
+  m_overwritten <- glm(cbind(k, 8 - k) ~ x, family = binomial, data = d_overwritten)
+  d_overwritten <- data.frame(x = 1:6)
+  expect_equal(
+    as.numeric(get_loglikelihood(m_overwritten)),
+    as.numeric(stats::logLik(m_overwritten)),
+    tolerance = 1e-8
+  )
+
+  skip_if_not_installed("mgcv")
+  m_gam <- mgcv::gam(cbind(k, 8 - k) ~ s(x, k = 3), family = binomial, data = d)
+  expect_equal(
+    as.numeric(get_loglikelihood(m_gam)),
+    as.numeric(stats::logLik(m_gam)),
     tolerance = 1e-8
   )
 })
