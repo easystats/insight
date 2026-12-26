@@ -15,6 +15,26 @@
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
 
+* `get_modelmatrix()` with new data now uses the factor levels, the contrasts and
+  the basis of terms like `poly()` of the model for `lm()`, `glm()`, `merMod`,
+  `glmmTMB`, `MixMod`, `zeroinfl`, `hurdle`, `rq`, `lmrob`, `glmrob` and *survey*
+  models. Factors in the new data can be character vectors. It returned rows of
+  the model data for `gam()`, `glmmTMB`, `MixMod`, *pscl*, `lmrob` and `glmrob`
+  models, and for models with a stored design matrix, such as `lm(x = TRUE)`.
+
+* This fixes standard errors and confidence intervals of `get_predicted()` for new
+  data. They were wrong for `merMod`, *pscl*, `rq` and *survey* models with other
+  contrasts than `contr.treatment()`, and for `glm()` and *pscl* models with terms
+  like `poly()`. They were missing if factors in the new data were character
+  vectors or did not have all levels, or if the new data had no variables for the
+  `weights` of `lm()` and `glm()` models.
+
+  `get_predicted()` also computes the predictions of `svyglm()` models from this
+  model matrix, with their offsets. Predictions for new data were wrong for
+  terms like `poly()` or `scale()`, and ignored offsets.
+
+* `get_predicted()` no longer fails for prediction intervals of `geeglm()` models.
+
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
 

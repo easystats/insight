@@ -292,3 +292,204 @@ test_that("get_predicted - zero-inflated glmmTMB and zeroinfl, `newdata` gives t
   with_newdata <- get_predicted(models$glmmTMB, newdata = nd_zipnd2, iterations = 5)
   expect_equal(with_newdata, with_data, tolerance = 1e-10, ignore_attr = TRUE)
 })
+
+
+# factors with other levels or types than in the model data ----
+
+# compares standard errors on the link scale with sqrt(diag(X V X'))
+expect_pnd_se <- function(model, V = stats::vcov(model)) {
+  # rows for the levels "c" and "a" of a factor with sum contrasts
+  X <- cbind(1, c(0.5, 1), c(-1, 1), c(-1, 0))
+  expected <- sqrt(diag(X %*% as.matrix(V)[1:4, 1:4] %*% t(X)))
+  for (f in list(
+    c("c", "a"),
+    factor(c("c", "a")),
+    factor(c("c", "a"), levels = c("c", "b", "a"))
+  )) {
+    out <- get_predicted(
+      model,
+      data = data.frame(x = c(0.5, 1), f = f),
+      predict = "link",
+      ci = 0.95,
+      include_random = FALSE
+    )
+    expect_equal(as.data.frame(out)$SE, expected, tolerance = 1e-4, ignore_attr = TRUE)
+  }
+}
+
+pnd_fixture_sum <- function() {
+  d_pnd <- pnd_fixture()
+  stats::contrasts(d_pnd$f) <- stats::contr.sum(3)
+  d_pnd$b <- as.integer(d_pnd$y > 3)
+  d_pnd$k <- rpois(120, exp(d_pnd$y / 4)) * rep(c(0, 1, 1, 1), 30)
+  d_pnd
+}
+
+test_that("get_predicted - standard errors for any type of factor in new data", {
+  d_pnd <- pnd_fixture_sum()
+  expect_pnd_se(lm(y ~ x + f, data = d_pnd))
+  expect_pnd_se(lm(y ~ x + f, data = d_pnd, x = TRUE))
+  expect_pnd_se(glm(b ~ x + f, data = d_pnd, family = binomial()))
+
+  skip_if_not_installed("lme4")
+  expect_pnd_se(lme4::lmer(y ~ x + f + (1 | grp), data = d_pnd))
+
+  skip_if_not_installed("quantreg")
+  m <- quantreg::rq(y ~ x + f, data = d_pnd)
+  expect_pnd_se(m, V = get_varcov(m))
+
+  skip_if_not_installed("robustbase")
+  expect_pnd_se(robustbase::lmrob(y ~ x + f, data = d_pnd))
+  expect_pnd_se(robustbase::glmrob(b ~ x + f, data = d_pnd, family = binomial()))
+})
+
+test_that("get_predicted - standard errors, special cases of new data", {
+  d_pnd <- pnd_fixture_sum()
+  se <- function(model, nd, ...) {
+    as.data.frame(get_predicted(model, data = nd, ci = 0.95, ...))$SE
+  }
+
+  # variables for weights are not in the new data, basis of poly()
+  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"), stringsAsFactors = FALSE)
+  d_pnd$w <- rep(1:2, 60)
+  m <- glm(b ~ poly(x, 2) + f, data = d_pnd, weights = w, family = quasibinomial())
+  expected <- predict(m, newdata = nd, se.fit = TRUE)$se.fit
+  expect_equal(
+    se(m, nd, predict = "link"),
+    expected,
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+
+  # one row, more coefficients in the design matrix than in the covariance matrix
+  d_pnd$f2 <- d_pnd$f
+  m <- lm(y ~ f + f2, data = d_pnd)
+  nd <- data.frame(f = "a", f2 = "a", stringsAsFactors = FALSE)
+  expected <- suppressWarnings(predict(m, newdata = nd, se.fit = TRUE)$se.fit)
+  out <- suppressWarnings(se(m, nd, verbose = FALSE))
+  expect_equal(out, expected, tolerance = 1e-4, ignore_attr = TRUE)
+
+  # covariance matrix of another model
+  m <- lm(y ~ x, data = d_pnd)
+  expect_warning(se(m, data.frame(x = 1), vcov = diag(3)), "non-conformable")
+
+  skip_if_not_installed("geepack")
+  m <- geepack::geeglm(y ~ x + f, id = grp, data = d_pnd[order(d_pnd$grp), ])
+  nd <- data.frame(x = c(0.5, 1), f = c("c", "a"), stringsAsFactors = FALSE)
+  variance <- se(m, nd, predict = "link", verbose = FALSE)^2 + get_sigma(m)^2
+  out <- se(m, nd, predict = "prediction", verbose = FALSE)
+  expect_equal(out, sqrt(variance), tolerance = 1e-4, ignore_attr = TRUE)
+})
+
+test_that("get_predicted - svyglm with missing values in new data", {
+  skip_if_not_installed("survey")
+  d_pnd <- pnd_fixture_sum()
+  d_pnd$w <- 1
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d_pnd)
+  m <- survey::svyglm(y ~ x + f, design = design)
+  nd <- data.frame(x = c(0.5, NA, 1), f = c("c", "b", "a"), stringsAsFactors = FALSE)
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
+  expected <- predict(m, newdata = nd[-2, ])
+  expect_equal(out$Predicted, as.vector(expected), tolerance = 1e-4)
+  expect_equal(out$SE, survey::SE(expected), tolerance = 1e-4, ignore_attr = TRUE)
+
+  # missing values are a level of the factor
+  d_pnd$f[1:10] <- NA
+  d_pnd$f <- addNA(d_pnd$f)
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d_pnd)
+  m <- survey::svyglm(y ~ x + f, design = design)
+  nd <- data.frame(x = c(0.5, 1, 1), f = c("c", NA, "a"), stringsAsFactors = FALSE)
+  out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
+  expected <- predict(m, newdata = nd)
+  expect_equal(out$Predicted, as.vector(expected), tolerance = 1e-4)
+  expect_equal(out$SE, survey::SE(expected), tolerance = 1e-4, ignore_attr = TRUE)
+})
+
+test_that("get_predicted - intervals of zero-inflated models for any type of factor in new data", {
+  skip_on_cran()
+  skip_if_not_installed("pscl")
+  d_pnd <- pnd_fixture_sum()
+  predict_zi <- function(model, f) {
+    set.seed(1)
+    out <- get_predicted(
+      model,
+      data = data.frame(x = 1, f = f),
+      ci = 0.95,
+      include_random = FALSE,
+      iterations = 4000
+    )
+    as.data.frame(out)[c("Predicted", "SE", "CI_low", "CI_high")]
+  }
+  d_treatment <- d_pnd
+  stats::contrasts(d_treatment$f) <- stats::contr.treatment(3)
+  all_levels <- factor(c("c", "a"), levels = c("a", "b", "c"))
+  for (fun in list(pscl::zeroinfl, pscl::hurdle)) {
+    m <- fun(k ~ poly(x, 2) + f | f, data = d_pnd)
+    expected <- predict_zi(m, all_levels)
+    expect_equal(predict_zi(m, c("c", "a")), expected, tolerance = 1e-6)
+    # the same model with other contrasts and without poly()
+    m <- fun(k ~ x + I(x^2) + f | f, data = d_treatment)
+    expect_equal(predict_zi(m, all_levels), expected, tolerance = 0.05)
+  }
+
+  # models without model frame
+  m <- pscl::zeroinfl(k ~ x + f | f, data = d_pnd)
+  expected <- predict_zi(m, all_levels)
+  m <- pscl::zeroinfl(k ~ x + f | f, data = d_pnd, model = FALSE)
+  expect_equal(predict_zi(m, c("c", "a")), expected, tolerance = 1e-6)
+})
+
+test_that("get_predicted - svyglm predictions use the basis and offset of the model", {
+  skip_if_not_installed("survey")
+  set.seed(1)
+  d <- data.frame(
+    x = rnorm(100),
+    f = factor(sample(c("a", "b", "c"), 100, TRUE)),
+    o = runif(100),
+    w = runif(100, 1, 3)
+  )
+  d$y <- d$x^2 + rnorm(100)
+  d$b <- rbinom(100, 1, plogis(d$x))
+  design <- survey::svydesign(ids = ~1, weights = ~w, data = d)
+  nd <- data.frame(x = c(0.1, 1, 2), f = c("a", "b", "c"), o = c(0, 0.5, 1), stringsAsFactors = FALSE)
+
+  # reference: X %*% coef from the terms of the model, which have "predvars"
+  eta <- function(m, data, offset = 0) {
+    X <- model.matrix(delete.response(terms(m)), data, xlev = list(f = levels(d$f)))
+    as.vector(X %*% coef(m)) + offset
+  }
+
+  formulas <- list(
+    y ~ f + poly(x, 2),
+    y ~ f + splines::ns(x, 3),
+    y ~ f + scale(x),
+    y ~ f + x + offset(2 * o)
+  )
+  for (i in formulas) {
+    m <- survey::svyglm(i, design = design)
+    off <- if (any(all.vars(i) == "o")) 2 * nd$o else rep(0, 3)
+    for (rows in list(1, 1:3)) {
+      out <- as.data.frame(get_predicted(m, data = nd[rows, ], ci = 0.95))
+      expect_equal(out$Predicted, eta(m, nd[rows, ], off[rows]), tolerance = 1e-6)
+      expect_equal((out$CI_low + out$CI_high) / 2, out$Predicted, tolerance = 1e-6)
+    }
+    # original rows, with the SE from survey
+    out <- as.data.frame(get_predicted(m, ci = 0.95))
+    expect_equal(out$Predicted, unname(fitted(m)), tolerance = 1e-6)
+    V <- model.matrix(m)
+    expect_equal(out$SE, sqrt(rowSums((V %*% vcov(m)) * V)), tolerance = 1e-6, ignore_attr = TRUE)
+
+    m <- survey::svyglm(update(i, b ~ .), design = design, family = quasibinomial())
+    for (rows in list(1, 1:3)) {
+      out <- as.vector(get_predicted(m, data = nd[rows, ]))
+      expect_equal(out, plogis(eta(m, nd[rows, ], off[rows])), tolerance = 1e-6)
+    }
+    expect_equal(as.vector(get_predicted(m)), unname(fitted(m)), tolerance = 1e-6)
+  }
+
+  # `offset` argument
+  m <- survey::svyglm(y ~ x, design = design, offset = o)
+  X <- cbind(1, nd$x)
+  expect_equal(as.vector(get_predicted(m, data = nd)), as.vector(X %*% coef(m)) + nd$o, tolerance = 1e-6)
+  expect_equal(as.vector(get_predicted(m)), unname(fitted(m)), tolerance = 1e-6)
+})
