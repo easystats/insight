@@ -34,6 +34,7 @@ get_data(x, ...)
   transf = NULL,
   transf_args = NULL,
   ci = 0.95,
+  additional_variables = NULL,
   ...
 )
 }
@@ -119,6 +120,10 @@ passed to the \code{transf} function.}
 
 \item{ci}{For meta-analysis models, the Confidence Interval (CI) level if
 \code{include_interval = TRUE}. Default to 0.95 (95\%).}
+
+\item{additional_variables}{For meta-analysis models, a character vector of
+extra variables from the original data to return, or \code{TRUE} to return all
+variables of the original data.}
 }
 \value{
 The data that was used to fit the model.
