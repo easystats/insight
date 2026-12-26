@@ -379,6 +379,10 @@
 
 ## Bug fixes
 
+* `get_data()` recovers data from the environment for *MCMCglmm* models with
+  formulas that use the reserved names `trait` or `units`
+  (strengejacke/ggeffects#650).
+
 * `model_info()` no longer fails for *MCMCglmm* models with a categorical or
   multinomial response that has more than two levels. Models with different
   families per response now raise an informative error.
