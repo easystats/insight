@@ -1,5 +1,12 @@
 # insight (devel)
 
+## Changes
+
+* `model_info()` and `find_parameters()` work for `summary()` results of
+  `bifeAPEs` objects (class `summary.bifeAPEs`). With easystats/parameters#1373,
+  `sjPlot::plot_model()` and `sjPlot::tab_model()` accept these objects
+  (strengejacke/sjPlot#771).
+
 ## Bug fixes
 
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
