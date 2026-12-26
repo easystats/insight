@@ -50,8 +50,8 @@
 * `get_residuals(type = "pearson")` fixed a crash in `.resid_zinb()` for
   `MixMod` models where a numeric vector was called as a function.
 
-* `get_simulated()` for `merMod` models no longer fails when `include_data =
-  TRUE` and `data = NULL`.
+* `get_simulated()` for `merMod` models no longer fails when
+  `include_data = TRUE` and `data = NULL`.
 
 * `model_info()` for `mvord` models fixed the recursive default argument
   `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
