@@ -1066,21 +1066,21 @@
   }
 
   samples <- if (inherits(data, "table")) list(data) else unname(as.list(data))
-  args <- list(correct = grepl("continuity correction", method, fixed = TRUE))
+  test_args <- list(correct = grepl("continuity correction", method, fixed = TRUE))
   if (startsWith(method, "Kruskal-Wallis")) {
     fun <- stats::kruskal.test
-    args <- NULL
+    test_args <- NULL
     # a list has one sample per element
     if (!is.data.frame(data)) samples <- list(samples)
   } else if (startsWith(method, "Friedman")) {
     fun <- stats::friedman.test
-    args <- NULL
+    test_args <- NULL
   } else if (startsWith(method, "McNemar")) {
     fun <- stats::mcnemar.test
   } else if (startsWith(method, "Fisher") && !grepl("simulated", method, fixed = TRUE)) {
     fun <- stats::fisher.test
-    args <- list(alternative = x$alternative)
-    args$or <- x$null.value
+    test_args <- list(alternative = x$alternative)
+    test_args$or <- x$null.value
   } else if (grepl("t-test$|^Wilcoxon", method)) {
     # the second column is the group
     if (length(samples) == 2L) {
@@ -1088,21 +1088,21 @@
     }
     if (startsWith(method, "Wilcoxon")) {
       fun <- stats::wilcox.test
-      args$exact <- grepl("exact", method, fixed = TRUE)
+      test_args$exact <- grepl("exact", method, fixed = TRUE)
     } else {
       fun <- stats::t.test
-      args <- list(var.equal = !startsWith(method, "Welch"))
+      test_args <- list(var.equal = !startsWith(method, "Welch"))
     }
-    args$mu <- x$null.value
-    args$alternative <- x$alternative
-    args$paired <- length(samples) == 2L && grepl("^Paired|signed rank", method)
+    test_args$mu <- x$null.value
+    test_args$alternative <- x$alternative
+    test_args$paired <- length(samples) == 2L && grepl("^Paired|signed rank", method)
   } else {
     return(NA)
   }
 
   # the call contains no data, because the tests deparse their arguments
   sample_names <- lapply(seq_along(samples), function(i) call("[[", quote(samples), i))
-  out <- suppressWarnings(do.call(fun, c(sample_names, args)))
+  out <- suppressWarnings(do.call(fun, c(sample_names, test_args)))
   same(out$statistic, x$statistic) && same(out$p.value, x$p.value)
 }
 
