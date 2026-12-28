@@ -375,5 +375,5 @@ test_that("get_data.htest returns no data that does not reproduce the test", {
   expect_null(get_data(t.test(rnorm(10))))
 
   # the data name is no code
-  expect_null(get_data(prop.trend.test(c(15, 10, 5), c(30, 30, 30))))
+  expect_null(get_data(prop.trend.test(c(15, 12, 5), c(30, 30, 30))))
 })
