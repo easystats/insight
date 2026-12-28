@@ -10,6 +10,13 @@
   data is now searched in the calling functions first, and it is only returned
   if it reproduces the test.
 
+* `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
+  REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
+  returns the ML log-likelihood at the REML estimates, as for models from *lme4*
+  and *nlme*. This also affects functions that compare models, such as
+  `performance::test_likelihoodratio()` and `performance::compare_performance()`
+  (easystats/performance#1134).
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 
@@ -51,8 +58,8 @@
 * `get_residuals(type = "pearson")` fixed a crash in `.resid_zinb()` for
   `MixMod` models where a numeric vector was called as a function.
 
-* `get_simulated()` for `merMod` models no longer fails when `include_data =
-  TRUE` and `data = NULL`.
+* `get_simulated()` for `merMod` models no longer fails when
+  `include_data = TRUE` and `data = NULL`.
 
 * `model_info()` for `mvord` models fixed the recursive default argument
   `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
