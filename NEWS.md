@@ -15,6 +15,10 @@
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
 
+* `get_data()` for paired t-tests and signed rank tests now returns the same
+  data frame for `t.test(p ~ 1)`, with `p <- Pair(x, y)`, as for `t.test(Pair(x,
+  y) ~ 1)` (#1454).
+
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
 
