@@ -520,3 +520,69 @@ test_that("get_loglikelihood - binomial with cbind() and constants (#1437)", {
     tolerance = 1e-8
   )
 })
+
+test_that("get_loglikelihood - response computed in the formula (#1437)", {
+  d <- mtcars
+  d$status <- d$am + 1
+  d$cylinders <- factor(d$cyl)
+  models <- list(
+    glm(status == 2 ~ wt, family = binomial, data = d),
+    glm(factor(status) ~ wt, family = binomial, data = d),
+    glm(am == 0 ~ wt, family = binomial, data = d),
+    glm(mpg > 20 ~ wt, family = binomial, data = d),
+    # the first level is a failure, the two others are a success
+    glm(cylinders ~ wt, family = binomial, data = d),
+    glm(I(carb / 8) ~ wt, family = binomial, data = d, weights = rep(8, 32)),
+    glm(I(carb + 1) ~ wt, family = poisson, data = d),
+    glm(I(mpg / 10) ~ wt, family = Gamma, data = d),
+    glm(mpg / 10 ~ wt, family = inverse.gaussian, data = d)
+  )
+  for (m in models) {
+    ll <- get_loglikelihood(m)
+    expect_equal(as.numeric(ll), as.numeric(stats::logLik(m)), tolerance = 1e-8)
+    expect_equal(sum(attr(ll, "per_obs")), as.numeric(ll), tolerance = 1e-8)
+  }
+})
+
+test_that("get_loglikelihood - inverse Gaussian family with weights", {
+  m <- glm(mpg ~ wt, family = inverse.gaussian, data = mtcars, weights = carb)
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(stats::logLik(m)),
+    tolerance = 1e-8
+  )
+})
+
+test_that("get_loglikelihood - na.action = na.exclude", {
+  d <- mtcars
+  d$mpg[c(3, 9)] <- NA
+  d$am[5] <- NA
+  models <- list(
+    lm(mpg ~ wt, data = d, na.action = na.exclude),
+    lm(mpg ~ wt, data = d, na.action = na.exclude, weights = carb),
+    glm(am ~ wt, family = binomial, data = d, na.action = na.exclude),
+    glm(carb ~ mpg, family = poisson, data = d, na.action = na.exclude),
+    glm(mpg ~ wt, family = Gamma, data = d, na.action = na.exclude, weights = carb)
+  )
+  for (m in models) {
+    ll <- get_loglikelihood(m)
+    expect_equal(as.numeric(ll), as.numeric(stats::logLik(m)), tolerance = 1e-8)
+    expect_length(attr(ll, "per_obs"), stats::nobs(m))
+  }
+})
+
+test_that("get_loglikelihood - mixed models with na.action = na.exclude", {
+  skip_if_not_installed("lme4")
+  d <- mtcars
+  d$mpg[c(3, 9)] <- NA
+  m1 <- lme4::lmer(mpg ~ wt + (1 | gear), data = d)
+  m2 <- lme4::lmer(mpg ~ wt + (1 | gear), data = d, na.action = na.exclude)
+  for (reml in c(TRUE, FALSE)) {
+    expect_equal(
+      as.numeric(get_loglikelihood(m2, REML = reml)),
+      as.numeric(stats::logLik(m1, REML = reml)),
+      tolerance = 1e-6
+    )
+  }
+  expect_equal(get_deviance(m2), get_deviance(m1), tolerance = 1e-6)
+})
