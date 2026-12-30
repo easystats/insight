@@ -54,7 +54,8 @@ get_predicted.sdmTMB <- function(
     c(
       list(
         x,
-        newdata = as.data.frame(my_args$data),
+        # the model data includes the coordinates, which random fields need
+        newdata = as.data.frame(if (is.null(data)) x$data else my_args$data),
         se_fit = !is.null(my_args$ci),
         re_form = re_form,
         re_form_iid = re_form_iid

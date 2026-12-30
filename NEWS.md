@@ -2,6 +2,9 @@
 
 ## Bug fixes
 
+* `get_predicted(include_random = TRUE)` for spatial models from *sdmTMB*
+  stopped with an error if no `data` was given.
+
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
   REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
   returns the ML log-likelihood at the REML estimates, as for models from *lme4*
