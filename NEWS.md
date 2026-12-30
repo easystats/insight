@@ -2,6 +2,13 @@
 
 ## Changes
 
+* `null_model()` returns the model itself if the model has an intercept and no
+  predictors. Before, it fitted the same model again. This makes
+  `get_variance()`, `performance::icc()` and `performance::r2()` much faster for
+  non-Gaussian mixed models without predictors. For a Poisson model with 50,000
+  rows and two random intercepts, the time for `icc()` decreased from 2.9 to 0.1
+  seconds.
+
 * `find_formula()` is faster, because it only runs the checks of `formula_ok()`
   if the formula has one of the patterns that these checks look for. Many
   functions call `find_formula()` repeatedly. This reduces the time for
