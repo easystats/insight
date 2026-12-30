@@ -22,6 +22,11 @@
 
 ## Bug fixes
 
+* `get_data()` with `source = "frame"` no longer returns standardized values for
+  terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
+  models with a `subset` argument. For matrix columns, it no longer uses the
+  center and scale of the wrong column.
+
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
   REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
   returns the ML log-likelihood at the REML estimates, as for models from *lme4*
