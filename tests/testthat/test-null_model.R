@@ -18,6 +18,45 @@ test_that("null_model with offset-1", {
   expect_equal(glmmTMB::fixef(nm1), glmmTMB::fixef(nm2), tolerance = 1e-4)
 })
 
+test_that("null_model() returns models that are already a null model", {
+  data(mtcars)
+  m <- lm(mpg ~ 1, data = mtcars)
+  expect_identical(null_model(m), m)
+  m <- glm(carb ~ 1, data = mtcars, family = poisson(), offset = log(wt))
+  expect_identical(null_model(m), m)
+  # the null model has an intercept
+  expect_named(coef(null_model(lm(mpg ~ 0 + wt, data = mtcars))), "(Intercept)")
+
+  skip_if_not_installed("lme4")
+  data(sleepstudy, package = "lme4")
+  m <- lme4::lmer(Reaction ~ 1 + (Days | Subject), data = sleepstudy)
+  expect_identical(null_model(m), m)
+  m <- lme4::lmer(Reaction ~ 0 + (1 | Subject), data = sleepstudy)
+  expect_named(lme4::fixef(null_model(m)), "(Intercept)")
+
+  skip_if_not_installed("glmmTMB")
+  data(Salamanders, package = "glmmTMB")
+  m <- glmmTMB::glmmTMB(
+    count ~ 1 + (1 | site),
+    ziformula = ~1,
+    data = Salamanders,
+    family = poisson()
+  )
+  expect_identical(null_model(m), m)
+  # the zero-inflation component has a predictor
+  m2 <- glmmTMB::glmmTMB(
+    count ~ 1 + (1 | site),
+    ziformula = ~mined,
+    data = Salamanders,
+    family = poisson()
+  )
+  expect_equal(
+    as.numeric(logLik(null_model(m2))),
+    as.numeric(logLik(m)),
+    tolerance = 1e-4
+  )
+})
+
 test_that("null_model finds objects local to the function that fitted the model", {
   data(Salamanders, package = "glmmTMB")
   d <- Salamanders[Salamanders$spp == "GP", ]

@@ -2148,7 +2148,11 @@ find_formula.model_fit <- function(x, verbose = TRUE, ...) {
     return(NULL)
   }
 
-  formula_ok(f, verbose = verbose)
+  # other functions call `find_formula()` many times. The checks are slow, so we
+  # only run them if the formula has one of the patterns that they look for
+  if (any(grepl("[$`[]|= T\\)", deparse(f, width.cutoff = 500L, backtick = TRUE)))) {
+    formula_ok(f, verbose = verbose)
+  }
   class(f) <- c("insight_formula", class(f))
   f
 }

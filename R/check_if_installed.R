@@ -49,6 +49,11 @@ check_if_installed <- function(
   load_errors <- vapply(
     package,
     function(pkg) {
+      # `loadNamespace()` searches all frames of the call stack, which is slow in
+      # nested calls, even if the package is already loaded
+      if (isNamespaceLoaded(pkg)) {
+        return(NA_character_)
+      }
       tryCatch(
         {
           loadNamespace(pkg)
