@@ -42,3 +42,37 @@ test_that("formula warns when using backticks", {
     regex = "Test-Unit failed"
   )
 })
+
+test_that("find_formula() warns for each pattern that formula_ok() checks", {
+  data(mtcars)
+  expect_warning(
+    find_formula(lm(mtcars$mpg ~ mtcars$wt)),
+    regex = "Using `$`",
+    fixed = TRUE
+  )
+  expect_warning(
+    find_formula(lm(mpg ~ poly(wt, 2, raw = T), data = mtcars)), # nolint
+    regex = "raw = T"
+  )
+  expect_warning(
+    find_formula(lm(mtcars[, 1] ~ wt, data = mtcars)),
+    regex = "Using indexed"
+  )
+  expect_warning(
+    find_formula(lm(
+      mpg ~ `a b`,
+      data = data.frame(mpg = 1:5, `a b` = 5:1, check.names = FALSE)
+    )),
+    regex = "syntactically"
+  )
+
+  # patterns in formulas with more than one part
+  f <- list(conditional = y ~ x, random = ~ 1 | `my group`)
+  expect_silent(formula_ok(f))
+  f <- list(conditional = y ~ `x 1`, random = ~ 1 | g)
+  expect_warning(formula_ok(f), regex = "syntactically")
+
+  # no warnings
+  expect_silent(find_formula(lm(mpg ~ poly(wt, 2, raw = TRUE), data = mtcars)))
+  expect_silent(find_formula(lm(mtcars[, 1] ~ wt, data = mtcars), verbose = FALSE))
+})
