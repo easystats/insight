@@ -78,12 +78,9 @@
   regular negative binomial (`neg_binomial`) families as zero-inflated.
 
 * `get_variance()` returns the right distribution-specific variance for Bayesian
-  mixed models. The dispersion parameter of negative binomial, Gamma, beta and
+  mixed models (including the dispersion parameter of negative binomial, Gamma, beta and
   beta-binomial models from *brms*, and of negative binomial and Gamma models
-  from *rstanarm* was ignored. For negative binomial models from *rstanarm*, the
-  residual variance was `0`, so that ICC and conditional R2 were `1`. Binomial
-  models from *brms* now use the number of trials, and log-normal models the
-  variance of the log-transformed response.
+  from *rstanarm* was ignored).
 
 * `model_info()` returns `is_betabinomial = TRUE` for `beta_binomial()` models
   from *brms*.
