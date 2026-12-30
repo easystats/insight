@@ -1,4 +1,5 @@
 skip_if_not_installed("nlme")
+skip_if_not_installed("reformulas")
 
 .lme_conditional_variances <- function(model) {
   individuals <- unique(as.character(nlme::getGroups(model)))

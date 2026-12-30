@@ -1,22 +1,48 @@
 # insight (devel)
 
+## Changes
+
+* `check_if_installed()` is faster for packages that are already loaded. This
+  reduces the time for functions that work with formulas of mixed models, such
+  as `get_variance()`, `model_parameters()` or `model_performance()`, by about
+  20%.
+
+* `null_model()` returns the model itself if the model has an intercept and no
+  predictors. Before, it fitted the same model again. This makes
+  `get_variance()`, `performance::icc()` and `performance::r2()` much faster for
+  non-Gaussian mixed models without predictors. For a Poisson model with 50,000
+  rows and two random intercepts, the time for `icc()` decreased from 2.9 to 0.1
+  seconds.
+
+* `find_formula()` is faster, because it only runs the checks of `formula_ok()`
+  if the formula has one of the patterns that these checks look for. Many
+  functions call `find_formula()` repeatedly. This reduces the time for
+  `model_parameters()`, `model_performance()`, `estimate_means()` or `report()`
+  by 20 to 55%.
+
 ## Bug fixes
 
-* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
-  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
-  `link_function()` returned the log-link for `polr` and `svyolr` models with
-  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
-  `ordinal_weightit` models with `"cloglog"` link.
+* `get_data()` with `source = "frame"` no longer returns standardized values for
+  terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
+  models with a `subset` argument. For matrix columns, it no longer uses the
+  center and scale of the wrong column.
 
-* `link_function()`, `link_inverse()` and `model_info()` now support the
-  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+* `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
+  REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
+  returns the ML log-likelihood at the REML estimates, as for models from *lme4*
+  and *nlme*. This also affects functions that compare models, such as
+  `performance::test_likelihoodratio()` and `performance::compare_performance()`
+  (easystats/performance#1134).
 
-* `get_predicted()` for `polr` models used the logit link to compute confidence
-  intervals for all methods. For other methods than `"logistic"`, many intervals
-  did not include the predicted probability.
-
-* `get_variance()` now returns the residual variance of `clmm` models with
-  `"cloglog"` or `"loglog"` link.
+* `get_loglikelihood()` returned wrong values for GLMs with a response that is
+  computed in the formula, such as `glm(status == 2 ~ x, family = binomial)`,
+  `factor(status)` or `I(count + 1)`, because it used the values of the variable
+  (#1437). It was also wrong for the inverse Gaussian family with weights, and
+  `NA` or an error for models that were fitted with `na.action = na.exclude`. It
+  now agrees with `logLik()` in all these cases. This corrects AIC, BIC and
+  likelihood ratio tests in *performance*. `n_obs()` with `disaggregate = TRUE`
+  now returns the number of trials for responses such as `cbind(k, 8 - k)`,
+  `I(k / 8)` and `x > 2`.
 
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
@@ -34,6 +60,22 @@
 
 * `find_parameters()` for `stanmvreg` models no longer returns an empty list
   when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
+  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
+  `link_function()` returned the log-link for `polr` and `svyolr` models with
+  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
+  `ordinal_weightit` models with `"cloglog"` link.
+
+* `link_function()`, `link_inverse()` and `model_info()` now support the
+  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+
+* `get_predicted()` for `polr` models used the logit link to compute confidence
+  intervals for all methods. For other methods than `"logistic"`, many intervals
+  did not include the predicted probability.
+
+* `get_variance()` now returns the residual variance of `clmm` models with
+  `"cloglog"` or `"loglog"` link.
 
 * `find_parameters()` for `cgam` models now works with `component` values other
   than `"all"` by removing a redundant `match.arg()` call.
@@ -59,8 +101,8 @@
 * `get_residuals(type = "pearson")` fixed a crash in `.resid_zinb()` for
   `MixMod` models where a numeric vector was called as a function.
 
-* `get_simulated()` for `merMod` models no longer fails when `include_data =
-  TRUE` and `data = NULL`.
+* `get_simulated()` for `merMod` models no longer fails when
+  `include_data = TRUE` and `data = NULL`.
 
 * `model_info()` for `mvord` models fixed the recursive default argument
   `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
