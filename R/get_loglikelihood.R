@@ -646,69 +646,13 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 # The response as the model uses it. `get_response()` returns the variables, for
 # example `status` if the response is `status == 2`, or `k` for `cbind(k, 8 - k)`.
+# It is only called if the data are not available, and then explains the error.
 .get_model_response <- function(x, verbose = TRUE) {
   out <- .safe(stats::model.response(stats::model.frame(x)))
-  if (inherits(out, "AsIs")) {
-    class(out) <- setdiff(class(out), "AsIs")
-  }
-  if (is.null(out)) {
-    out <- .get_cbind_response(x)
-  }
   if (is.null(out)) {
     out <- get_response(x, as_proportion = TRUE, verbose = verbose)
   }
   out
-}
-
-
-# evaluates the arguments of a response like `cbind(a, b - a)`, if at least one
-# of them is not a plain variable. Returns `NULL` for all other responses.
-.get_cbind_response <- function(x) {
-  f <- .safe(stats::formula(x))
-  if (!inherits(f, "formula")) {
-    f <- .safe(find_formula(x, verbose = FALSE)$conditional)
-  }
-  if (!inherits(f, "formula") || length(f) < 3L) {
-    return(NULL)
-  }
-  expr <- f[[2L]]
-  if (!is.call(expr) || !identical(expr[[1L]], quote(cbind))) {
-    return(NULL)
-  }
-  args <- as.list(expr)[-1]
-  if (length(args) < 2L || all(vapply(args, is.symbol, logical(1)))) {
-    return(NULL)
-  }
-  mf <- .safe(stats::model.frame(x))
-  if (
-    is.data.frame(mf) &&
-      ncol(mf) >= 1L &&
-      is.matrix(mf[[1L]]) &&
-      ncol(mf[[1L]]) >= 2L
-  ) {
-    return(stats::setNames(
-      as.data.frame(mf[[1L]]),
-      paste0("V", seq_len(ncol(mf[[1L]])))
-    ))
-  }
-  model_data <- get_data(x, verbose = FALSE)
-  if (is.null(model_data) || !nrow(model_data)) {
-    return(NULL)
-  }
-  env <- .safe(environment(f))
-  if (is.null(env)) {
-    env <- parent.frame()
-  }
-  values <- .safe(lapply(args, eval, envir = model_data, enclos = env))
-  n_rows <- nrow(model_data)
-  if (
-    is.null(values) ||
-      !all(lengths(values) %in% c(1L, n_rows)) ||
-      !any(lengths(values) == n_rows)
-  ) {
-    return(NULL)
-  }
-  as.data.frame(stats::setNames(values, paste0("V", seq_along(values))))
 }
 
 

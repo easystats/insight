@@ -544,6 +544,22 @@ test_that("get_loglikelihood - response computed in the formula (#1437)", {
   }
 })
 
+test_that("get_loglikelihood - data are not available", {
+  fit <- function() {
+    dat <- mtcars
+    glm(vs == 1 ~ wt, family = binomial, data = dat, model = FALSE)
+  }
+  m <- fit()
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(stats::logLik(m)),
+    tolerance = 1e-6
+  )
+  environment(m$formula) <- globalenv()
+  environment(m$terms) <- globalenv()
+  expect_error(get_loglikelihood(m), regexp = "could not be found in the data")
+})
+
 test_that("get_loglikelihood - inverse Gaussian family with weights", {
   m <- glm(mpg ~ wt, family = inverse.gaussian, data = mtcars, weights = carb)
   expect_equal(
