@@ -1,5 +1,13 @@
 # insight (devel)
 
+## Changes
+
+* `find_formula()` is faster, because it only runs the checks of `formula_ok()`
+  if the formula has one of the patterns that these checks look for. Many
+  functions call `find_formula()` repeatedly. This reduces the time for
+  `model_parameters()`, `model_performance()`, `estimate_means()` or `report()`
+  by 20 to 55%.
+
 ## Bug fixes
 
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
