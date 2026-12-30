@@ -92,6 +92,15 @@
   already detected. Previously it returned `NULL` and alerted that the
   functions could not be determined.
 
+* `get_variance()` now returns the variance of the t distribution for Student's
+  t models from *glmmTMB* and *brms*. Before, the residual variance was `sigma`,
+  so that ICC and R2 depended on the unit of the response. For example, the ICC
+  of the same `glmmTMB::t_family()` model was 0.38 for `y` and 0.86 for `10 *
+  y`.
+
+* `get_variance()` with `approximation = "trigamma"` returned a much too large
+  residual variance for ordered beta and Tweedie models.
+
 * `find_transformation()` returned `"log"` and `"sqrt"` for `log(y - 2)` and
   `sqrt(y - 3)`, so that predictions were back-transformed without the
   constant. It now returns `"log(x+-2)"` and `"sqrt(x+-3)"`, returns
