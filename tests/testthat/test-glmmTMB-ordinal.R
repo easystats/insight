@@ -257,11 +257,7 @@ test_that("non-estimated parameters", {
   )
 
   # supplied covariance matrices are rejected explicitly
-  if (packageVersion("glmmTMB") <= "1.1.15") {
-    expect_error(get_varcov(m_tmb, vcov = "HC0"), "not supported")
-  } else {
-    expect_no_error(get_varcov(m_tmb, vcov = "HC0"))
-  }
+  expect_error(get_varcov(m_tmb, vcov = "HC0"), "not supported")
 
   # errors from glmmTMB are wrapped in insight's message
   m_disp <- glmmTMB::glmmTMB(

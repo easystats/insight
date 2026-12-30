@@ -67,11 +67,46 @@ test_that("get_loglikelihood_adjustment uses Jacobian fallback without weights",
     tolerance = 1e-5
   )
 
-  # unsupported transformations return NULL and warn instead of adding dlnorm()
+  # log(y + c) and log(c - y) match the analytic Jacobian
   m_log_plus2 <- lm(log(wt + 2) ~ mpg, data = mtcars)
-  expect_null(get_loglikelihood_adjustment(m_log_plus2))
+  expect_equal(
+    get_loglikelihood_adjustment(m_log_plus2),
+    sum(log(1 / (mtcars$wt + 2))),
+    tolerance = 1e-6
+  )
+  m_sqrt_plus2 <- lm(sqrt(wt + 2) ~ mpg, data = mtcars)
+  expect_equal(
+    get_loglikelihood_adjustment(m_sqrt_plus2),
+    sum(log(0.5 / sqrt(mtcars$wt + 2))),
+    tolerance = 1e-6
+  )
+  m_log_i <- lm(I(log(wt + 2)) ~ mpg, data = mtcars)
+  expect_equal(
+    get_loglikelihood_adjustment(m_log_i),
+    sum(log(1 / (mtcars$wt + 2))),
+    tolerance = 1e-6
+  )
+
+  # unsupported transformations return NULL and warn instead of adding dlnorm()
+  m_inverse <- lm(1 / wt ~ mpg, data = mtcars)
+  expect_null(get_loglikelihood_adjustment(m_inverse))
   expect_warning(
-    get_loglikelihood(m_log_plus2, check_response = TRUE),
+    get_loglikelihood(m_inverse, check_response = TRUE),
     regex = "Could not compute"
+  )
+})
+
+test_that("get_loglikelihood_adjustment, log(c - y) uses the Jacobian of the reflected log", {
+  m <- lm(log(40 - mpg) ~ hp + wt, data = mtcars)
+  y <- mtcars$mpg
+  # d log(40 - y) / dy = -1 / (40 - y), so |J| = 1 / (40 - y)
+  expect_equal(get_loglikelihood_adjustment(m), sum(log(1 / (40 - y))), tolerance = 1e-6)
+  # log-likelihood of y by hand: normal density of log(40 - y) times |J|
+  sigma_ml <- sqrt(sum(residuals(m)^2) / nobs(m))
+  by_hand <- sum(stats::dnorm(log(40 - y), mean = fitted(m), sd = sigma_ml, log = TRUE) - log(40 - y))
+  expect_equal(
+    as.numeric(get_loglikelihood(m, check_response = TRUE)),
+    by_hand,
+    tolerance = 1e-6
   )
 })

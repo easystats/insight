@@ -197,22 +197,11 @@ clean_names.character <- function(x, include_names = FALSE, ...) {
               }
               out <- all.vars(stats::as.formula(paste("~", out)))
             }
-          } else if (pattern[j] == "s" && startsWith(out, "s(")) {
-            out <- gsub("^s\\(", "", out)
-            out <- gsub("\\)$", "", out)
-            if (grepl("=|[[:digit:]]", out)) {
-              new_x <- trim_ws(unlist(
-                strsplit(out, ",", fixed = TRUE),
-                use.names = FALSE
-              ))
-              to_remove <- which(!grepl("\\D", new_x))
-              to_remove <- c(to_remove, grep("=", new_x, fixed = TRUE))
-              if (length(to_remove) == 0) {
-                out <- toString(new_x)
-              } else {
-                out <- toString(new_x[-to_remove])
-              }
-            }
+          } else if (
+            pattern[j] %in% c("s", "te", "ti", "t2") &&
+              startsWith(out, paste0(pattern[j], "("))
+          ) {
+            out <- .clean_smooth_term(out, pattern[j])
           } else {
             # p <- paste0("^", pattern[j], "\\(([^,/)]*).*")
             # this one should be more generic...
@@ -233,6 +222,37 @@ clean_names.character <- function(x, include_names = FALSE, ...) {
 
   # remove for random intercept only models
   .remove_values(cleaned, c("1", "0"))
+}
+
+
+# variables of a smooth term such as `s(x1, x2, k = 5)` or
+# `te(x1, x2, k = c(5, 5))`, as one string ("x1, x2"). Named arguments
+# (`k`, `bs`, `by`, ...) and basis dimensions passed by position are dropped.
+.clean_smooth_term <- function(x, smooth_function) {
+  term <- tryCatch(str2lang(x), error = function(e) NULL)
+  if (!is.call(term)) {
+    # terms that cannot be parsed keep their first variable
+    return(sub(paste0("^", smooth_function, "\\(((\\w|\\.)*).*"), "\\1", x))
+  }
+  arguments <- as.list(term)[-1]
+  if (!is.null(names(arguments))) {
+    arguments <- arguments[!nzchar(names(arguments))]
+  }
+  arguments <- arguments[!vapply(arguments, is.numeric, logical(1))]
+  toString(vapply(arguments, safe_deparse, character(1)))
+}
+
+
+# variables of the smooth terms of a model, with the variables of smooth terms
+# like `te(x1, x2)` returned individually
+.smooth_variables <- function(smooth_terms) {
+  if (is.null(smooth_terms)) {
+    return(NULL)
+  }
+  unique(trim_ws(unlist(
+    strsplit(clean_names(smooth_terms), ",", fixed = TRUE),
+    use.names = FALSE
+  )))
 }
 
 

@@ -12,8 +12,8 @@ test_that("get_predicted() gives prediction intervals for gaussian glmmTMB", {
   m_lme4 <- lme4::lmer(Reaction ~ Days + (1 + Days | Subject), data = sleepstudy)
   nd <- data.frame(Days = 0:9)
 
-  expect_silent(
-    pi_tmb <- as.data.frame(get_predicted(
+  pi_tmb <- expect_silent(
+    as.data.frame(get_predicted(
       m_tmb,
       data = nd,
       predict = "prediction",
@@ -70,10 +70,10 @@ test_that("get_predicted() uses the dispersion formula for prediction intervals"
   )
 })
 
-test_that("get_predicted() keeps the warning for non-gaussian glmmTMB", {
+test_that("get_predicted() keeps the warning for unsupported glmmTMB families", {
   m <- glmmTMB::glmmTMB(
     count ~ mined + (1 | site),
-    family = poisson(),
+    family = glmmTMB::nbinom2(),
     data = glmmTMB::Salamanders
   )
   expect_warning(
@@ -209,14 +209,14 @@ test_that("fixed-effects SE keep one row per row of new data with missing values
 test_that("a factor that only appears in the random effects gives no warning", {
   data(sleepstudy, package = "lme4")
   sleepstudy$Subject <- factor(sleepstudy$Subject)
-  sleepstudy$grp <- factor(rep(c("a", "b"), length.out = nrow(sleepstudy)))
+  sleepstudy$grp <- factor(rep_len(c("a", "b"), nrow(sleepstudy)))
   m <- glmmTMB::glmmTMB(
     Reaction ~ Days + grp + (1 | Subject),
     data = sleepstudy,
     contrasts = list(grp = "contr.sum")
   )
-  nd <- data.frame(Days = 0:1, grp = c("a", "b"))
-  expect_no_warning(se <- insight:::.glmmtmb_fixed_se(m, nd))
+  nd <- data.frame(Days = 0:1, grp = c("a", "b"), stringsAsFactors = FALSE)
+  se <- expect_no_warning(insight:::.glmmtmb_fixed_se(m, nd))
   X <- cbind(1, nd$Days, c(1, -1))
   expect_equal(unname(se), sqrt(rowSums((X %*% stats::vcov(m)$cond) * X)), tolerance = 1e-6)
 })
