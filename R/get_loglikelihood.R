@@ -141,6 +141,7 @@ get_loglikelihood.lm <- function(
     x <- x$gam
   }
 
+  x <- .drop_excluded_rows(x)
   info <- model_info(x, verbose = FALSE)
   if (info$is_tweedie) {
     # we don't call "tweedie::logLiktweedie()" directly, because CRAN complains
@@ -247,6 +248,8 @@ get_loglikelihood.lmerMod <- function(
   verbose = TRUE,
   ...
 ) {
+  x <- .drop_excluded_rows(x)
+
   # use defaults for REML?
   if ((missing(estimator) || is.null(estimator)) && missing(REML)) {
     lls <- stats::logLik(x)
@@ -566,15 +569,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 .get_loglikelihood_glm <- function(x, info, verbose = TRUE, ...) {
   fam <- info$family
-  resp <- NULL
-  # get_response() returns the variables of `cbind(succ, total - succ)`, not
-  # the evaluated columns
-  if (isTRUE(info$is_binomial)) {
-    resp <- .get_cbind_response(x)
-  }
-  if (is.null(resp)) {
-    resp <- get_response(x, as_proportion = TRUE, verbose = verbose)
-  }
+  resp <- .get_model_response(x, verbose = verbose)
   w <- get_weights(x, null_as_ones = TRUE)
   dev <- stats::deviance(x)
   disp <- dev / sum(w)
@@ -582,7 +577,12 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
   # Make adjustment for binomial models with matrix as input
   if (info$is_binomial) {
-    resp <- .factor_to_numeric(resp, lowest = 0)
+    if (is.factor(resp)) {
+      # as in glm(), the first level is a failure, and all others are a success
+      resp <- as.numeric(resp != levels(resp)[1L])
+    } else {
+      resp <- .factor_to_numeric(resp, lowest = 0)
+    }
     if (is.null(ncol(resp))) {
       n <- rep.int(1, length(resp))
     } else {
@@ -616,7 +616,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
       -((log(dev / model_nobs * 2 * pi) + 1) - log(w)) / 2
     },
     inverse.gaussian = {
-      -((log(disp * 2 * pi) + 1) + 3 * log(resp)) / 2
+      -((log(disp * 2 * pi) + 1) + 3 * log(resp)) * w / 2
     },
     Gamma = {
       stats::dgamma(resp, shape = 1 / disp, scale = predicted * disp, log = TRUE) * w
@@ -629,54 +629,30 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 # Helpers -----------------------------------------------------------------
 
-# evaluates the arguments of a response like `cbind(a, b - a)`, if at least one
-# of them is not a plain variable. Returns `NULL` for all other responses.
-.get_cbind_response <- function(x) {
-  f <- .safe(stats::formula(x))
-  if (!inherits(f, "formula")) {
-    f <- .safe(find_formula(x, verbose = FALSE)$conditional)
+# For models that were fitted with `na.action = na.exclude`, functions such as
+# `residuals()` return missing values for the rows that the model did not use.
+# This returns the model as if it was fitted with `na.omit`.
+.drop_excluded_rows <- function(x) {
+  if (inherits(x, "merMod")) {
+    if (inherits(attr(x@frame, "na.action"), "exclude")) {
+      class(attr(x@frame, "na.action")) <- "omit"
+    }
+  } else if (inherits(x$na.action, "exclude")) {
+    class(x$na.action) <- "omit"
   }
-  if (!inherits(f, "formula") || length(f) < 3L) {
-    return(NULL)
+  x
+}
+
+
+# The response as the model uses it. `get_response()` returns the variables, for
+# example `status` if the response is `status == 2`, or `k` for `cbind(k, 8 - k)`.
+# It is only called if the data are not available, and then explains the error.
+.get_model_response <- function(x, verbose = TRUE) {
+  out <- .safe(stats::model.response(stats::model.frame(x)))
+  if (is.null(out)) {
+    out <- get_response(x, as_proportion = TRUE, verbose = verbose)
   }
-  expr <- f[[2L]]
-  if (!is.call(expr) || !identical(expr[[1L]], quote(cbind))) {
-    return(NULL)
-  }
-  args <- as.list(expr)[-1]
-  if (length(args) < 2L || all(vapply(args, is.symbol, logical(1)))) {
-    return(NULL)
-  }
-  mf <- .safe(stats::model.frame(x))
-  if (
-    is.data.frame(mf) &&
-      ncol(mf) >= 1L &&
-      is.matrix(mf[[1L]]) &&
-      ncol(mf[[1L]]) >= 2L
-  ) {
-    return(stats::setNames(
-      as.data.frame(mf[[1L]]),
-      paste0("V", seq_len(ncol(mf[[1L]])))
-    ))
-  }
-  model_data <- get_data(x, verbose = FALSE)
-  if (is.null(model_data) || !nrow(model_data)) {
-    return(NULL)
-  }
-  env <- .safe(environment(f))
-  if (is.null(env)) {
-    env <- parent.frame()
-  }
-  values <- .safe(lapply(args, eval, envir = model_data, enclos = env))
-  n_rows <- nrow(model_data)
-  if (
-    is.null(values) ||
-      !all(lengths(values) %in% c(1L, n_rows)) ||
-      !any(lengths(values) == n_rows)
-  ) {
-    return(NULL)
-  }
-  as.data.frame(stats::setNames(values, paste0("V", seq_along(values))))
+  out
 }
 
 
