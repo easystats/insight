@@ -78,7 +78,7 @@ get_deviance.stanreg <- function(x, verbose = TRUE, ...) {
 
 #' @export
 get_deviance.lmerMod <- function(x, REML = FALSE, ...) {
-  stats::deviance(x, REML = REML, ...)
+  stats::deviance(.drop_excluded_rows(x), REML = REML, ...)
 }
 
 

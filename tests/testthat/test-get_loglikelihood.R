@@ -1,5 +1,3 @@
-skip_if_not_installed("nonnest2")
-
 test_that("get_loglikelihood - lm", {
   x <- lm(Sepal.Length ~ Petal.Width + Species, data = iris)
   ll <- loglikelihood(x, estimator = "ML")
@@ -11,12 +9,14 @@ test_that("get_loglikelihood - lm", {
     tolerance = 1e-4,
     ignore_attr = TRUE
   )
-  expect_equal(
-    sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
-    0,
-    tolerance = 1e-4,
-    ignore_attr = TRUE
-  )
+  if (requireNamespace("nonnest2", quietly = TRUE)) {
+    expect_equal(
+      sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
+      0,
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
 
   # REML
   ll <- loglikelihood(x, estimator = "REML")
@@ -116,12 +116,14 @@ test_that("get_loglikelihood - glm", {
     tolerance = 1e-4,
     ignore_attr = TRUE
   )
-  expect_equal(
-    sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
-    0,
-    tolerance = 1e-4,
-    ignore_attr = TRUE
-  )
+  if (requireNamespace("nonnest2", quietly = TRUE)) {
+    expect_equal(
+      sum(attributes(ll)$per_obs - nonnest2::llcont(x)),
+      0,
+      tolerance = 1e-4,
+      ignore_attr = TRUE
+    )
+  }
 
   x <- glm(cbind(cyl, gear) ~ mpg, data = mtcars, weights = disp, family = binomial)
   ll <- loglikelihood(x)
@@ -342,6 +344,48 @@ test_that("get_loglikelihood - lme, ML for REML fits", {
   )
 })
 
+test_that("get_loglikelihood - glmmTMB, ML for REML fits", {
+  skip_on_cran()
+  skip_if_not_installed("glmmTMB")
+  skip_if_not_installed("TMB")
+  skip_if_not_installed("nlme")
+  data(Orthodont, package = "nlme")
+  d <- as.data.frame(Orthodont)
+
+  ml <- glmmTMB::glmmTMB(distance ~ age * Sex + (1 | Subject), data = d)
+  reml <- glmmTMB::glmmTMB(distance ~ age * Sex + (1 | Subject), data = d, REML = TRUE)
+  expect_equal(get_loglikelihood(reml), logLik(reml), ignore_attr = TRUE)
+  expect_equal(
+    get_loglikelihood(reml, estimator = "REML"),
+    logLik(reml),
+    ignore_attr = TRUE
+  )
+  # slightly below the maximum, because the model is not refitted
+  ll <- as.numeric(get_loglikelihood(reml, estimator = "ML"))
+  expect_lt(ll, as.numeric(logLik(ml)))
+  expect_equal(ll, as.numeric(logLik(ml)), tolerance = 1e-3)
+  expect_identical(as.numeric(get_loglikelihood(reml, REML = FALSE)), ll)
+  # models fitted by ML are not changed
+  expect_equal(get_loglikelihood(ml, estimator = "ML"), logLik(ml), ignore_attr = TRUE)
+
+  # the likelihood ratio is close to the ratio of the models fitted by ML
+  ml0 <- glmmTMB::glmmTMB(distance ~ age + (1 | Subject), data = d)
+  reml0 <- glmmTMB::glmmTMB(distance ~ age + (1 | Subject), data = d, REML = TRUE)
+  expect_equal(
+    2 * (ll - as.numeric(get_loglikelihood(reml0, estimator = "ML"))),
+    2 * as.numeric(logLik(ml) - logLik(ml0)),
+    tolerance = 0.01
+  )
+
+  # no random effects
+  reml <- glmmTMB::glmmTMB(distance ~ age, data = d, REML = TRUE)
+  expect_equal(
+    as.numeric(get_loglikelihood(reml, estimator = "ML")),
+    as.numeric(logLik(lm(distance ~ age, data = d))),
+    tolerance = 1e-3
+  )
+})
+
 test_that("get_loglikelihood - Bernoulli with inversed levels", {
   d <- mtcars
   d$zero <- factor(d$vs, levels = c(0, 1))
@@ -421,4 +465,140 @@ test_that("get_loglikelihood - binomial with cbind() expression", {
     as.numeric(stats::logLik(m2)),
     tolerance = 1e-8
   )
+})
+
+test_that("get_loglikelihood - binomial with cbind() and constants (#1437)", {
+  d <- data.frame(k = c(2, 3, 5, 4, 6, 7), x = 1:6, size = 8)
+  m1 <- glm(cbind(k, 8 - k) ~ x, family = binomial, data = d)
+  m2 <- glm(cbind(k, size - k) ~ x, family = binomial, data = d)
+  m_const <- glm(cbind(k, 5) ~ x, family = binomial, data = d)
+
+  expect_equal(
+    as.numeric(get_loglikelihood(m1)),
+    as.numeric(stats::logLik(m1)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m2)),
+    as.numeric(stats::logLik(m2)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m1)),
+    as.numeric(get_loglikelihood(m2)),
+    tolerance = 1e-8
+  )
+  expect_equal(
+    as.numeric(get_loglikelihood(m_const)),
+    as.numeric(stats::logLik(m_const)),
+    tolerance = 1e-8
+  )
+
+  d_binary <- data.frame(k = c(0, 1, 0, 1, 1, 1), x = 1:6)
+  m3 <- glm(cbind(k, 2 - k) ~ x, family = binomial, data = d_binary)
+  expect_equal(
+    as.numeric(get_loglikelihood(m3)),
+    as.numeric(stats::logLik(m3)),
+    tolerance = 1e-8
+  )
+
+  # Fallback when original data object is overwritten after fit
+  d_overwritten <- data.frame(k = c(2, 3, 5, 4, 6, 7), x = 1:6)
+  m_overwritten <- glm(cbind(k, 8 - k) ~ x, family = binomial, data = d_overwritten)
+  d_overwritten <- data.frame(x = 1:6)
+  expect_equal(
+    as.numeric(get_loglikelihood(m_overwritten)),
+    as.numeric(stats::logLik(m_overwritten)),
+    tolerance = 1e-8
+  )
+
+  skip_if_not_installed("mgcv")
+  m_gam <- mgcv::gam(cbind(k, 8 - k) ~ s(x, k = 3), family = binomial, data = d)
+  expect_equal(
+    as.numeric(get_loglikelihood(m_gam)),
+    as.numeric(stats::logLik(m_gam)),
+    tolerance = 1e-8
+  )
+})
+
+test_that("get_loglikelihood - response computed in the formula (#1437)", {
+  d <- mtcars
+  d$status <- d$am + 1
+  d$cylinders <- factor(d$cyl)
+  models <- list(
+    glm(status == 2 ~ wt, family = binomial, data = d),
+    glm(factor(status) ~ wt, family = binomial, data = d),
+    glm(am == 0 ~ wt, family = binomial, data = d),
+    glm(mpg > 20 ~ wt, family = binomial, data = d),
+    # the first level is a failure, the two others are a success
+    glm(cylinders ~ wt, family = binomial, data = d),
+    glm(I(carb / 8) ~ wt, family = binomial, data = d, weights = rep(8, 32)),
+    glm(I(carb + 1) ~ wt, family = poisson, data = d),
+    glm(I(mpg / 10) ~ wt, family = Gamma, data = d),
+    glm(mpg / 10 ~ wt, family = inverse.gaussian, data = d)
+  )
+  for (m in models) {
+    ll <- get_loglikelihood(m)
+    expect_equal(as.numeric(ll), as.numeric(stats::logLik(m)), tolerance = 1e-8)
+    expect_equal(sum(attr(ll, "per_obs")), as.numeric(ll), tolerance = 1e-8)
+  }
+})
+
+test_that("get_loglikelihood - data are not available", {
+  fit <- function() {
+    data_of_removed_fit <- mtcars
+    glm(vs == 1 ~ wt, family = binomial, data = data_of_removed_fit, model = FALSE)
+  }
+  m <- fit()
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(stats::logLik(m)),
+    tolerance = 1e-6
+  )
+  environment(m$formula) <- globalenv()
+  environment(m$terms) <- globalenv()
+  expect_error(get_loglikelihood(m), regexp = "could not be found in the data")
+})
+
+test_that("get_loglikelihood - inverse Gaussian family with weights", {
+  m <- glm(mpg ~ wt, family = inverse.gaussian, data = mtcars, weights = carb)
+  expect_equal(
+    as.numeric(get_loglikelihood(m)),
+    as.numeric(stats::logLik(m)),
+    tolerance = 1e-8
+  )
+})
+
+test_that("get_loglikelihood - na.action = na.exclude", {
+  d <- mtcars
+  d$mpg[c(3, 9)] <- NA
+  d$am[5] <- NA
+  models <- list(
+    lm(mpg ~ wt, data = d, na.action = na.exclude),
+    lm(mpg ~ wt, data = d, na.action = na.exclude, weights = carb),
+    glm(am ~ wt, family = binomial, data = d, na.action = na.exclude),
+    glm(carb ~ mpg, family = poisson, data = d, na.action = na.exclude),
+    glm(mpg ~ wt, family = Gamma, data = d, na.action = na.exclude, weights = carb)
+  )
+  for (m in models) {
+    ll <- get_loglikelihood(m)
+    expect_equal(as.numeric(ll), as.numeric(stats::logLik(m)), tolerance = 1e-8)
+    expect_length(attr(ll, "per_obs"), stats::nobs(m))
+  }
+})
+
+test_that("get_loglikelihood - mixed models with na.action = na.exclude", {
+  skip_if_not_installed("lme4")
+  d <- mtcars
+  d$mpg[c(3, 9)] <- NA
+  m1 <- lme4::lmer(mpg ~ wt + (1 | gear), data = d)
+  m2 <- lme4::lmer(mpg ~ wt + (1 | gear), data = d, na.action = na.exclude)
+  for (reml in c(TRUE, FALSE)) {
+    expect_equal(
+      as.numeric(get_loglikelihood(m2, REML = reml)),
+      as.numeric(stats::logLik(m1, REML = reml)),
+      tolerance = 1e-6
+    )
+  }
+  expect_equal(get_deviance(m2), get_deviance(m1), tolerance = 1e-6)
 })
