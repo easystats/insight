@@ -435,7 +435,7 @@ null_model.glmmadmb <- null_model.glmmTMB
       model_formula,
       function(f) {
         inherits(f, "formula") &&
-          !length(attr(stats::terms(f), "term.labels")) &&
+          length(attr(stats::terms(f), "term.labels")) == 0L &&
           attr(stats::terms(f), "intercept") == 1 &&
           is.null(attr(stats::terms(f), "offset"))
       },
