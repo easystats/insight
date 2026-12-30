@@ -1,11 +1,38 @@
 # insight (devel)
 
+## Changes
+
+* `check_if_installed()` is faster for packages that are already loaded. This
+  reduces the time for functions that work with formulas of mixed models, such
+  as `get_variance()`, `model_parameters()` or `model_performance()`, by about
+  20%.
+
+* `null_model()` returns the model itself if the model has an intercept and no
+  predictors. Before, it fitted the same model again. This makes
+  `get_variance()`, `performance::icc()` and `performance::r2()` much faster for
+  non-Gaussian mixed models without predictors. For a Poisson model with 50,000
+  rows and two random intercepts, the time for `icc()` decreased from 2.9 to 0.1
+  seconds.
+
+* `find_formula()` is faster, because it only runs the checks of `formula_ok()`
+  if the formula has one of the patterns that these checks look for. Many
+  functions call `find_formula()` repeatedly. This reduces the time for
+  `model_parameters()`, `model_performance()`, `estimate_means()` or `report()`
+  by 20 to 55%.
+
 ## Bug fixes
 
 * `get_data()` with `source = "frame"` no longer returns standardized values for
   terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
   models with a `subset` argument. For matrix columns, it no longer uses the
   center and scale of the wrong column.
+
+* `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
+  REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
+  returns the ML log-likelihood at the REML estimates, as for models from *lme4*
+  and *nlme*. This also affects functions that compare models, such as
+  `performance::test_likelihoodratio()` and `performance::compare_performance()`
+  (easystats/performance#1134).
 
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
@@ -48,8 +75,8 @@
 * `get_residuals(type = "pearson")` fixed a crash in `.resid_zinb()` for
   `MixMod` models where a numeric vector was called as a function.
 
-* `get_simulated()` for `merMod` models no longer fails when `include_data =
-  TRUE` and `data = NULL`.
+* `get_simulated()` for `merMod` models no longer fails when
+  `include_data = TRUE` and `data = NULL`.
 
 * `model_info()` for `mvord` models fixed the recursive default argument
   `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
