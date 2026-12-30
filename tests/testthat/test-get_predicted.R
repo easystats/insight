@@ -131,8 +131,18 @@ test_that("get_predicted - glm", {
   )
   rez <- as.data.frame(get_predicted(x, predict = "link", ci = 0.95))
   rezbayes <- summary(get_predicted(xbayes, predict = "link", ci = 0.95))
+  # summary of the posterior draws from rstanarm
+  draws <- rstanarm::posterior_linpred(xbayes)
+  expect_equal(rezbayes$Predicted, unname(colMeans(draws)), tolerance = 1e-6)
+  expect_equal(
+    rezbayes$CI_low,
+    unname(apply(draws, 2, stats::quantile, probs = 0.025)),
+    tolerance = 1e-6
+  )
   expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)
-  expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.1)
+  # The prior and the skewed posterior shift the lower limit by about 0.17
+  # compared with the Wald interval. With 4000 draws, it varies by about 0.05.
+  expect_equal(mean(abs(rez$CI_low - rezbayes$CI_low)), 0, tolerance = 0.3)
   rez <- as.data.frame(get_predicted(x, predict = "prediction", ci = 0.95))
   rezbayes <- summary(get_predicted(xbayes, predict = "prediction", ci = 0.95))
   expect_equal(mean(abs(rez$Predicted - rezbayes$Predicted)), 0, tolerance = 0.1)

@@ -170,10 +170,16 @@ test_that("get_predicted - clmm, fitted values only for data that matches the mo
   skip_if_not_installed("ordinal")
   d_pnd <- pnd_fixture()
   m <- ordinal::clmm(yo ~ x + f + (1 | grp), data = d_pnd)
-  # the model data, given explicitly, still gets the fitted values
-  expect_no_warning({
-    out <- get_predicted(m, data = d_pnd)
-  })
+  # The model data, given explicitly, still gets the fitted values. The variance
+  # of the random intercepts is estimated as 0, so it depends on the platform
+  # whether the variance-covariance matrix exists. If it exists, there is another
+  # warning, because the standard errors cannot be computed.
+  expect_no_warning(
+    {
+      out <- get_predicted(m, data = d_pnd)
+    },
+    message = "Could not compute predictions"
+  )
   expect_equal(as.vector(out), as.vector(get_predicted(m)), tolerance = 1e-10)
   # reordered rows of the model data, and only some of its predictor columns,
   # do not
