@@ -104,7 +104,8 @@
 
   # special families (beta-binomial, dirichlet, ordered beta) --------
 
-  betabin_fam <- inherits(x, "BBreg") | any(fitfam == "betabinomial")
+  betabin_fam <- inherits(x, "BBreg") |
+    any(fitfam %in% c("betabinomial", "beta_binomial"))
   orderedbeta_fam <- any(fitfam == "ordbeta") | inherits(x, "ordbetareg")
   dirichlet_fam <- inherits(x, "DirichletRegModel") | any(fitfam == "dirichlet")
 

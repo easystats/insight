@@ -94,8 +94,12 @@
     return(NULL)
   }
 
-  # rename lme4 neg-binom family
-  if (startsWith(faminfo$family, "Negative Binomial")) {
+  # rename neg-binom family of lme4 and rstanarm. The geometric distribution of
+  # brms is a negative binomial distribution with a shape of 1
+  if (
+    startsWith(faminfo$family, "Negative Binomial") ||
+      faminfo$family %in% c("neg_binomial_2", "geometric")
+  ) {
     faminfo$family <- "negative binomial"
   }
 
@@ -111,7 +115,7 @@
   # data scale. Cumulative brms models use a constant on the link scale.
   linear_data_variance <- faminfo$is_linear &&
     !faminfo$is_tweedie &&
-    !identical(faminfo$family, "lognormal")
+    (!identical(faminfo$family, "lognormal") || inherits(model, "brmsfit"))
   cumulative_link_variance <- .is_brms_cumulative(model) &&
     approx_method != "observation_level"
   needs_null_model <- !linear_data_variance && !cumulative_link_variance
@@ -442,7 +446,10 @@
   verbose = TRUE
 ) {
   # get overdispersion parameter / sigma
-  sig <- .safe(.get_sigma(model, no_recursion = TRUE))
+  sig <- .dispersion_bayesian(model, faminfo$family)
+  if (is.null(sig)) {
+    sig <- .safe(.get_sigma(model, no_recursion = TRUE))
+  }
 
   if (is.null(sig)) {
     # for brms-models, when sigma is modeled, there is no longer a
@@ -479,15 +486,19 @@
   # With a modeled dispersion (`dispformula = ~ x`), glmmTMB's sigma() is NA
   # and there is no single dispersion parameter. Without this check, some
   # families return 0 (a conditional R2 of 1), and others NA without a
-  # message about the cause.
+  # message about the cause. For brms, see ".dispersion_bayesian()".
   # ------------------------------------------------------------------
-  if (inherits(model, "glmmTMB") && !(length(sig) == 1L && is.finite(sig))) {
+  if (
+    inherits(model, c("glmmTMB", "brmsfit")) && !(length(sig) == 1L && is.finite(sig))
+  ) {
     if (verbose) {
       format_warning(
         paste0(
           "The distribution-specific variance is not available for `",
           faminfo$family,
-          "` models with a modeled dispersion (`dispformula`). Returning `NA`."
+          "` models with a modeled dispersion",
+          if (inherits(model, "glmmTMB")) " (`dispformula`)",
+          ". Returning `NA`."
         ),
         "Variance-based indices such as R2 and ICC cannot be computed for this model."
       )
@@ -524,7 +535,14 @@
   # Distribution-specific variance depends on the model-family
   # and the related link-function
 
-  if (identical(faminfo$family, "lognormal")) {
+  if (identical(faminfo$family, "lognormal") && inherits(model, "brmsfit")) {
+    # log-normal, brms ----
+    # ---------------------
+
+    # sigma is the standard deviation of the log-transformed response, which is
+    # the scale of the linear predictor
+    resid.variance <- sig^2
+  } else if (identical(faminfo$family, "lognormal")) {
     # log-normal ----
     # ---------------
 
@@ -707,9 +725,13 @@
 
 # helper for .compute_variance_distribution()
 #
-# calculate weight if we have a "cbind()" response for binomial models
-# needed to weight the residual variance
+# calculate weight if we have a "cbind()" response for binomial models, or a
+# "trials()" term for models from brms. needed to weight the residual variance
 .binomial_response_weight <- function(model) {
+  if (inherits(model, "brmsfit")) {
+    trials <- .brms_trials(model)
+    return(if (is.null(trials)) 1 else mean(trials))
+  }
   # we need this to adjust for "cbind()" outcomes
   resp_value <- .safe(stats::model.frame(model)[, find_response(model)])
   # sanity check
@@ -721,6 +743,52 @@
   } else {
     1
   }
+}
+
+
+# helper for .compute_variance_distribution()
+#
+# returns the dispersion parameter of Bayesian models with the definition of
+# `glmmTMB::sigma()`, i.e. the size of negative binomial models, the precision of
+# beta(-binomial) models, and the coefficient of variation of Gamma models.
+# `sigma()` returns 1 for these models from rstanarm, and has no method for brms.
+# We return `NULL` for all other models and families, and `NA` if the parameter
+# has predictors.
+.dispersion_bayesian <- function(model, family) {
+  parameter <- NULL
+  if (is.null(family)) {
+    return(NULL)
+  }
+  if (inherits(model, "brmsfit")) {
+    parameter <- switch(
+      family,
+      negbinomial = ,
+      gamma = "shape",
+      beta = ,
+      beta_binomial = "phi"
+    )
+  } else if (inherits(model, "stanreg")) {
+    parameter <- switch(
+      family,
+      `negative binomial` = "reciprocal_dispersion",
+      Gamma = "shape"
+    )
+  }
+  if (is.null(parameter)) {
+    return(NULL)
+  }
+
+  draws <- .safe(
+    if (inherits(model, "brmsfit")) {
+      as.matrix(model, variable = parameter)
+    } else {
+      as.matrix(model, pars = parameter)
+    }
+  )
+  if (is.null(draws)) {
+    return(NA_real_)
+  }
+  if (tolower(family) == "gamma") 1 / sqrt(mean(draws)) else mean(draws)
 }
 
 
@@ -845,9 +913,10 @@
     } else {
       null_fixef <- unname(.collapse_cond(.fixef_cond(model_null)))
     }
-    # brmsfit also returns SE and CI, so we just need the first value
+    # the null model of brms may also have parameters of other model parts, the
+    # intercept comes first
     if (inherits(model_null, "brmsfit")) {
-      null_fixef <- as.vector(null_fixef)[1]
+      null_fixef <- null_fixef[1]
     }
     mu <- null_fixef
   }
@@ -1256,7 +1325,7 @@
     }
     return(NA_real_)
   }
-  b0 <- .safe(as.numeric(.collapse_cond(lme4::fixef(model_null))))
+  b0 <- .safe(as.numeric(.collapse_cond(.fixef_cond(model_null))))
   if (is.null(b0) || length(b0) != 1 || is.na(b0)) {
     if (verbose) {
       format_warning(
@@ -1904,6 +1973,9 @@
 .fixef_cond <- function(model) {
   if (inherits(model, "HLfit")) {
     spaMM::fixef(model)
+  } else if (inherits(model, "brmsfit")) {
+    # the first column is the estimate, the others are standard error and interval
+    lme4::fixef(model)[, 1]
   } else {
     lme4::fixef(model)
   }
