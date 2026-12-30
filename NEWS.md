@@ -1,5 +1,14 @@
 # insight (devel)
 
+## Changes
+
+* `null_model()` returns the model itself if the model has an intercept and no
+  predictors. Before, it fitted the same model again. This makes
+  `get_variance()`, `performance::icc()` and `performance::r2()` much faster for
+  non-Gaussian mixed models without predictors. For a Poisson model with 50,000
+  rows and two random intercepts, the time for `icc()` decreased from 2.9 to 0.1
+  seconds.
+
 ## Bug fixes
 
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the

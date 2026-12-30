@@ -18,6 +18,10 @@
 #'
 #' @export
 null_model <- function(model, ...) {
+  # don't fit the same model again, which can be slow for mixed or Bayesian models
+  if (isTRUE(.safe(.is_own_null_model(model)))) {
+    return(model)
+  }
   UseMethod("null_model")
 }
 
@@ -417,6 +421,27 @@ null_model.glmmadmb <- null_model.glmmTMB
 
 
 # helper -------------------------------
+
+# A model is its own null model if all parts of its formula, except the random
+# effects, have an intercept and no predictors.
+.is_own_null_model <- function(model) {
+  if (is_multivariate(model)) {
+    return(FALSE)
+  }
+  model_formula <- find_formula(model, verbose = FALSE)
+  model_formula <- model_formula[!grepl("random", names(model_formula), fixed = TRUE)]
+  !is.null(model_formula$conditional) &&
+    all(vapply(
+      model_formula,
+      function(f) {
+        inherits(f, "formula") &&
+          !length(attr(stats::terms(f), "term.labels")) &&
+          attr(stats::terms(f), "intercept") == 1 &&
+          is.null(attr(stats::terms(f), "offset"))
+      },
+      logical(1)
+    ))
+}
 
 # Evaluate the updated model call. Objects in the call other than the data,
 # such as `family = fam`, may exist only where the model was fitted, for
