@@ -546,8 +546,8 @@ test_that("get_loglikelihood - response computed in the formula (#1437)", {
 
 test_that("get_loglikelihood - data are not available", {
   fit <- function() {
-    dat <- mtcars
-    glm(vs == 1 ~ wt, family = binomial, data = dat, model = FALSE)
+    data_of_removed_fit <- mtcars
+    glm(vs == 1 ~ wt, family = binomial, data = data_of_removed_fit, model = FALSE)
   }
   m <- fit()
   expect_equal(
