@@ -336,7 +336,8 @@ get_mixed_info.brmsfit <- function(model, verbose = TRUE, ...) {
     element <- varcorr[[i]]
     if (i != "residual__") {
       if (is.null(element$cov)) {
-        out <- as.matrix(drop(element$sd[, 1])^2)
+        # no correlations, also for uncorrelated slopes, `(1 + x || g)`
+        out <- diag(element$sd[, 1]^2, nrow = nrow(element$sd))
         colnames(out) <- rownames(out) <- gsub(
           "Intercept",
           "(Intercept)",

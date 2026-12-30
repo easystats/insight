@@ -325,9 +325,11 @@
   if (inherits(model, "brmsfit")) {
     # population-level linear predictor, which includes terms like `mo()`,
     # `s()`, `me()` and `gp()` that are not part of the model matrix. For
-    # ordinal models, the thresholds are not part of the linear predictor.
+    # ordinal models, the thresholds are not part of the linear predictor. The
+    # offset is no fixed effect, so we remove it, as for models from other
+    # packages.
     check_if_installed("brms")
-    linpred <- brms::posterior_linpred(model, re_formula = NA)
+    linpred <- brms::posterior_linpred(model, re_formula = NA, offset = FALSE)
     stats::var(colMeans(linpred))
   } else if (inherits(model, "coxme")) {
     mixed_effects_info$X <- mixed_effects_info$X[, -1, drop = FALSE] # remove intercept
@@ -787,6 +789,9 @@
       model$obj$env$data$offset
     } else if (inherits(model, "merMod")) {
       lme4::getME(model, "offset")
+    } else if (inherits(model, "brmsfit")) {
+      # the model frame has the variables of the offset, but not the offset
+      as.vector(brms::standata(model)$offsets)
     } else {
       stats::model.offset(stats::model.frame(model))
     }
