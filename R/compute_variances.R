@@ -367,23 +367,29 @@
   if (is.null(terms)) {
     return(NULL)
   }
+  # fix for models w/o intercept
+  X <- mixed_effects_info$X
+  if (!any(startsWith(colnames(X), "(Intercept)"))) {
+    X <- cbind("(Intercept)" = 1, X)
+  }
+  delayedAssign("random_matrix", .random_effects_modelmatrix(model, nrow(X)))
+
   .sigma_sum <- function(Sigma) {
     rn <- rownames(Sigma)
 
-    # fix for models w/o intercept
-    if (!any(startsWith(colnames(mixed_effects_info$X), "(Intercept)"))) {
-      mixed_effects_info$X <- cbind("(Intercept)" = 1, mixed_effects_info$X)
+    # The model matrix of the fixed effects doesn't have random slopes that are
+    # not present as fixed effects, or all columns of terms like `(0 + f | g)`
+    if (!all(rn == "(Intercept)") && all(rn %in% colnames(random_matrix))) {
+      X <- random_matrix
     }
 
-    if (!is.null(rn)) {
-      valid <- rownames(Sigma) %in% colnames(mixed_effects_info$X)
-      if (!all(valid)) {
-        rn <- rn[valid]
-        Sigma <- Sigma[valid, valid, drop = FALSE]
-      }
+    valid <- rn %in% colnames(X)
+    if (!all(valid)) {
+      rn <- rn[valid]
+      Sigma <- Sigma[valid, valid, drop = FALSE]
     }
 
-    Z <- mixed_effects_info$X[, rn, drop = FALSE]
+    Z <- X[, rn, drop = FALSE]
     Z.m <- Z %*% Sigma
     sum(diag(crossprod(Z.m, Z))) / n_obs(model)
   }
@@ -395,6 +401,31 @@
   # }
   vc_terms <- .vc_random_terms(mixed_effects_info)
   sum(sapply(mixed_effects_info$vc[vc_terms %in% terms], .sigma_sum))
+}
+
+
+# Model matrix of all random effects terms. The column names are the names of the
+# random effects in the covariance matrices. Returns `NULL` if the matrix can't
+# be created.
+.random_effects_modelmatrix <- function(model, n) {
+  random_formula <- .safe(find_formula(model, verbose = FALSE)$random)
+  if (inherits(random_formula, "formula")) {
+    random_formula <- list(random_formula)
+  }
+  # the model frame also has the transformed variables, like `log(x)`
+  model_frame <- .safe(stats::model.frame(model))
+  delayedAssign("model_data", .safe(get_data(model, verbose = FALSE)))
+
+  out <- lapply(random_formula, function(f) {
+    # from `~ x | group` to `~ x`
+    f[[2]] <- f[[2]][[2]]
+    Z <- .safe(stats::model.matrix(f, data = model_frame))
+    if (is.null(Z) || nrow(Z) != n) {
+      Z <- .safe(stats::model.matrix(f, data = model_data))
+    }
+    if (!is.null(Z) && nrow(Z) == n) Z
+  })
+  do.call(cbind, compact_list(out))
 }
 
 
