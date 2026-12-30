@@ -94,9 +94,7 @@
 
 * `get_variance()` now returns the variance of the t distribution for Student's
   t models from *glmmTMB* and *brms*. Before, the residual variance was `sigma`,
-  so that ICC and R2 depended on the unit of the response. For example, the ICC
-  of the same `glmmTMB::t_family()` model was 0.38 for `y` and 0.86 for `10 *
-  y`.
+  so that ICC and R2 depended on the unit of the response.
 
 * `get_variance()` with `approximation = "trigamma"` returned a much too large
   residual variance for ordered beta and Tweedie models.
