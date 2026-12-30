@@ -135,6 +135,7 @@ test_that("find_statistic", {
 })
 
 test_that("get_data restores variables in scale()", {
+  skip_on_cran()
   set.seed(1)
   d <- data.frame(x = rnorm(100), z = rgamma(100, 6, 1.2), iv = rnorm(100))
   d$y <- d$x + rnorm(100)
