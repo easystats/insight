@@ -2,6 +2,11 @@
 
 ## Changes
 
+* `check_if_installed()` is faster for packages that are already loaded. This
+  reduces the time for functions that work with formulas of mixed models, such
+  as `get_variance()`, `model_parameters()` or `model_performance()`, by about
+  20%.
+
 * `null_model()` returns the model itself if the model has an intercept and no
   predictors. Before, it fitted the same model again. This makes
   `get_variance()`, `performance::icc()` and `performance::r2()` much faster for
