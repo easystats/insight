@@ -1065,6 +1065,9 @@
 
         data_call <- lapply(data_name, str2lang)
         columns <- lapply(data_call, eval)
+        # `Pair()` in the formula, or an object or column created by `Pair()`
+        is_pair <- length(columns) == 1 && inherits(columns[[1]], "Pair")
+        d <- NULL
 
         # detect which kind of tests we have -----------------
 
@@ -1105,7 +1108,7 @@
             } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
               # t-Test: Paired t-test, formula (no reshape required) ----
               return(.htest_no_reshape(columns))
-            } else if (startsWith(x$data.name, "Pair(")) {
+            } else if (is_pair) {
               # t-Test: Paired t-test ----
               return(.htest_reshape_matrix(columns))
             }
@@ -1123,7 +1126,7 @@
             return(.htest_reshape_long(columns))
           }
         } else if (startsWith(x$method, "Wilcoxon signed rank")) {
-          if (startsWith(x$data.name, "Pair(")) {
+          if (is_pair) {
             return(.htest_reshape_matrix(columns))
           } else if (grepl(" and ", x$data.name, fixed = TRUE)) {
             # Wilcoxon: Paired Wilcoxon, two vectors ----
@@ -1169,7 +1172,12 @@
           strsplit(x$data.name, ",[[:space:]]*|[[:space:]]+(and|by)[[:space:]]+"),
           use.names = FALSE
         ))
-        as.table(get(data_name, envir = parent.frame(n = parent_level)))
+        obj <- get(data_name, envir = parent.frame(n = parent_level))
+        if (inherits(obj, "Pair")) {
+          .htest_reshape_matrix(list(obj))
+        } else {
+          as.table(obj)
+        }
       })
       if (!is.null(out)) break
     }
