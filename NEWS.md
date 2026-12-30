@@ -1,5 +1,12 @@
 # insight (devel)
 
+## Changes
+
+* `check_if_installed()` is faster for packages that are already loaded. This
+  reduces the time for functions that work with formulas of mixed models, such
+  as `get_variance()`, `model_parameters()` or `model_performance()`, by about
+  20%.
+
 ## Bug fixes
 
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
