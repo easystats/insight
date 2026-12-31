@@ -268,7 +268,7 @@ get_predicted_se <- function(
       colnames(data)
     )
     keep <- stats::complete.cases(mm)
-    if (length(predictors) && nrow(mm) == nrow(data)) {
+    if (length(predictors) > 0L && nrow(mm) == nrow(data)) {
       keep <- keep & stats::complete.cases(data[predictors])
     }
     mm <- mm[keep, , drop = FALSE]

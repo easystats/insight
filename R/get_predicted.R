@@ -554,7 +554,7 @@ get_predicted.glm <- get_predicted.lm
   if (!is.null(x$call$offset)) {
     offset_calls <- c(offset_calls, x$call$offset)
   }
-  if (length(offset_calls)) {
+  if (length(offset_calls) > 0L) {
     total <- 0
     for (i in offset_calls) {
       value <- eval(i, data, environment(model_terms))
