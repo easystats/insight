@@ -308,6 +308,47 @@ test_that("get_data.htest, variable names that contain 'and' or 'by'", {
   )
 })
 
+test_that("get_data.htest, stored Pair objects (#1454)", {
+  skip_if(getRversion() < "4.0.0")
+  dat <<- data.frame(
+    pre = c(0.7, -1.6, -0.2, -1.2, -0.1, 3.4),
+    post = c(1.9, 0.8, 1.1, 0.1, -0.3, 4.4)
+  )
+  dat$both <<- Pair(dat$pre, dat$post)
+  both <<- dat$both
+  on.exit(rm(list = c("dat", "both"), envir = globalenv()))
+  expected <- data.frame(
+    x = c(dat$pre, dat$post),
+    y = factor(rep(1:2, each = 6))
+  )
+  for (test in c(t.test, wilcox.test)) {
+    expect_equal(get_data(test(Pair(dat$pre, dat$post) ~ 1)), expected, tolerance = 1e-6)
+    expect_equal(get_data(test(both ~ 1)), expected, tolerance = 1e-6)
+    expect_equal(get_data(test(dat$both ~ 1)), expected, tolerance = 1e-6)
+  }
+
+  # an object of a function
+  fun <- function(test) {
+    local_pair <- Pair(c(1, 3, 2, 5), c(2, 5, 4, 4.5))
+    get_data(test(local_pair ~ 1))
+  }
+  expected <- data.frame(x = c(1, 3, 2, 5, 2, 5, 4, 4.5), y = factor(rep(1:2, each = 4)))
+  expect_equal(fun(t.test), expected, tolerance = 1e-6)
+  expect_equal(fun(wilcox.test), expected, tolerance = 1e-6)
+})
+
+test_that("get_data.htest reproduces Welch and pooled t-tests with unequal variances", {
+  left <- c(1, 2, 3)
+  right <- c(1, 5, 9, 13, 17)
+  expected <- data.frame(
+    x = c(left, right),
+    y = factor(rep(1:2, c(length(left), length(right))))
+  )
+
+  expect_equal(get_data(t.test(left, right, var.equal = FALSE)), expected)
+  expect_equal(get_data(t.test(left, right, var.equal = TRUE)), expected)
+})
+
 # objects with the same name ---------------
 
 test_that("get_data.htest uses the data of the test, and no object with the same name", {

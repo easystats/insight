@@ -1164,14 +1164,9 @@
 
 # Converts the data of a test into a data frame, a table or a list
 .htest_format_columns <- function(x, columns) {
-  # detect which kind of tests we have -----------------
-
-  # McNemar ============================================================
-
   if (
     !grepl(" (and|by) ", x$data.name) &&
-      !grepl("Paired t-test", x$method, fixed = TRUE) &&
-      !startsWith(x$method, "Wilcoxon") &&
+      !grepl("Paired t-test|^Wilcoxon", x$method) &&
       (startsWith(x$method, "McNemar") ||
         (length(columns) == 1 && is.matrix(columns[[1]])))
   ) {
@@ -1186,57 +1181,43 @@
     l <- as.list(columns[[1]])
     names(l) <- paste0("x", seq_along(l))
     return(l)
-  } else if (grepl("t-test", x$method, fixed = TRUE)) {
-    # t-Test: (Welch) Two Sample t-test ----
-    if (grepl("Two", x$method, fixed = TRUE)) {
-      if (grepl(" and ", x$data.name, fixed = TRUE)) {
-        return(.htest_reshape_long(columns))
-      } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
-        return(.htest_no_reshape(columns))
-      }
+  } else if (grepl("t-test|^Wilcoxon", x$method)) {
+    return(.htest_format_samples(x, columns))
+  }
 
-      # t-Test: Paired t-test
-    } else if (startsWith(x$method, "Paired")) {
-      if (grepl(" and ", x$data.name, fixed = TRUE)) {
-        # t-Test: Paired t-test, two vectors ----
-        return(.htest_reshape_long(columns))
-      } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
-        # t-Test: Paired t-test, formula (no reshape required) ----
-        return(.htest_no_reshape(columns))
-      } else if (startsWith(x$data.name, "Pair(")) {
-        # t-Test: Paired t-test ----
-        return(.htest_reshape_matrix(columns))
-      }
+  .htest_named_columns(x, columns)
+}
 
-      # t-Test: One Sample
-    } else {
-      d <- .htest_other_format(columns)
-    }
-  } else if (startsWith(x$method, "Wilcoxon rank sum")) {
-    # Wilcoxon ========================================================
+
+.htest_format_samples <- function(x, columns) {
+  if (startsWith(x$method, "Wilcoxon rank sum")) {
     if (grepl(" by ", x$data.name, fixed = TRUE)) {
-      # Wilcoxon: Paired Wilcoxon, formula (no reshape required) ----
       return(.htest_no_reshape(columns))
-    } else {
-      return(.htest_reshape_long(columns))
     }
-  } else if (startsWith(x$method, "Wilcoxon signed rank")) {
-    if (startsWith(x$data.name, "Pair(")) {
+    return(.htest_reshape_long(columns))
+  } else if (
+    grepl("Two", x$method, fixed = TRUE) ||
+      startsWith(x$method, "Paired") ||
+      startsWith(x$method, "Wilcoxon signed rank")
+  ) {
+    # Pair() can appear in the formula or be stored in an object or column.
+    if (length(columns) == 1L && inherits(columns[[1]], "Pair")) {
       return(.htest_reshape_matrix(columns))
     } else if (grepl(" and ", x$data.name, fixed = TRUE)) {
-      # Wilcoxon: Paired Wilcoxon, two vectors ----
       return(.htest_reshape_long(columns))
     } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
-      # Wilcoxon: Paired Wilcoxon, formula (no reshape required) ----
       return(.htest_no_reshape(columns))
-    } else {
-      # Wilcoxon: One sample ----
-      d <- .htest_other_format(columns)
+    } else if (!startsWith(x$method, "Wilcoxon")) {
+      return(NULL)
     }
-  } else {
-    # Other htests ======================================================
-    d <- .htest_other_format(columns)
   }
+
+  .htest_named_columns(x, columns)
+}
+
+
+.htest_named_columns <- function(x, columns) {
+  d <- .htest_other_format(columns)
 
   # fix column names
   data_name <- .htest_data_names(x)

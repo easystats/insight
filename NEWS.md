@@ -42,11 +42,25 @@
   `performance::test_likelihoodratio()` and `performance::compare_performance()`
   (easystats/performance#1134).
 
+* `get_loglikelihood()` returned wrong values for GLMs with a response that is
+  computed in the formula, such as `glm(status == 2 ~ x, family = binomial)`,
+  `factor(status)` or `I(count + 1)`, because it used the values of the variable
+  (#1437). It was also wrong for the inverse Gaussian family with weights, and
+  `NA` or an error for models that were fitted with `na.action = na.exclude`. It
+  now agrees with `logLik()` in all these cases. This corrects AIC, BIC and
+  likelihood ratio tests in *performance*. `n_obs()` with `disaggregate = TRUE`
+  now returns the number of trials for responses such as `cbind(k, 8 - k)`,
+  `I(k / 8)` and `x > 2`.
+
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
 
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
+
+* `get_data()` for paired t-tests and signed rank tests now returns the same
+  data frame for `t.test(p ~ 1)`, with `p <- Pair(x, y)`, as for `t.test(Pair(x,
+  y) ~ 1)` (#1454).
 
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
