@@ -345,8 +345,8 @@ test_that("get_data.htest reproduces Welch and pooled t-tests with unequal varia
     y = factor(rep(1:2, c(length(left), length(right))))
   )
 
-  expect_equal(get_data(t.test(left, right, var.equal = FALSE)), expected)
-  expect_equal(get_data(t.test(left, right, var.equal = TRUE)), expected)
+  expect_identical(get_data(t.test(left, right, var.equal = FALSE)), expected)
+  expect_identical(get_data(t.test(left, right, var.equal = TRUE)), expected)
 })
 
 # objects with the same name ---------------
