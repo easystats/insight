@@ -822,7 +822,7 @@ get_predicted.rma <- function(
   }
 
   if (predict %in% c("link", "expectation", "prediction")) {
-    if (!is.null(data)) {
+    if (is.null(data)) {
       out <- .safe(stats::predict(x, transf = transf, targs = transf_args))
     } else if (has_scale_model) {
       out <- .safe(stats::predict(
@@ -852,7 +852,7 @@ get_predicted.rma <- function(
       )
     }
   } else if (predict == "blup") {
-    if (!is.null(data)) {
+    if (is.null(data)) {
       check_if_installed("metafor")
       out <- .safe(metafor::blup(x, transf = transf, targs = transf_args))
     } else if (has_scale_model) {
@@ -977,11 +977,11 @@ get_predicted.phylolm <- function(
     predictions <- predictions[, 1]
   }
   # 2. step: final preparation
-  if (!is.null(out)) {
-    out <- .get_predicted_out(predictions, my_args = my_args, ci_data = NULL)
+  if (!is.null(predictions)) {
+    predictions <- .get_predicted_out(predictions, my_args = my_args, ci_data = NULL)
   }
 
-  out
+  predictions
 }
 
 
@@ -991,7 +991,10 @@ get_predicted.phylolm <- function(
 
 .format_reform <- function(include_random = TRUE) {
   # Format re.form
-  if (is.null(include_random) || (is.atomic(include_random) && isTRUE(is.na(include_random)))) {
+  if (
+    is.null(include_random) ||
+      (is.atomic(include_random) && isTRUE(is.na(include_random)))
+  ) {
     re.form <- include_random
   } else if (isTRUE(include_random)) {
     re.form <- NULL
@@ -1473,6 +1476,8 @@ get_predicted.phylolm <- function(
 
 
 # -------------------------------------------------------------------------
+
+## TODO: finish placeholders...
 
 .create_newmods_rma <- function(x, data, ...) {}
 

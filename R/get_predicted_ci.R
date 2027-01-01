@@ -360,17 +360,18 @@ get_predicted_ci.polr <- function(
     se <- get_predicted_se(x, data = data, verbose = verbose)
     if (!is.null(se)) {
       # predicted values are probabilities, so we back-transform to "link scale"
-      # using qlogis(), and then calculate CIs on the link-scale and transform
-      # back to probabilities using link-inverse.
+      # using the link-function, and then calculate CIs on the link-scale and
+      # transform back to probabilities using link-inverse.
+      linkfun <- link_function(x)
       linv <- link_inverse(x)
       ci_data <- data.frame(
         Row = predictions$Row,
         Response = predictions$Response,
         CI_low = linv(
-          stats::qlogis(predictions$Predicted) - stats::qnorm((1 + ci) / 2) * se
+          linkfun(predictions$Predicted) - stats::qnorm((1 + ci) / 2) * se
         ),
         CI_high = linv(
-          stats::qlogis(predictions$Predicted) + stats::qnorm((1 + ci) / 2) * se
+          linkfun(predictions$Predicted) + stats::qnorm((1 + ci) / 2) * se
         )
       )
     }
@@ -712,6 +713,29 @@ get_predicted_ci.nlme <- function(
 
 
 # Get PI ------------------------------------------------------------------
+
+# Family for which `get_predicted()` computes prediction intervals of models
+# that provide only standard errors of the linear predictor (GAMs, glmmTMB).
+# Gaussian with identity link: normal intervals with the residual variance
+# added. Binomial and Poisson: quantiles of the response distribution, as
+# for `glm` and `merMod` models. Other families: `NULL`.
+.get_predicted_pi_family <- function(x) {
+  if (inherits(x, c("gamm", "list")) && !is.null(x$gam)) {
+    x <- x$gam
+  }
+  model_family <- .safe(stats::family(x))
+  if (is.null(model_family) || isTRUE(.safe(model_info(x, verbose = FALSE)$is_zero_inflated))) {
+    return(NULL)
+  }
+  if (identical(model_family$family, "gaussian") && identical(model_family$link, "identity")) {
+    return("gaussian")
+  }
+  if (model_family$family %in% c("binomial", "poisson")) {
+    return(model_family$family)
+  }
+  NULL
+}
+
 
 .get_predicted_pi_glm <- function(x, predictions, ci = 0.95, data = NULL, verbose = TRUE, ...) {
   info <- model_info(x)

@@ -322,7 +322,9 @@ link_function.multinom_weightit <- function(x, ...) {
 }
 
 #' @export
-link_function.ordinal_weightit <- link_function.multinom_weightit
+link_function.ordinal_weightit <- function(x, ...) {
+  .ordinal_make_link(.get_ordinal_link(x$family))$linkfun
+}
 
 #' @export
 link_function.fastglm_multinom <- function(x, ...) {
@@ -411,7 +413,7 @@ link_function.mvord <- function(x, ...) {
 
 #' @export
 link_function.clm <- function(x, ...) {
-  stats::make.link(link = .get_ordinal_link(x))$linkfun
+  .ordinal_make_link(.get_ordinal_link(x))$linkfun
 }
 
 #' @export
@@ -427,9 +429,7 @@ link_function.serp <- link_function.clm
 link_function.mixor <- link_function.clm
 
 #' @export
-link_function.fastglm_ordinal <- function(x, ...) {
-  stats::make.link(link = x$link)$linkfun
-}
+link_function.fastglm_ordinal <- link_function.clm
 
 
 # mfx models ------------------------------------------------------
@@ -751,19 +751,11 @@ link_function.svy_vglm <- function(x, ...) {
 
 
 #' @export
-link_function.polr <- function(x, ...) {
-  link <- switch(x$method, logistic = "logit", probit = "probit", "log")
-
-  stats::make.link(link)$linkfun
-}
+link_function.polr <- link_function.clm
 
 
 #' @export
-link_function.svyolr <- function(x, ...) {
-  link <- switch(x$method, logistic = "logit", probit = "probit", "log")
-
-  stats::make.link(link)$linkfun
-}
+link_function.svyolr <- link_function.clm
 
 
 #' @rdname link_function

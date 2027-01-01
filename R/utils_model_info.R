@@ -123,7 +123,6 @@
     fitfam_lower == "ziplss" |
     grepl("zero_inflated", fitfam_lower, fixed = TRUE) |
     grepl("zero-inflated", fitfam_lower, fixed = TRUE) |
-    grepl("neg_binomial", fitfam_lower, fixed = TRUE) |
     grepl("hurdle", fitfam_lower, fixed = TRUE) |
     grepl("^(zt|zi|za|hu)", fitfam_lower) |
     grepl("truncated", fitfam_lower, fixed = TRUE)
@@ -483,8 +482,10 @@
 }
 
 
+# link name of cumulative link models, `polr` and `svyolr` store it as "method"
 .get_ordinal_link <- function(x) {
-  switch(x$link, logistic = "logit", cloglog = "log", x$link)
+  link <- if (inherits(x, c("polr", "svyolr"))) x$method else x$link
+  switch(link, logistic = "logit", link)
 }
 
 

@@ -220,6 +220,12 @@ get_data <- function(x, ...) {
       } else {
         cc <- stats::complete.cases(dat[, intersect(vars, colnames(dat))])
       }
+      # weights that are not in the data (e.g., a vector in the workspace)
+      # can contain missing values, which remove observations from the model
+      weights_na <- .missing_weights_not_in_data(x, model_call, dat)
+      if (!is.null(weights_na)) {
+        cc <- cc & !weights_na
+      }
 
       # only preserve random effects
       if (effects == "random") {
@@ -294,6 +300,28 @@ get_data <- function(x, ...) {
 
 
 # find data from the environment -----------------------------------
+
+# returns a logical vector for the rows of `dat` where the weights are missing.
+# only used when the weights are not a column in the data, because then they are
+# not part of `complete.cases()`. returns `NULL` if there is nothing to check.
+.missing_weights_not_in_data <- function(x, model_call, dat) {
+  weights_call <- model_call[["weights"]]
+  weights_vars <- find_weights(x)
+  if (is.null(weights_call) || !length(weights_vars) || all(weights_vars %in% colnames(dat))) {
+    return(NULL)
+  }
+  env <- .safe(environment(stats::formula(x)))
+  if (is.null(env)) {
+    env <- parent.frame()
+  }
+  w <- .safe(eval(weights_call, dat, env))
+  # if the data were subset, the length does not match
+  if (is.null(w) || !is.atomic(w) || length(w) != nrow(dat)) {
+    return(NULL)
+  }
+  is.na(w)
+}
+
 
 # return data from a data frame that is in the environment,
 # and subset the data, if necessary
@@ -380,7 +408,10 @@ get_data.segmented <- function(x, source = "environment", verbose = TRUE, ...) {
     model_data <- .safe(eval(x$orig.call$data, environment(stats::formula(x))))
     if (!is.null(model_data)) {
       vars <- all.vars(find_formula(x, verbose = FALSE)$conditional)
-      model_data <- .safe(model_data[, intersect(colnames(model_data), vars), drop = FALSE])
+      model_data <- .safe(model_data[,
+        intersect(colnames(model_data), vars),
+        drop = FALSE
+      ])
     }
   }
   if (is.null(model_data)) {
@@ -1400,6 +1431,12 @@ get_data.MixMod <- function(
       fitfram_zi <- stats::model.frame(x, type = "zi_fixed")
       fitfram_zi_re <- stats::model.frame(x, type = "zi_random")
 
+      # "mixed_model()" drops the attributes of "scale()" columns
+      fitfram <- .restore_scale_attributes(fitfram)
+      fitfram_re <- lapply(fitfram_re, .restore_scale_attributes)
+      fitfram_zi <- .restore_scale_attributes(fitfram_zi)
+      fitfram_zi_re <- lapply(fitfram_zi_re, .restore_scale_attributes)
+
       if (!is_empty_object(fitfram_re)) {
         for (i in seq_along(fitfram_re)) {
           fitfram <- .merge_dataframes(fitfram_re[[i]], fitfram, replace = TRUE)
@@ -1482,7 +1519,7 @@ get_data.BBmm <- function(
         random = dat[, find_random(x, flatten = TRUE), drop = FALSE]
       )
     },
-    error = function(x) {
+    error = function(e) {
       x$X
     }
   )
@@ -1588,7 +1625,7 @@ get_data.list <- function(x, source = "environment", verbose = TRUE, ...) {
     mf <- tryCatch(stats::model.frame(x), error = function(x) NULL)
     model_data <- .prepare_get_data(x, mf, verbose = verbose)
   } else {
-    get_data.default(x, source = source, verbose = verbose, ...)
+    model_data <- get_data.default(x, source = source, verbose = verbose, ...)
   }
   model_data
 }

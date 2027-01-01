@@ -1,6 +1,57 @@
 # insight (devel)
 
+## Changes
+
+* `check_if_installed()` is faster for packages that are already loaded. This
+  reduces the time for functions that work with formulas of mixed models, such
+  as `get_variance()`, `model_parameters()` or `model_performance()`, by about
+  20%.
+
+* `null_model()` returns the model itself if the model has an intercept and no
+  predictors. Before, it fitted the same model again. This makes
+  `get_variance()`, `performance::icc()` and `performance::r2()` much faster for
+  non-Gaussian mixed models without predictors. For a Poisson model with 50,000
+  rows and two random intercepts, the time for `icc()` decreased from 2.9 to 0.1
+  seconds.
+
+* `find_formula()` is faster, because it only runs the checks of `formula_ok()`
+  if the formula has one of the patterns that these checks look for. Many
+  functions call `find_formula()` repeatedly. This reduces the time for
+  `model_parameters()`, `model_performance()`, `estimate_means()` or `report()`
+  by 20 to 55%.
+
 ## Bug fixes
+
+* `get_variance()` returned a wrong distribution-specific variance for
+  `cplm::cpglmm()` models with the default log link or `link = "log"`. It used
+  the Poisson variance instead of the Tweedie variance, which it used only when
+  `link` was a number, such as `link = 0`. Earlier R2 and ICC values from
+  `performance::r2()` and `performance::icc()` for these models were wrong.
+
+* `get_priors()` now names the priors of *rstanarm* negative binomial models,
+  so `parameters::model_parameters()` no longer fails on them (#1438).
+
+* `get_data()` with `source = "frame"` no longer returns standardized values for
+  terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
+  models with a `subset` argument. For matrix columns, it no longer uses the
+  center and scale of the wrong column.
+
+* `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
+  REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
+  returns the ML log-likelihood at the REML estimates, as for models from *lme4*
+  and *nlme*. This also affects functions that compare models, such as
+  `performance::test_likelihoodratio()` and `performance::compare_performance()`
+  (easystats/performance#1134).
+
+* `get_loglikelihood()` returned wrong values for GLMs with a response that is
+  computed in the formula, such as `glm(status == 2 ~ x, family = binomial)`,
+  `factor(status)` or `I(count + 1)`, because it used the values of the variable
+  (#1437). It was also wrong for the inverse Gaussian family with weights, and
+  `NA` or an error for models that were fitted with `na.action = na.exclude`. It
+  now agrees with `logLik()` in all these cases. This corrects AIC, BIC and
+  likelihood ratio tests in *performance*. `n_obs()` with `disaggregate = TRUE`
+  now returns the number of trials for responses such as `cbind(k, 8 - k)`,
+  `I(k / 8)` and `x > 2`.
 
 * `format_capitalize()` now preserves `NA` values as `NA_character_` instead of
   converting them to `"NANA"`.
@@ -8,8 +59,51 @@
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
 
-* `get_df()` for `lmerMod` models now correctly forwards the `verbose` argument
-  to the default method.
+* `get_data()` for paired t-tests and signed rank tests now returns the same
+  data frame for `t.test(p ~ 1)`, with `p <- Pair(x, y)`, as for `t.test(Pair(x,
+  y) ~ 1)` (#1454).
+
+* `get_data()` for `htest` objects no longer returns the data of another object
+  with the same name. It evaluated the names of the data in the global
+  environment, even if the test was called in a function. Functions such as
+  `effectsize::effectsize()`, `parameters::model_parameters()` and
+  `report::report()` then silently returned effect sizes for other data. The
+  data is now searched in the calling functions first, and it is only returned
+  if it reproduces the test.
+
+* `export_table()` no longer fails when `by` gives more than one column
+  position, such as `by = c(1, 2)`.
+
+* `format_table()` with `use_symbols = TRUE` no longer replaces letters inside
+  longer column names with symbols (`"Theta"` was printed as `"Thη"`), and the
+  partial Cohen's f² column now gets its symbol. It also fixes a typo that
+  skipped renaming the upper CI column of robust Cohen's d.
+
+* `find_parameters()` for `stanmvreg` models no longer returns an empty list
+  when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
+  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
+  `link_function()` returned the log-link for `polr` and `svyolr` models with
+  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
+  `ordinal_weightit` models with `"cloglog"` link.
+
+* `link_function()`, `link_inverse()` and `model_info()` now support the
+  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+
+* `get_predicted()` for `polr` models used the logit link to compute confidence
+  intervals for all methods. For other methods than `"logistic"`, many intervals
+  did not include the predicted probability.
+
+* `get_variance()` now returns the residual variance of `clmm` models with
+  `"cloglog"` or `"loglog"` link.
+
+* `find_parameters()` for `cgam` models now works with `component` values other
+  than `"all"` by removing a redundant `match.arg()` call.
+
+* `get_datagrid()` now supports single numeric values in brackets (e.g.,
+  `by = "disp=[2]"`), and `get_datagrid(weighted = ...)` now computes group
+  weights using `sum(..., na.rm = TRUE)` instead of `nrow() * mean()`.
 
 * `get_df()` for `fixest_multi` objects now returns a data frame with a `df`
   column instead of coercing a matrix into a list.
@@ -25,33 +119,79 @@
 * `get_df(type = "ml1")` now handles missing values (`na.rm = TRUE`) when
   computing within- and between-cluster variances.
 
-* `export_table()` no longer fails when `by` gives more than one column
-  position, such as `by = c(1, 2)`.
+* `get_residuals(type = "pearson")` fixed a crash in `.resid_zinb()` for
+  `MixMod` models where a numeric vector was called as a function.
 
-* `format_table()` with `use_symbols = TRUE` no longer replaces letters inside
-  longer column names with symbols (`"Theta"` was printed as `"Thη"`), and the
-  partial Cohen's f² column now gets its symbol.
+* `get_simulated()` for `merMod` models no longer fails when
+  `include_data = TRUE` and `data = NULL`.
 
-* `format_table()` now renames the upper CI column of robust Cohen's d, which a
-  typo had skipped.
+* `get_variance()` now includes the variance of all random slopes. Before, it
+  left out random slopes that are not present as fixed effects, and one or all
+  levels of a factor in terms without intercept, such as `(0 + f | g)` or
+  `ar1(time + 0 | g)`. It also used the wrong coding for random slopes of
+  factors in models that were fitted with the `contrasts` argument. The null
+  model has no predictors. The residual variance of Poisson, negative binomial
+  and similar models with random slopes was therefore also wrong, because it
+  depends on the null model. For all these models, `performance::r2()` and
+  `performance::icc()` return different values. They now agree with the
+  definition of Johnson (2014) and with package *MuMIn*.
 
-* `find_formula()` no longer fails on a list that holds a `gam` model but no
-  `mer` model.
+* `model_info()` for `mvord` models fixed the recursive default argument
+  `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
+  regular negative binomial (`neg_binomial`) families as zero-inflated.
 
-* `find_parameters()` for `stanmvreg` models no longer returns an empty list
-  when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+* Additional minor bug fixes for `find_formula()` (lists with `gam` but no
+  `mer`), `find_parameters()` (default `NULL` check, `lcmm` with
+  `linktype == 3`, `clm2` indexing), `find_transformation()` (safe parsing of
+  `sqrt()`), `get_data()` (`BBmm` error handler, plain `list` objects),
+  `get_df()` (`lmerMod` forwarding `verbose`), `get_modelmatrix()` (`rlm` `xlev`
+  argument, zero-row unpadding), `get_residuals()` (unreachable fallback
+  branches in `.resid_zinb()`/`.resid_zip()`), `get_statistic()` (`drop = FALSE`
+  for `zeroinfl` and `fixest`), `get_varcov()` (`clm2` indexing), and
+  `model_info()` (multivariate `brmsfit`, `gamlss`, `gbm`).
 
-* `find_parameters()` for `cgam` models now works with `component` values other
-  than `"all"` by removing a redundant `match.arg()` call.
+* `get_transformation()` returns the transformation and inverse functions for
+  responses like `log(y + 0.5)` or `sqrt(y + 3)`, which `find_transformation()`
+  already detected. Previously it returned `NULL` and alerted that the
+  functions could not be determined.
 
-* `find_parameters()` for `lcmm` models no longer fails when `linktype == 3` by
-  initializing a default `type`.
+* `get_variance()` now returns the variance of the t distribution for Student's
+  t models from *glmmTMB* and *brms*. Before, the residual variance was `sigma`,
+  so that ICC and R2 depended on the unit of the response.
 
-* `find_parameters.default()` now checks `is.null(pars)` before accessing
-  `pars$conditional`.
+* `get_variance()` with `approximation = "trigamma"` returned a much too large
+  residual variance for ordered beta and Tweedie models.
 
-* `find_parameters()` and `get_varcov()` for `clm2` models now use `seq_len()`
-  instead of `1:` to safely index location and intercept parameters.
+* `find_transformation()` returned `"log"` and `"sqrt"` for `log(y - 2)` and
+  `sqrt(y - 3)`, so that predictions were back-transformed without the
+  constant. It now returns `"log(x+-2)"` and `"sqrt(x+-3)"`, returns
+  `"sqrt(x+3)"` for `sqrt(3 + y)`, and finds constants inside inner parentheses
+  (`log((y + 1))`) and constants computed with `sqrt()` or `exp()`. Shift
+  constants must be finite scalars built from numbers, `pi`, arithmetic
+  operators, `sqrt()` and `exp()`. Other constant expressions return `NULL`.
+  `log(c - y)` returns `"log(c-x)"` (before: `"log"`), and `sqrt(c - y)` returns
+  `NULL`. `get_transformation()` returns `log(c - x)` with the inverse
+  `c - exp(x)`.
+
+* `find_transformation()` and `get_transformation()` return `NULL` (unknown
+  transformation) for shifted terms with a nested call, such as
+  `log(scale(y) + 3)`, `log(1 + sqrt(y))`, `log(y / 2 + 1)` or
+  `sqrt(abs(y) + 1)`, and for shifted logarithms with an explicit base
+  (`log(y - 1, base = 2)`, `log(y + 1, base = 10)`). Before, they returned
+  `"log"`, `"log(x+1)"`, `"sqrt"` or `"log(x,base=2)"`, which dropped the
+  shift, so that back-transformed predictions and log-likelihood adjustments
+  were wrong without a message. The accessors `$`, `[[`, `[` and `@` are not
+  nested calls: `log(d$y + 1)` and `log(d[["y"]] + 1)` return `"log(x+1)"`.
+
+* `get_loglikelihood(check_response = TRUE)` and
+  `get_loglikelihood_adjustment()` now apply the Jacobian to `log(y + c)`,
+  `sqrt(y + c)` and `log(c - y)` responses, and through them
+  `performance::performance_aic()` changes for these models. For
+  `lm(log(mpg + 0.5) ~ hp + wt)`, `performance_aic()` was -46.43 with a warning
+  before and is 144.56 now (strengejacke/sjPlot#967). Responses with a shifted
+  `log()` or `sqrt()` that has no known inverse (see above) get an unadjusted
+  log-likelihood and a warning. `get_loglikelihood()` does not warn for other
+  unknown transformations such as `scale(y)`, as before.
 
 # insight 1.8.0
 
@@ -135,6 +275,11 @@
 
 ## Changes
 
+* `get_predicted()` now returns prediction intervals for Gaussian, binomial,
+  and Poisson GAMs and for binomial and Poisson `glmmTMB` models. Gaussian
+  GAMs require an identity link. The discrete models use quantiles of
+  the response distribution (#315).
+
 * `get_variance()` (and hence `performance::r2_nakagawa()`,
   `performance::icc()` and `sjPlot::tab_model()`) fits the null model only when
   the requested components need it: the distribution-specific variance of
@@ -210,6 +355,11 @@
   new attribute `statistic_type`, because parametric and smooth terms have
   different statistics. For `scam::scam()` fits, it also returns the statistic
   values from the model summary (#135).
+
+* `format_table()` with `select` now places the columns named in the `idvars`
+  attribute of `x` before the formatted columns, in the same way as
+  `focal_terms`. Packages can use this attribute to mark columns that identify
+  a row, in addition to `Parameter` (see easystats/parameters#1023).
 
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
@@ -357,9 +507,18 @@
   Before, `mu` was the inverse link of the null model's intercept. A missing
   precision parameter gives `NA` with a warning (easystats/performance#291).
 
+* `clean_names()` returns all variables of `te()`, `ti()` and `t2()` smooth
+  terms, as it did for `s()` terms. It also drops vector arguments such as
+  `k = c(5, 5)`. `get_datagrid()` and `get_predicted()` with
+  `include_smooth = FALSE` now fix all variables of smooth terms with more
+  than one variable (#553).
+
 * `format_value()` no longer returns `-0.00000` for small negative values with
   `zap_small = TRUE` and more than four digits, or with `as_percent = TRUE` or
   `width`.
+
+* `get_variance()` averages the conditional residual variances of `nlme::lme()`
+  models with a residual variance function (#206).
 
 * `find_formula()` and functions that depend on it, such as `find_predictors()`,
   failed for *mclogit* models with random effects written in parentheses, e.g.
@@ -375,6 +534,12 @@
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
+
+* `get_data()` no longer returns rows with missing values in the weights, if the
+  weights are a vector outside of the data. Before, `get_data()` returned more
+  rows than `nobs()` for such models.
+
+* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_datagrid()` gives an error that names the variable for numeric variables
   in `by` that contain only missing values. Before, the error was "missing

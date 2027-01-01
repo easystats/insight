@@ -22,6 +22,7 @@ Dom
 EFC
 ESS
 EUROFAMCARE
+Elashoff
 Elff
 FPC
 GAMM
@@ -55,6 +56,7 @@ ORCID
 PIs
 PQL
 PROreg
+Potthoff
 ROPEs
 RStudio
 Rchoice
@@ -64,6 +66,7 @@ Savel'ev
 Schaeffer
 Schielzeth
 Schielzeth’s
+Schluchter
 Shachar
 Shikano
 Tweedie
@@ -116,6 +119,7 @@ doi
 dpar
 easystats
 ecosystem
+effectsize
 effectsizes
 eflm
 emm
@@ -139,6 +143,7 @@ glmmTMB
 glmnet
 glmtoolbox
 glmx
+gmnl
 h2o
 heteroskedasticity
 hglm
@@ -192,6 +197,7 @@ occurence
 onwards
 optimizers
 optimizer's
+ordbeta
 patilindrajeets
 panelr
 paren
@@ -199,8 +205,10 @@ phylolm
 plm
 poisson
 pre
+prepending
 pscl
 quantreg
+robustbase
 rOpenSci
 recoded
 rempsyc
@@ -240,6 +248,7 @@ uncaptioned
 unevaluated
 unformatted
 unicode
+unpadding
 unstandardizing
 variates
 variational
