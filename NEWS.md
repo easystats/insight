@@ -22,6 +22,11 @@
 
 ## Bug fixes
 
+* `get_variance()` returns the estimated variances of singular models if at
+  least one random effect variance is larger than zero. Before, all random
+  effects were ignored if a single variance was zero, and `performance::r2()`
+  returned a marginal R2 that was too large (easystats/performance#1138).
+
 * `get_data()` with `source = "frame"` no longer returns standardized values for
   terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
   models with a `subset` argument. For matrix columns, it no longer uses the

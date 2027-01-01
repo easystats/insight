@@ -295,12 +295,13 @@ test_that("get_variance", {
     {
       out <- get_variance(m2)
     },
-    regex = "Can't compute random effect"
+    regexp = "Some variance components equal zero"
   )
   expect_equal(
     out,
     list(
       var.fixed = 914.841369705924,
+      var.random = 1406.78220075798,
       var.residual = 809.318117542254,
       var.distribution = 809.318117542254,
       var.dispersion = 0,

@@ -137,7 +137,9 @@
   )))
 
   if (singular_fit && !(component %in% c("slope", "intercept"))) {
-    if (verbose) {
+    # the variance of one term can be zero while the other variances are not
+    no_random_variance <- !.has_random_variance(model, mixed_effects_info, faminfo, tolerance)
+    if (verbose && no_random_variance) {
       format_warning(
         sprintf(
           "Can't compute %s. Some variance components equal zero. Your model may suffer from singularity (see `?lme4::isSingular` and `?performance::check_singularity`).",
@@ -145,8 +147,12 @@
         ),
         "Decrease the `tolerance` level to force the calculation of random effect variances, or impose priors on your random effects parameters (using packages like `brms` or `glmmTMB`)."
       )
+    } else if (verbose) {
+      format_warning(
+        "Some variance components equal zero, or random effects are perfectly correlated. Your model may suffer from singularity (see `?lme4::isSingular` and `?performance::check_singularity`).",
+        sprintf("The %s is based on the estimated variance components.", name_full)
+      )
     }
-    no_random_variance <- TRUE
   }
 
   # initialize return values, if not all components are requested
@@ -192,7 +198,7 @@
   # Variance of random effects for NULL model (lazy, see above)
   delayedAssign(
     "var.random_null",
-    if (!singular_fit && !is.null(me_info_null)) {
+    if (!no_random_variance && !is.null(me_info_null)) {
       # Separate observation variance from variance of random effects
       nr_null <- vapply(me_info_null$re, nrow, numeric(1))
       not_obs_terms_null <- names(nr_null[nr_null != n_obs(model_null)])
@@ -355,6 +361,21 @@
   } else {
     .compute_variance_random(model, obs_terms, mixed_effects_info)
   }
+}
+
+
+# TRUE if at least one random effect variance is larger than zero. Variances of
+# linear mixed models are compared with the residual variance, because they
+# depend on the unit of the outcome.
+.has_random_variance <- function(model, mixed_effects_info, faminfo, tolerance) {
+  re_variances <- unlist(lapply(mixed_effects_info$vc, function(i) diag(as.matrix(i))))
+  if (isTRUE(faminfo$is_linear) && identical(faminfo$link_function, "identity")) {
+    residual_variance <- .safe(get_sigma(model, ci = NULL, verbose = FALSE)^2)
+    if (isTRUE(residual_variance > 0)) {
+      re_variances <- re_variances / residual_variance
+    }
+  }
+  any(re_variances > max(tolerance, 0), na.rm = TRUE)
 }
 
 
