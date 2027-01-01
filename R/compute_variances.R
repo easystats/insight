@@ -838,6 +838,12 @@
 ) {
   check_if_installed("lme4", "to compute variances for mixed models")
 
+  # cpglmm() models always have a Tweedie distribution. model_info() labels the
+  # link as "tweedie" only if it was given as a number, so we also need to check
+  # for the log link ("log" or the default), which has a link power of 0
+  tweedie_link <- identical(faminfo$link_function, "tweedie") ||
+    .is_cpglmm_log_link(model)
+
   # ------------------------------------------------------------------
   # approximation of distributional variance, see Nakagawa et al. 2017
   # in general want something like log(1+var(x)/mu^2) for log-approximation,
@@ -973,7 +979,7 @@
   } else {
     tryCatch(
       {
-        if (faminfo$link_function == "tweedie") {
+        if (tweedie_link) {
           # Tweedie models ------------------------------------------------------
           # ---------------------------------------------------------------------
           dispersion_param <- .variance_family_tweedie(model, mu, sig)
@@ -1081,7 +1087,7 @@
 
         # for cpglmm with tweedie link, the model is not of tweedie family,
         # only the link function is tweedie
-        if (faminfo$link_function == "tweedie") {
+        if (tweedie_link) {
           dispersion_param
         } else if (identical(approx_method, "trigamma")) {
           switch(
@@ -1504,6 +1510,13 @@
     tol = 1e-10
   )
   moments(root$root)[["var"]]
+}
+
+
+# cpglmm() with a log link, written as "log", as 0, or left at the default
+# ----------------------------------------------------------------------------
+.is_cpglmm_log_link <- function(model) {
+  inherits(model, "cpglmm") && isTRUE(.safe(model@link.power) == 0)
 }
 
 
