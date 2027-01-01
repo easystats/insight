@@ -161,7 +161,7 @@ mean of the fitted conditional residual variances across observations.
 \item \strong{Bernoulli:} For models with binary outcome, it is
 \ifelse{html}{\out{&pi;<sup>2</sup>/3}}{\eqn{\pi^2 / 3}} for logit-link,
 \code{1} for probit-link, and \ifelse{html}{\out{&pi;<sup>2</sup>/6}}{\eqn{\pi^2 / 6}}
-for cloglog-links.
+for cloglog-links and the \code{"loglog"} link of cumulative link models.
 \item \strong{Binomial:} For other binomial models, the distribution-specific variance
 for Bernoulli models is used, divided by a weighting factor based on the
 number of trials and successes.

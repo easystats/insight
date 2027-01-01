@@ -603,6 +603,8 @@
         observation_level = pmean / y_factor / log(1 - pmean)^2 / (1 - pmean),
         pi^2 / (6 * y_factor)
       ),
+      # cumulative link models only
+      loglog = pi^2 / (6 * y_factor),
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
 

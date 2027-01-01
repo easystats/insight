@@ -65,6 +65,22 @@
 * `find_parameters()` for `stanmvreg` models no longer returns an empty list
   when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
 
+* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
+  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
+  `link_function()` returned the log-link for `polr` and `svyolr` models with
+  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
+  `ordinal_weightit` models with `"cloglog"` link.
+
+* `link_function()`, `link_inverse()` and `model_info()` now support the
+  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+
+* `get_predicted()` for `polr` models used the logit link to compute confidence
+  intervals for all methods. For other methods than `"logistic"`, many intervals
+  did not include the predicted probability.
+
+* `get_variance()` now returns the residual variance of `clmm` models with
+  `"cloglog"` or `"loglog"` link.
+
 * `find_parameters()` for `cgam` models now works with `component` values other
   than `"all"` by removing a redundant `match.arg()` call.
 
