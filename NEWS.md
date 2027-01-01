@@ -22,6 +22,9 @@
 
 ## Bug fixes
 
+* `get_priors()` now names the priors of *rstanarm* negative binomial models,
+  so `parameters::model_parameters()` no longer fails on them (#1438).
+
 * `get_data()` with `source = "frame"` no longer returns standardized values for
   terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
   models with a `subset` argument. For matrix columns, it no longer uses the
