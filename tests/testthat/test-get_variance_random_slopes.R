@@ -94,4 +94,55 @@ test_that("get_variance() for covariance structures of glmmTMB", {
     get_variance(m2, verbose = FALSE)$var.random,
     tolerance = 1e-3
   )
+  # glmmTMB has one covariance matrix for all terms of `||`
+  stats::contrasts(d$f) <- "contr.sum"
+  m1 <- glmmTMB::glmmTMB(y_f ~ x + (f || g), data = d)
+  m2 <- glmmTMB::glmmTMB(y_f ~ x + diag(f | g), data = d)
+  expect_equal(
+    get_variance(m1, verbose = FALSE)$var.random,
+    get_variance(m2, verbose = FALSE)$var.random,
+    tolerance = 1e-5
+  )
+})
+
+test_that("get_variance() uses the model matrix of each random effects term", {
+  # with sum contrasts, both terms have the columns "f1" and "f2"
+  set.seed(1)
+  stats::contrasts(d$f) <- "contr.sum"
+  d$h <- factor(sample.int(20, 540, replace = TRUE))
+  slopes_h <- matrix(rnorm(60, 0, 1.2), 20)
+  d$y_h <- d$y_f + slopes_h[cbind(as.integer(d$h), as.integer(d$f))]
+  models <- list(
+    lme4::lmer(y_f ~ x + (f | g), data = d),
+    lme4::lmer(y_h ~ x + (0 + f | g) + (f | h), data = d),
+    lme4::lmer(y_h ~ x + (f | h) + (0 + f | g), data = d)
+  )
+  for (m in models) {
+    expect_equal(
+      get_variance(m, verbose = FALSE)$var.random,
+      mean_random_variance(m),
+      tolerance = 1e-5
+    )
+  }
+})
+
+test_that("get_variance() uses the contrasts of random slopes, nlme", {
+  skip_if_not_installed("nlme")
+  set.seed(1)
+  d$b <- factor(rep(0:1, 270))
+  d$y_b <- 1 + rnorm(60)[d$g] + rnorm(60, 0, 1.3)[d$g] * (d$b == "1") + rnorm(540, 0, 0.5)
+  m1 <- nlme::lme(y_b ~ x + b, random = ~ b | g, data = d, contrasts = list(b = "contr.sum"))
+  # the warning says that the fixed effects have no factor "b"
+  m2 <- suppressWarnings(
+    nlme::lme(y_b ~ x, random = ~ b | g, data = d, contrasts = list(b = "contr.sum"))
+  )
+  Z <- cbind(1, ifelse(d$b == "0", 1, -1))
+  for (m in list(m1, m2)) {
+    Sigma <- matrix(nlme::getVarCov(m), 2)
+    expect_equal(
+      get_variance(m, verbose = FALSE)$var.random,
+      mean(rowSums((Z %*% Sigma) * Z)),
+      tolerance = 1e-5
+    )
+  }
 })
