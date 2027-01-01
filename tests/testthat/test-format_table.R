@@ -12,36 +12,39 @@ m1 <- insight::download_model("stanreg_glm_1")
 skip_if(is.null(m1))
 
 test_that("format_table with stars bayes", {
-  skip_on_os("linux")
+  skip_if_not_installed("logspline")
   set.seed(123)
   x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
     m1,
     test = c("pd", "bf")
   )))
 
+  # the Bayes factor is estimated from sampled prior draws, so its value
+  # varies across platforms and rstan versions; test its formatting only
   out <- format_table(x)
   expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "114.21")
+  bf <- out$BF[2]
+  expect_match(bf, "^[0-9]+\\.[0-9]{2}$")
   expect_identical(out$pd, c("99.98%", "100%"))
 
   out <- format_table(x, stars = TRUE)
   expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "114.21***")
+  expect_identical(out$BF[2], paste0(bf, "***"))
   expect_identical(out$pd, c("99.98%***", "100%***"))
 
   out <- format_table(x, stars = c("pd", "BF"))
   expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "114.21***")
+  expect_identical(out$BF[2], paste0(bf, "***"))
   expect_identical(out$pd, c("99.98%***", "100%***"))
 
   out <- format_table(x, stars = "pd")
   expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "114.21")
+  expect_identical(out$BF[2], bf)
   expect_identical(out$pd, c("99.98%***", "100%***"))
 
   out <- format_table(x, stars = "BF")
   expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "114.21***")
+  expect_identical(out$BF[2], paste0(bf, "***"))
   expect_identical(out$pd, c("99.98%", "100%"))
 
   # glue
@@ -52,37 +55,8 @@ test_that("format_table with stars bayes", {
 })
 
 
-test_that("format_table with stars bayes, Linux", {
-  skip_on_os("windows")
-  set.seed(123)
-  x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
-    m1,
-    test = c("pd", "bf")
-  )))
-
-  out <- format_table(x)
-  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "102.61")
-  expect_identical(out$pd, c("99.98%", "100%"))
-
-  out <- format_table(x, stars = TRUE)
-  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "102.61***")
-  expect_identical(out$pd, c("99.98%***", "100%***"))
-
-  out <- format_table(x, stars = c("pd", "BF"))
-  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "102.61***")
-  expect_identical(out$pd, c("99.98%***", "100%***"))
-
-  out <- format_table(x, stars = "pd")
-  expect_named(out, c("Parameter", "Median", "95% CI", "pd", "BF", "Rhat", "ESS (tail)"))
-  expect_identical(out$BF[2], "102.61")
-  expect_identical(out$pd, c("99.98%***", "100%***"))
-})
-
-
 test_that("format_table with column order", {
+  skip_if_not_installed("logspline")
   set.seed(123)
   x <- suppressWarnings(as.data.frame(bayestestR::describe_posterior(
     m1,

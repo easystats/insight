@@ -25,6 +25,8 @@
 #' `estimator="REML"`. It will give the same results as
 #' `stats::logLik(..., REML=TRUE)`. Note that individual log-likelihoods
 #' are not available under REML.
+#' If the ML log-likelihood is requested for a mixed model that was fitted by
+#' REML, it is evaluated at the REML estimates. The model is not refitted.
 #' @param check_response Logical, if `TRUE`, checks if the response variable
 #' is transformed (like `log()` or `sqrt()`), and if so, returns a corrected
 #' log-likelihood. To get back to the original scale, the likelihood of the
@@ -139,6 +141,7 @@ get_loglikelihood.lm <- function(
     x <- x$gam
   }
 
+  x <- .drop_excluded_rows(x)
   info <- model_info(x, verbose = FALSE)
   if (info$is_tweedie) {
     # we don't call "tweedie::logLiktweedie()" directly, because CRAN complains
@@ -245,6 +248,8 @@ get_loglikelihood.lmerMod <- function(
   verbose = TRUE,
   ...
 ) {
+  x <- .drop_excluded_rows(x)
+
   # use defaults for REML?
   if ((missing(estimator) || is.null(estimator)) && missing(REML)) {
     lls <- stats::logLik(x)
@@ -282,7 +287,35 @@ get_loglikelihood.glmerMod <- function(x, check_response = FALSE, verbose = TRUE
 }
 
 #' @export
-get_loglikelihood.glmmTMB <- get_loglikelihood.lmerMod
+get_loglikelihood.glmmTMB <- function(
+  x,
+  estimator = NULL,
+  REML = FALSE,
+  check_response = FALSE,
+  verbose = TRUE,
+  ...
+) {
+  lls <- stats::logLik(x)
+  if (identical(estimator, "REML")) {
+    REML <- TRUE
+  }
+  # `logLik()` has no `REML` argument for these models. It always returns the
+  # likelihood that was used to fit the model.
+  use_ml <- !REML && !((missing(estimator) || is.null(estimator)) && missing(REML))
+  if (use_ml && isTRUE(x$modelInfo$REML) && !is.na(lls)) {
+    lls[1] <- .ml_loglikelihood_glmmTMB(x)
+  }
+
+  .loglikelihood_prep_output(
+    x,
+    lls,
+    check_response = check_response,
+    verbose = verbose,
+    REML = REML,
+    lls2 = .per_observation_ll(x),
+    ...
+  )
+}
 
 #' @export
 get_loglikelihood.lme <- get_loglikelihood.lmerMod
@@ -536,15 +569,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 .get_loglikelihood_glm <- function(x, info, verbose = TRUE, ...) {
   fam <- info$family
-  resp <- get_response(x, as_proportion = TRUE, verbose = verbose)
-  # get_response() returns the variables of `cbind(succ, total - succ)`, not
-  # the evaluated columns
-  if (isTRUE(info$is_binomial)) {
-    cbind_response <- .get_cbind_response(x)
-    if (!is.null(cbind_response)) {
-      resp <- cbind_response
-    }
-  }
+  resp <- .get_model_response(x, verbose = verbose)
   w <- get_weights(x, null_as_ones = TRUE)
   dev <- stats::deviance(x)
   disp <- dev / sum(w)
@@ -552,7 +577,12 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
   # Make adjustment for binomial models with matrix as input
   if (info$is_binomial) {
-    resp <- .factor_to_numeric(resp, lowest = 0)
+    if (is.factor(resp)) {
+      # as in glm(), the first level is a failure, and all others are a success
+      resp <- as.numeric(resp != levels(resp)[1L])
+    } else {
+      resp <- .factor_to_numeric(resp, lowest = 0)
+    }
     if (is.null(ncol(resp))) {
       n <- rep.int(1, length(resp))
     } else {
@@ -586,7 +616,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
       -((log(dev / model_nobs * 2 * pi) + 1) - log(w)) / 2
     },
     inverse.gaussian = {
-      -((log(disp * 2 * pi) + 1) + 3 * log(resp)) / 2
+      -((log(disp * 2 * pi) + 1) + 3 * log(resp)) * w / 2
     },
     Gamma = {
       stats::dgamma(resp, shape = 1 / disp, scale = predicted * disp, log = TRUE) * w
@@ -599,31 +629,50 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 
 # Helpers -----------------------------------------------------------------
 
-# evaluates the arguments of a response like `cbind(a, b - a)`, if at least one
-# of them is not a plain variable. Returns `NULL` for all other responses.
-.get_cbind_response <- function(x) {
-  response <- find_response(x, combine = TRUE)
-  if (length(response) != 1L) {
-    return(NULL)
+# For models that were fitted with `na.action = na.exclude`, functions such as
+# `residuals()` return missing values for the rows that the model did not use.
+# This returns the model as if it was fitted with `na.omit`.
+.drop_excluded_rows <- function(x) {
+  if (inherits(x, "merMod")) {
+    if (inherits(attr(x@frame, "na.action"), "exclude")) {
+      class(attr(x@frame, "na.action")) <- "omit"
+    }
+  } else if (inherits(x$na.action, "exclude")) {
+    class(x$na.action) <- "omit"
   }
-  expr <- .safe(str2lang(response))
-  if (!is.call(expr) || !identical(expr[[1]], quote(cbind))) {
-    return(NULL)
+  x
+}
+
+
+# The response as the model uses it. `get_response()` returns the variables, for
+# example `status` if the response is `status == 2`, or `k` for `cbind(k, 8 - k)`.
+# It is only called if the data are not available, and then explains the error.
+.get_model_response <- function(x, verbose = TRUE) {
+  out <- .safe(stats::model.response(stats::model.frame(x)))
+  if (is.null(out)) {
+    out <- get_response(x, as_proportion = TRUE, verbose = verbose)
   }
-  args <- as.list(expr)[-1]
-  if (length(args) < 2L || all(vapply(args, is.symbol, logical(1)))) {
-    return(NULL)
-  }
-  model_data <- get_data(x, verbose = FALSE)
-  env <- .safe(environment(stats::formula(x)))
-  if (is.null(env)) {
-    env <- parent.frame()
-  }
-  values <- .safe(lapply(args, eval, envir = model_data, enclos = env))
-  if (is.null(values) || length(unique(lengths(values))) != 1L) {
-    return(NULL)
-  }
-  as.data.frame(stats::setNames(values, paste0("V", seq_along(values))))
+  out
+}
+
+
+# ML log-likelihood of a glmmTMB model that was fitted by REML. The likelihood is
+# evaluated at the REML estimates, the model is not refitted. This is similar to
+# `logLik(x, REML = FALSE)` for models from packages lme4 and nlme.
+.ml_loglikelihood_glmmTMB <- function(x) {
+  check_if_installed(c("glmmTMB", "TMB"))
+  env <- x$obj$env
+  # REML treats the fixed effects as random effects with a flat prior
+  random <- setdiff(names(env$par)[env$random], "beta")
+  obj <- TMB::MakeADFun(
+    env$data,
+    parameters = env$parList(x$fit$par, env$last.par.best),
+    map = env$map,
+    random = if (length(random)) random,
+    DLL = "glmmTMB",
+    silent = TRUE
+  )
+  -as.numeric(obj$fn(obj$par))
 }
 
 
@@ -654,7 +703,12 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
   if (isTRUE(check_response)) {
     # check if we have transformed response, and if so, adjust LogLik
     response_transform <- find_transformation(x)
-    if (!is.null(response_transform) && !identical(response_transform, "identity")) {
+    if (is.null(response_transform) && isTRUE(verbose) && .has_unsupported_response_shift(x)) {
+      # e.g. log(scale(y) + 3) or log(y - 1, base = 2): no Jacobian is known
+      format_warning(
+        "Could not compute corrected log-likelihood for models with transformed response. Log-likelihood value is probably inaccurate."
+      )
+    } else if (!is.null(response_transform) && !identical(response_transform, "identity")) {
       # get log-likelihood adjustment-value
       ll_adjustment <- get_loglikelihood_adjustment(x)
       if (is.null(ll_adjustment) && isTRUE(verbose)) {
@@ -687,6 +741,19 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
 }
 
 
+# TRUE for shifted responses without a known inverse, for which
+# find_transformation() returns NULL, e.g. log(scale(y) + 3)
+.has_unsupported_response_shift <- function(x) {
+  response <- .safe(.find_transformation_terms(x, verbose = FALSE)[["response"]])
+  if (!is.character(response)) {
+    return(FALSE)
+  }
+  response <- gsub(" ", "", response, fixed = TRUE)
+  isTRUE(.find_response_shift(response, "log")$unsupported) ||
+    isTRUE(.find_response_shift(response, "sqrt")$unsupported)
+}
+
+
 .ll_jacobian_adjustment <- function(model, weights = NULL) {
   out <- tryCatch(
     {
@@ -694,8 +761,10 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
       if (is.null(trans)) {
         return(NULL)
       }
+      # the Jacobian is the absolute value of the derivative, which is negative
+      # for decreasing transformations like log(c - y)
       suppressWarnings(.weighted_sum(
-        log(
+        log(abs(
           diag(attr(
             with(
               get_data(model, verbose = FALSE),
@@ -708,7 +777,7 @@ get_loglikelihood.externVar <- get_loglikelihood.lcmm
             ),
             "gradient"
           ))
-        ),
+        )),
         weights
       ))
     },
