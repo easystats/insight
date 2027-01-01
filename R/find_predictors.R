@@ -619,8 +619,15 @@ find_predictors.sdmTMB <- function(
     return(NULL)
   }
 
-  # add time variable
-  l$time <- x$call$time
+  # add time variable. The call holds a symbol when the time column was passed
+  # through a variable, and models without time use an internal column.
+  time_var <- x$time
+  if (is.null(time_var) && is.character(x$call$time)) {
+    time_var <- x$call$time
+  }
+  if (is.character(time_var) && length(time_var) == 1L && time_var != "_sdmTMB_time") {
+    l$time <- time_var
+  }
 
   # add random slope, if not yet present
   if (object_has_names(l, "random") && effects == "all") {
