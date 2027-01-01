@@ -144,3 +144,15 @@ test_that("get_predicted", {
   expect_s3_class(x, "data.frame")
   expect_true(all(c("Row", "Response", "Predicted") %in% colnames(x)))
 })
+
+test_that("get_predicted, one row of new data", {
+  void <- capture.output({
+    m <- nnet::multinom(ftv ~ age + lwt, data = birthwt)
+  })
+  new_data <- data.frame(age = c(20, 30), lwt = c(120, 130))
+  out <- get_predicted(m, data = new_data[1, ])
+  expected <- as.data.frame(get_predicted(m, data = new_data))
+  expected <- expected[expected$Row == 1, ]
+  expect_identical(out$Response, expected$Response)
+  expect_equal(out$Predicted, expected$Predicted, tolerance = 1e-6)
+})

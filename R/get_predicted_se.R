@@ -59,11 +59,7 @@ get_predicted_se <- function(
   }
 
   # some tweaking for multinomial / ordinal models
-  if (inherits(x, "polr")) {
-    keep <- intersect(colnames(mm), colnames(vcovmat))
-    vcovmat <- vcovmat[keep, keep, drop = FALSE]
-    mm <- mm[, keep, drop = FALSE]
-  } else if (inherits(x, c("multinom", "brmultinom", "bracl", "mixor", "fixest"))) {
+  if (inherits(x, c("multinom", "brmultinom", "bracl", "mixor", "fixest"))) {
     ## BUG this currently doesn't work...
 
     # models like multinom have "level:termname" as column name
@@ -139,7 +135,7 @@ get_predicted_se <- function(
 
   # make sure we repeat SE for each response level for
   # models with categorical or ordinal response.
-  if (inherits(x, c("polr", "multinom", "mixor"))) {
+  if (inherits(x, c("multinom", "mixor"))) {
     se <- rep(se, times = n_unique(get_response(x, as_proportion = TRUE)))
   }
 
@@ -219,8 +215,8 @@ get_predicted_se <- function(
       }
       obj <- model_terms
 
-      # extra handling for polr
-    } else if (inherits(x, c("polr", "multinom", "brmultinom", "bracl"))) {
+      # extra handling for multinomial models
+    } else if (inherits(x, c("multinom", "brmultinom", "bracl"))) {
       # mixor, fixest?
       # model terms, required for model matrix
       obj <- tryCatch(stats::terms(x), error = function(e) find_formula(x)$conditional)

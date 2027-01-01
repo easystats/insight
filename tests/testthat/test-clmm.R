@@ -226,3 +226,20 @@ test_that("link functions, all links", {
     expect_equal(upper - lower, fitted(m), tolerance = 1e-5, ignore_attr = TRUE)
   }
 })
+
+test_that("get_predicted, fitted probabilities", {
+  expect_no_warning({
+    out <- get_predicted(m1)
+  })
+  expect_equal(as.vector(out), as.vector(fitted(m1)), tolerance = 1e-6)
+  # fitted values are no linear predictors or predicted levels
+  for (i in c("link", "classification")) {
+    expect_warning(
+      {
+        out <- get_predicted(m1, predict = i)
+      },
+      regex = "Could not compute predictions"
+    )
+    expect_null(out)
+  }
+})

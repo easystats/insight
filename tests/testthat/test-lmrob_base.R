@@ -100,3 +100,12 @@ test_that("get_predicted, arguments that change the shape of predict()", {
     tolerance = 1e-6
   )
 })
+
+test_that("get_predicted, level of confidence intervals", {
+  for (i in c(0.5, 0.95)) {
+    out <- as.data.frame(get_predicted(m1, ci = i))
+    expected <- predict(m1, interval = "confidence", level = i)
+    expect_equal(out$CI_low, expected[, "lwr"], tolerance = 1e-6, ignore_attr = TRUE)
+    expect_equal(out$CI_high, expected[, "upr"], tolerance = 1e-6, ignore_attr = TRUE)
+  }
+})

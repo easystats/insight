@@ -230,3 +230,13 @@ test_that("get_sigma for svyglm is the square root of the dispersion", {
   )
   expect_lt(as.numeric(get_sigma(m1)), 100)
 })
+
+test_that("get_predicted, fitted probabilities of svyolr() models", {
+  data(api, package = "survey")
+  api_design <- survey::svydesign(id = ~dnum, weights = ~pw, data = apiclus1, fpc = ~fpc)
+  api_design <- stats::update(api_design, mealcat = cut(meals, c(0, 25, 50, 75, 100)))
+  m_svyolr <- survey::svyolr(mealcat ~ avg.ed + mobility, design = api_design)
+  out <- get_predicted(m_svyolr)
+  expect_true(all(c("Row", "Response", "Predicted") %in% names(out)))
+  expect_equal(out$Predicted, as.vector(fitted(m_svyolr)), tolerance = 1e-6)
+})

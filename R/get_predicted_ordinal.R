@@ -139,6 +139,9 @@ get_predicted.multinom <- function(
   ...
 ) {
   dots <- list(...)
+  if (is.list(data) && !is.data.frame(data)) {
+    data <- as.data.frame(data)
+  }
 
   # `type` argument can be: probs | class
   if (!is.null(predict)) {
@@ -159,6 +162,12 @@ get_predicted.multinom <- function(
     out <- stats::predict(x, type = type_arg)
   } else {
     out <- stats::predict(x, newdata = data, type = type_arg)
+    # predict() returns a vector for data with one row
+    if (
+      nrow(data) == 1L && type_arg == "probs" && is.null(dim(out)) && length(out) > 1L
+    ) {
+      out <- t(out)
+    }
   }
 
   # reshape
@@ -172,6 +181,8 @@ get_predicted.multinom <- function(
       data = data,
       ci = ci,
       type = type_arg,
+      vcov = dots[["vcov"]],
+      vcov_args = dots[["vcov_args"]],
       verbose = verbose
     )
   }

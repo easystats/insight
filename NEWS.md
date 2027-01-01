@@ -183,6 +183,26 @@
   were wrong without a message. The accessors `$`, `[[`, `[` and `@` are not
   nested calls: `log(d$y + 1)` and `log(d[["y"]] + 1)` return `"log(x+1)"`.
 
+* `get_predicted()` for `MASS::polr()` models returned wrong confidence
+  intervals, because the uncertainty of the thresholds was ignored. For
+  observations at the reference level, the intervals had a width of zero.
+  Standard errors are now returned as well, intervals no longer require the
+  `data` argument, and the arguments `vcov` and `ci` (with several levels) work.
+  For `polr()` and `nnet::multinom()` models, `data` can have a single row.
+
+* `get_predicted()` for `clmm()` and `clm2()` models from package *ordinal*
+  applied the inverse link function to the fitted probabilities, e.g. it
+  returned 0.60 instead of 0.42. It also returned these probabilities or their
+  rounded values for `predict = "link"` and `predict = "classification"`, which
+  are not available for these models. The same applies to `survey::svyolr()` and
+  `WeightIt::multinom_weightit()`. If `predict()` was not available for other
+  models with a non-identity link function, e.g. for `cplm::cpglm()` models if
+  package `cplm` was not attached, predictions were also transformed twice.
+
+* `get_predicted()` for `gamlss()` models and for models without a specific
+  method, like `lmrob()`, `rq()` or `ivreg()` models, ignored the `ci` argument
+  and returned 95% confidence intervals for other levels, too.
+
 * `get_loglikelihood(check_response = TRUE)` and
   `get_loglikelihood_adjustment()` now apply the Jacobian to `log(y + c)`,
   `sqrt(y + c)` and `log(c - y)` responses, and through them

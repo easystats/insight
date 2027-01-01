@@ -178,7 +178,7 @@ get_predicted.gamlss <- function(
     x,
     data = NULL,
     predict = "expectation",
-    ci = NULL,
+    ci = ci,
     include_smooth = include_smooth,
     iterations = iterations,
     verbose = FALSE,
