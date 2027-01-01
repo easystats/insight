@@ -27,6 +27,11 @@
   models with a `subset` argument. For matrix columns, it no longer uses the
   center and scale of the wrong column.
 
+* `format_table()` has labels for all effect sizes that *effectsize* returns for
+  hypothesis tests, such as `Tschuprows_t`, `Means_ratio` and
+  `Glass_delta_adjusted`. The columns of their confidence intervals get the same
+  label.
+
 * `get_loglikelihood()` with `estimator = "ML"` or `REML = FALSE` returned the
   REML log-likelihood for *glmmTMB* models that were fitted by REML. It now
   returns the ML log-likelihood at the REML estimates, as for models from *lme4*
