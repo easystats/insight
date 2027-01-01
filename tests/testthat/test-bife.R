@@ -25,3 +25,10 @@ test_that("get_statistic, bifeAPEs", {
   expect_equal(out$Statistic, unname(s[, 3]), tolerance = 1e-4)
   expect_identical(find_statistic(ape), "z-statistic")
 })
+
+test_that("model_info, summary.bifeAPEs", {
+  s <- summary(ape)
+  expect_true(model_info(s)$is_linear)
+  expect_identical(model_info(s)$family, model_info(ape)$family)
+  expect_identical(find_parameters(s)$conditional, rownames(s))
+})
