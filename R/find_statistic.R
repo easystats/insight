@@ -123,7 +123,7 @@ find_statistic.default <- function(x, ...) {
 
   # fmt: skip
   z.mods <- c(
-    "aareg", "Arima", "averaging",
+    "aareg", "apollo", "Arima", "averaging",
     "betamfx", "betaor", "betareg", "bife", "bifeAPEs", "bglmerMod",
     "boot_test_mediation", "bracl", "brglm", "brglmFit", "brmultinom", "btergm",
     "cglm", "cph", "clm", "clm2", "clmm", "clmm2", "clogit", "coxme", "coxph",

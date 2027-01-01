@@ -79,6 +79,10 @@ package, so \code{vcov} accepts the types listed in \code{?fixest::vcov.fixest}.
 Of the heteroskedasticity-consistent types, \code{"HC0"} to \code{"HC3"} are
 supported. \code{"HC0"} uses \code{vcov = "hetero"} without the small-sample
 adjustment (\code{ssc = fixest::ssc(K.adj = FALSE)}).
+\item Models of class \code{apollo} accept \code{"classical"} (Hessian-based), \code{"robust"}
+(sandwich) and \code{"bootstrap"}. The default matches \code{summary()} from the
+\strong{apollo} package: the bootstrap matrix if the model contains one,
+otherwise the robust matrix.
 }}
 
 \item{vcov_args}{List of arguments to be passed to the function identified by

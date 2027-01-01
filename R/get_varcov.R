@@ -61,6 +61,10 @@
 #'   Of the heteroskedasticity-consistent types, `"HC0"` to `"HC3"` are
 #'   supported. `"HC0"` uses `vcov = "hetero"` without the small-sample
 #'   adjustment (`ssc = fixest::ssc(K.adj = FALSE)`).
+#' - Models of class `apollo` accept `"classical"` (Hessian-based), `"robust"`
+#'   (sandwich) and `"bootstrap"`. The default matches `summary()` from the
+#'   **apollo** package: the bootstrap matrix if the model contains one,
+#'   otherwise the robust matrix.
 #' @param vcov_args List of arguments to be passed to the function identified by
 #'   the `vcov` argument. This function is typically supplied by the
 #'   **sandwich** or **clubSandwich** packages. Please refer to their

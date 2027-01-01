@@ -58,7 +58,7 @@ is_regression_model <- function(x) {
 
     # a --------------------
     "aareg", "afex_aov", "aft", "AKP", "ancova", "anova", "Anova.mlm",
-    "anova.rms", "aov", "aovlist", "Arima", "averaging", "asym",
+    "anova.rms", "aov", "aovlist", "apollo", "Arima", "averaging", "asym",
 
     # b --------------------
     "bamlss", "bamlss.frame", "bayesGAM", "bayesmeta", "bayesx",
