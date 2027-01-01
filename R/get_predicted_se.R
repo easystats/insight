@@ -68,7 +68,7 @@ get_predicted_se <- function(
 
     # models like multinom have "level:termname" as column name
     # remove response level to match column names of model matrix
-    colnames(vcovmat) <- gsub("^(+.):(.*)", "\\2", colnames(vcovmat))
+    colnames(vcovmat) <- sub("^[^:]+:", "", colnames(vcovmat))
     keep <- setdiff(intersect(colnames(mm), colnames(vcovmat)), "(Intercept)")
     vcovmat <- vcovmat[
       colnames(vcovmat) %in% keep,
