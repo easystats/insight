@@ -15,7 +15,7 @@ that format_table() converts all columns into character vectors!"><meta property
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -212,9 +212,10 @@ and p-values (and similar, like <code>pd</code> or <code>BF</code> for Bayesian 
 these are assumed to be included or intentionally excluded when using <code>select</code>.
 The new column order will be: Parameter columns first, followed by the "glue"
 columns, followed by all remaining columns. If further columns should also be
-placed first, add those as <code>focal_terms</code> attributes to <code>x</code>. I.e., following
-columns are considers as "parameter columns" and placed first:
-<code>c(easystats_columns("parameter"), attributes(x)$focal_terms)</code>.</p>
+placed first, add those as <code>focal_terms</code> or <code>idvars</code> attributes to <code>x</code>. Use
+<code>idvars</code> for columns that, besides or instead of <code>Parameter</code>, identify a row.
+I.e., following columns are considers as "parameter columns" and placed first:
+<code>c(easystats_columns("parameter"), attributes(x)$focal_terms, attributes(x)$idvars)</code>.</p>
 <p><strong>Note:</strong> glue-like syntax is still experimental in the case of more complex models
 (like mixed models) and may not return expected results.</p></dd>
 

@@ -13,7 +13,7 @@ etc."><meta property="og:image" content="https://easystats.github.io/insight/ref
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -229,6 +229,8 @@ which depends on the model family.</p><ul><li><p><strong>Gaussian:</strong> For 
 σ<sup>2</sup> (i.e. <code>sigma(model)^2</code>).
 For <code><a href="https://rdrr.io/pkg/nlme/man/lme.html" class="external-link">nlme::lme()</a></code> models with a residual variance function, it is the
 mean of the fitted conditional residual variances across observations.</p></li>
+<li><p><strong>Student's t:</strong> Like Gaussian models, with the variance
+\(\sigma^2 \nu / (\nu - 2)\), where \(\nu\) are the degrees of freedom.</p></li>
 <li><p><strong>Bernoulli:</strong> For models with binary outcome, it is
 π<sup>2</sup>/3 for logit-link,
 <code>1</code> for probit-link, and π<sup>2</sup>/6
@@ -348,6 +350,7 @@ beta-binomial model with a large precision approaches the binomial model),
 closed-form values and simulated data, see the tests of this package.
 Following model families are not yet validated, but should work:</p><ul><li><p>Compound Poisson regression</p></li>
 <li><p>Skew-normal regression</p></li>
+<li><p>Student's t regression (<code><a href="https://rdrr.io/pkg/glmmTMB/man/nbinom2.html" class="external-link">glmmTMB::t_family()</a></code>, <code><a href="https://paulbuerkner.com/brms/reference/brmsfamily.html" class="external-link">brms::student()</a></code>)</p></li>
 </ul><p>For zero-inflated and hurdle models from <strong>glmmTMB</strong>, the distribution-specific
 variance refers to the full response. With zero probability <code>p</code>, and mean <code>m</code>
 and variance <code>v</code> of the conditional (zero-truncated for hurdle models)

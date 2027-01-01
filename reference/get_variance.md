@@ -176,6 +176,9 @@ model family.
   a residual variance function, it is the mean of the fitted conditional
   residual variances across observations.
 
+- **Student's t:** Like Gaussian models, with the variance \\(\sigma^2
+  \nu / (\nu - 2)\\), where \\(\nu\\) are the degrees of freedom.
+
 - **Bernoulli:** For models with binary outcome, it is π²/3 for
   logit-link, `1` for probit-link, and π²/6 for cloglog-links and the
   `"loglog"` link of cumulative link models.
@@ -304,6 +307,10 @@ work:
 - Compound Poisson regression
 
 - Skew-normal regression
+
+- Student's t regression
+  ([`glmmTMB::t_family()`](https://rdrr.io/pkg/glmmTMB/man/nbinom2.html),
+  [`brms::student()`](https://paulbuerkner.com/brms/reference/brmsfamily.html))
 
 For zero-inflated and hurdle models from **glmmTMB**, the
 distribution-specific variance refers to the full response. With zero

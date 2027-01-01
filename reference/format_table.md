@@ -167,9 +167,11 @@ format_table(
   intentionally excluded when using `select`. The new column order will
   be: Parameter columns first, followed by the "glue" columns, followed
   by all remaining columns. If further columns should also be placed
-  first, add those as `focal_terms` attributes to `x`. I.e., following
-  columns are considers as "parameter columns" and placed first:
-  `c(easystats_columns("parameter"), attributes(x)$focal_terms)`.
+  first, add those as `focal_terms` or `idvars` attributes to `x`. Use
+  `idvars` for columns that, besides or instead of `Parameter`, identify
+  a row. I.e., following columns are considers as "parameter columns"
+  and placed first:
+  `c(easystats_columns("parameter"), attributes(x)$focal_terms, attributes(x)$idvars)`.
 
   **Note:** glue-like syntax is still experimental in the case of more
   complex models (like mixed models) and may not return expected

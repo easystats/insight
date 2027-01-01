@@ -292,6 +292,12 @@ CRAN release: 2026-12-16
   values from the model summary
   ([\#135](https://github.com/easystats/insight/issues/135)).
 
+- [`format_table()`](https://easystats.github.io/insight/reference/format_table.md)
+  with `select` now places the columns named in the `idvars` attribute
+  of `x` before the formatted columns, in the same way as `focal_terms`.
+  Packages can use this attribute to mark columns that identify a row,
+  in addition to `Parameter` (see easystats/parameters#1023).
+
 - [`get_predicted()`](https://easystats.github.io/insight/reference/get_predicted.md)
   gains methods for [`plm::plm()`](https://rdrr.io/pkg/plm/man/plm.html)
   and
