@@ -177,7 +177,8 @@ model family.
   residual variances across observations.
 
 - **Bernoulli:** For models with binary outcome, it is π²/3 for
-  logit-link, `1` for probit-link, and π²/6 for cloglog-links.
+  logit-link, `1` for probit-link, and π²/6 for cloglog-links and the
+  `"loglog"` link of cumulative link models.
 
 - **Binomial:** For other binomial models, the distribution-specific
   variance for Bernoulli models is used, divided by a weighting factor
