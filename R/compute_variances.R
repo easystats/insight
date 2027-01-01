@@ -121,6 +121,7 @@
     if (!needs_null_model || !is.null(null_supplied)) {
       null_supplied
     } else {
+      .announce_brms_null_refit(model, verbose)
       .safe(null_model(model, verbose = FALSE))
     }
   )
@@ -274,6 +275,16 @@
     cor.slope_intercept = cor.slope_intercept,
     cor.slopes = cor.slopes
   ))
+}
+
+
+.announce_brms_null_refit <- function(model, verbose) {
+  if (isTRUE(verbose) && inherits(model, "brmsfit") && !is_multivariate(model)) {
+    format_alert(
+      "Fitting a null model to calculate the distribution-specific variance.",
+      "This can involve recompiling the model and drawing new posterior samples."
+    )
+  }
 }
 
 
