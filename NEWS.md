@@ -145,6 +145,13 @@
   `NULL`. `get_transformation()` returns `log(c - x)` with the inverse
   `c - exp(x)`.
 
+* `get_variance()` and `get_mixed_info()` no longer fail for models from *brms*
+  with uncorrelated random slopes, for example `(1 + x || g)`.
+  `get_modelmatrix()` no longer fails for *brms* models whose only fixed term is
+  an offset, which also affected `get_variance()` for count models with an
+  offset. The fixed effects variance of *brms* models no longer includes the
+  offset, as for models from other packages.
+
 * `find_transformation()` and `get_transformation()` return `NULL` (unknown
   transformation) for shifted terms with a nested call, such as
   `log(scale(y) + 3)`, `log(1 + sqrt(y))`, `log(y / 2 + 1)` or

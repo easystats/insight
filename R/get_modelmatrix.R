@@ -431,7 +431,10 @@ get_modelmatrix.brmsfit <- function(x, ...) {
     # ones, so that it is a column at its position in the formula, as in brms.
     # brms codes factors as in a model with an intercept, so we build the
     # matrix with an intercept and drop that column.
-    intercept_variable <- "Intercept" %in% all.vars(stats::reformulate(predictors))
+    # Without predictors, for example if the formula has only an offset, the
+    # matrix has only the intercept.
+    intercept_variable <- "Intercept" %in%
+      all.vars(stats::reformulate(c("1", predictors)))
     if (intercept_variable) {
       intercept <- TRUE
       if (!"Intercept" %in% names(model_data)) {
