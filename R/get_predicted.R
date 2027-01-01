@@ -568,8 +568,9 @@ get_predicted.coxph <- function(
     my_args$type <- "expected"
   }
 
-  predict_function <- function(x, data, ...) {
-    stats::predict(x, newdata = data, type = my_args$type, ...)
+  # `predict()` fails for models with `frailty()` if `se.fit` is part of `...`
+  predict_function <- function(x, data, se.fit = FALSE, ...) {
+    stats::predict(x, newdata = data, type = my_args$type, se.fit = se.fit, ...)
   }
 
   # 1. step: predictions

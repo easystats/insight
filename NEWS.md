@@ -99,6 +99,14 @@
   calculations in the fallback for models with multiple grouping factors and
   handles `NA` values from `match()`.
 
+* Confidence intervals of `get_predicted()` for models with a chi-squared
+  statistic, such as `geeglm`, `logistf` or `coxph` models with `pspline()`, were
+  based on a t-distribution with one degree of freedom. 95% intervals were 6.5
+  times too wide on the link scale.
+
+* `get_predicted()` no longer fails for `coxph` models with `frailty()`, if the
+  grouping variable has no missing values.
+
 * `get_df(type = "ml1")` now handles missing values (`na.rm = TRUE`) when
   computing within- and between-cluster variances.
 

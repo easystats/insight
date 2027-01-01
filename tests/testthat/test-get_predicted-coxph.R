@@ -30,3 +30,30 @@ test_that("get_predicted, coxph, expectation returns SE without warning", {
   lp <- predict(m, newdata = nd, type = "lp", se.fit = TRUE)
   expect_equal(out$SE, as.vector(exp(lp$fit) * lp$se.fit), tolerance = 1e-6)
 })
+
+
+test_that("get_predicted, coxph, penalized terms", {
+  lung2 <- stats::na.omit(lung[c("time", "status", "age", "inst")])
+  frailty <- survival::frailty
+  pspline <- survival::pspline
+  nd <- data.frame(age = c(50, 70))
+  for (f in c("frailty(inst) + age", "pspline(age)")) {
+    m <- survival::coxph(
+      stats::as.formula(paste("Surv(time, status) ~", f)),
+      data = lung2
+    )
+    lp <- predict(m, newdata = nd, type = "lp", se.fit = TRUE)
+    out <- as.data.frame(get_predicted(m, data = nd, ci = 0.95))
+    expect_equal(out$Predicted, as.vector(exp(lp$fit)), tolerance = 1e-6)
+    expect_equal(
+      out$CI_low,
+      as.vector(exp(lp$fit - qnorm(0.975) * lp$se.fit)),
+      tolerance = 1e-6
+    )
+    expect_equal(
+      out$CI_high,
+      as.vector(exp(lp$fit + qnorm(0.975) * lp$se.fit)),
+      tolerance = 1e-6
+    )
+  }
+})
