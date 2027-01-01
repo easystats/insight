@@ -125,6 +125,17 @@
 * `get_simulated()` for `merMod` models no longer fails when
   `include_data = TRUE` and `data = NULL`.
 
+* `get_variance()` now includes the variance of all random slopes. Before, it
+  left out random slopes that are not present as fixed effects, and one or all
+  levels of a factor in terms without intercept, such as `(0 + f | g)` or
+  `ar1(time + 0 | g)`. It also used the wrong coding for random slopes of
+  factors in models that were fitted with the `contrasts` argument. The null
+  model has no predictors. The residual variance of Poisson, negative binomial
+  and similar models with random slopes was therefore also wrong, because it
+  depends on the null model. For all these models, `performance::r2()` and
+  `performance::icc()` return different values. They now agree with the
+  definition of Johnson (2014) and with package *MuMIn*.
+
 * `model_info()` for `mvord` models fixed the recursive default argument
   `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
   regular negative binomial (`neg_binomial`) families as zero-inflated.

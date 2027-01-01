@@ -60,16 +60,15 @@ test_that("glmmTMB, Poisson zero-inflated", {
     model_component = "conditional",
     verbose = FALSE
   ))
-  # we have slight differences here: MuMIn uses "var(fitted())" to exctract fixed
-  # effects variances, while insight uses "var(beta %*% t(mm))". The latter gives
-  # different values when random slopes are involved
-  expect_equal(out2$R2_marginal, 0.524714, ignore_attr = TRUE, tolerance = 1e-1)
-  expect_equal(out2$R2_conditional, 0.6498465, ignore_attr = TRUE, tolerance = 1e-1)
+  # the random effect variances of the model and of the null model are the mean
+  # of the diagonal elements of Z %*% Sigma %*% t(Z), with Z = cbind(1, cover)
+  expect_equal(out2$R2_marginal, 0.5689803, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out2$R2_conditional, 0.7046693, ignore_attr = TRUE, tolerance = 1e-4)
 
   # full model
   out <- suppressWarnings(performance::r2_nakagawa(m, tolerance = 1e-10))
-  expect_equal(out$R2_marginal, 0.2470345, ignore_attr = TRUE, tolerance = 1e-4)
-  expect_equal(out$R2_conditional, 0.3059467, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out$R2_marginal, 0.2564269, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out$R2_conditional, 0.3175789, ignore_attr = TRUE, tolerance = 1e-4)
 
   # glmmTMB, sqrt, random slope -------------------------------------------------
   m <- suppressWarnings(glmmTMB::glmmTMB(

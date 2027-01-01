@@ -367,23 +367,33 @@
   if (is.null(terms)) {
     return(NULL)
   }
+  # fix for models w/o intercept
+  X <- mixed_effects_info$X
+  if (!any(startsWith(colnames(X), "(Intercept)"))) {
+    X <- cbind("(Intercept)" = 1, X)
+  }
+  delayedAssign("random_matrices", .random_effects_modelmatrices(model, nrow(X)))
+
   .sigma_sum <- function(Sigma) {
     rn <- rownames(Sigma)
 
-    # fix for models w/o intercept
-    if (!any(startsWith(colnames(mixed_effects_info$X), "(Intercept)"))) {
-      mixed_effects_info$X <- cbind("(Intercept)" = 1, mixed_effects_info$X)
-    }
-
-    if (!is.null(rn)) {
-      valid <- rownames(Sigma) %in% colnames(mixed_effects_info$X)
-      if (!all(valid)) {
-        rn <- rn[valid]
-        Sigma <- Sigma[valid, valid, drop = FALSE]
+    # The model matrix of the fixed effects doesn't have random slopes that are
+    # not present as fixed effects, or all columns of terms like `(0 + f | g)`.
+    # The smallest matrix with all columns is the one of this term.
+    if (!all(rn == "(Intercept)")) {
+      Z <- Filter(function(i) all(rn %in% colnames(i)), random_matrices)
+      if (length(Z) > 0L) {
+        X <- Z[[which.min(vapply(Z, ncol, integer(1)))]]
       }
     }
 
-    Z <- mixed_effects_info$X[, rn, drop = FALSE]
+    valid <- rn %in% colnames(X)
+    if (!all(valid)) {
+      rn <- rn[valid]
+      Sigma <- Sigma[valid, valid, drop = FALSE]
+    }
+
+    Z <- X[, rn, drop = FALSE]
     Z.m <- Z %*% Sigma
     sum(diag(crossprod(Z.m, Z))) / n_obs(model)
   }
@@ -395,6 +405,48 @@
   # }
   vc_terms <- .vc_random_terms(mixed_effects_info)
   sum(sapply(mixed_effects_info$vc[vc_terms %in% terms], .sigma_sum))
+}
+
+
+# Model matrices of the random effects, one for each term. The column names are
+# the names of the random effects in the covariance matrices. Columns of two
+# terms can have the same name, but another coding. With sum contrasts, both
+# terms of `(0 + f | g) + (f | h)` have a column "f1". `find_formula()` splits
+# `(f || g)` into two terms, but glmmTMB has one covariance matrix for them. So
+# there is also a matrix for all terms with the same group. Matrices that can't
+# be created are left out.
+.random_effects_modelmatrices <- function(model, n) {
+  random_formula <- .safe(find_formula(model, verbose = FALSE)$random)
+  if (inherits(random_formula, "formula")) {
+    random_formula <- list(random_formula)
+  }
+  # from `~ x | group` to `~ x`
+  slopes <- lapply(random_formula, function(f) {
+    f[[2]] <- f[[2]][[2]]
+    f
+  })
+  groups <- vapply(random_formula, function(f) safe_deparse(f[[2]][[3]]), character(1))
+  same_group <- Filter(function(f) length(f) > 1L, split(slopes, groups))
+  joined <- lapply(same_group, function(f) {
+    term_labels <- unlist(lapply(f, function(i) labels(stats::terms(i))))
+    stats::reformulate(c("1", term_labels), env = environment(f[[1]]))
+  })
+
+  # lme4 and glmmTMB ignore the argument `contrasts` for random slopes
+  model_contrasts <- if (inherits(model, "lme")) model$contrasts
+  # the model frame also has the transformed variables, like `log(x)`
+  model_frame <- .safe(stats::model.frame(model))
+  delayedAssign("model_data", .safe(get_data(model, verbose = FALSE)))
+
+  out <- lapply(c(slopes, joined), function(f) {
+    contr <- model_contrasts[names(model_contrasts) %in% all.vars(f)]
+    Z <- .safe(stats::model.matrix(f, data = model_frame, contrasts.arg = contr))
+    if (is.null(Z) || nrow(Z) != n) {
+      Z <- .safe(stats::model.matrix(f, data = model_data, contrasts.arg = contr))
+    }
+    if (!is.null(Z) && nrow(Z) == n) Z
+  })
+  compact_list(out)
 }
 
 
