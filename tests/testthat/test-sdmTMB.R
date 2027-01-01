@@ -253,3 +253,22 @@ test_that("get_predicted() includes random effects with include_random", {
   p_reform <- get_predicted(m3, data = d, re_form = NULL, re_form_iid = NULL)
   expect_equal(as.numeric(p_reform), as.numeric(p_random), tolerance = 1e-6)
 })
+
+test_that("get_predicted() includes random fields for the model data", {
+  m <- sdmTMB::sdmTMB(
+    present ~ depth_scaled,
+    data = pcod_2011,
+    mesh = sdmTMB::make_mesh(pcod_2011, c("X", "Y"), cutoff = 30),
+    family = binomial()
+  )
+  expect_equal(
+    as.numeric(get_predicted(m, include_random = TRUE)),
+    predict(m, type = "response")$est,
+    tolerance = 1e-6
+  )
+  expect_equal(
+    as.numeric(get_predicted(m)),
+    predict(m, newdata = pcod_2011, type = "response", re_form = NA)$est,
+    tolerance = 1e-6
+  )
+})

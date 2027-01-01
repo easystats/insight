@@ -84,6 +84,9 @@
 * `find_parameters()` for `cgam` models now works with `component` values other
   than `"all"` by removing a redundant `match.arg()` call.
 
+* `get_predicted(include_random = TRUE)` for spatial models from *sdmTMB*
+  stopped with an error if no `data` was given.
+
 * `get_datagrid()` now supports single numeric values in brackets (e.g.,
   `by = "disp=[2]"`), and `get_datagrid(weighted = ...)` now computes group
   weights using `sum(..., na.rm = TRUE)` instead of `nrow() * mean()`.
