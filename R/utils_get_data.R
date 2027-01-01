@@ -54,6 +54,7 @@
 
   # backtransform variables, such as log, sqrt etc ----------------------------
 
+  mf <- .restore_scale_attributes(mf, x)
   mf <- .backtransform(mf, x)
 
   # clean 1-dimensional matrices ---------------------------------------------
@@ -567,6 +568,55 @@
 }
 
 
+# restore scaling attributes of model frames ---------------------------------
+
+# Subsetting rows drops the "scaled:center" and "scaled:scale" attributes of
+# "scale()" columns, which are required to back-transform these columns. This
+# happens in "stats::na.omit()", in "model.frame()" for models with a "subset"
+# argument, and in packages like GLMMadaptive. The center and scale used to fit
+# the model are still stored in the "predvars" of the terms.
+.restore_scale_attributes <- function(mf, x = NULL) {
+  # e.g. models without zero-inflation component
+  if (is.null(mf)) {
+    return(mf)
+  }
+  scaled <- vapply(
+    mf,
+    function(i) !is.null(attr(i, "scaled:center")) || !is.null(attr(i, "scaled:scale")),
+    logical(1)
+  )
+  if (!any(startsWith(colnames(mf), "scale(") & !scaled)) {
+    return(mf)
+  }
+  model_terms <- attr(mf, "terms")
+  if (is.null(model_terms)) {
+    model_terms <- .safe(attr(stats::model.frame(x), "terms"))
+  }
+  predvars <- as.list(attr(model_terms, "predvars"))[-1]
+  variables <- as.list(attr(model_terms, "variables"))[-1]
+  for (i in seq_along(predvars)) {
+    term <- predvars[[i]]
+    # same names as in "model.frame()"
+    column <- match(safe_deparse(variables[[i]]), colnames(mf))
+    if (
+      is.call(term) &&
+        identical(term[[1]], quote(scale)) &&
+        !is.na(column) &&
+        !scaled[column]
+    ) {
+      # "center = FALSE" and "scale = FALSE" mean that nothing is restored
+      if (is.numeric(term$center)) {
+        attr(mf[[column]], "scaled:center") <- term$center
+      }
+      if (is.numeric(term$scale)) {
+        attr(mf[[column]], "scaled:scale") <- term$scale
+      }
+    }
+  }
+  mf
+}
+
+
 # combine data from different model components -------------------------------
 
 # This helper functions ensures that data from different model components
@@ -936,6 +986,11 @@
     s <- 1
   }
 
+  # matrices have one center and one scale for each column
+  if (is.matrix(x) && ncol(x) > 1) {
+    return(sweep(sweep(x, 2, s, "*"), 2, m, "+"))
+  }
+
   s * x + m
 }
 
@@ -1010,6 +1065,9 @@
 
         data_call <- lapply(data_name, str2lang)
         columns <- lapply(data_call, eval)
+        # `Pair()` in the formula, or an object or column created by `Pair()`
+        is_pair <- length(columns) == 1 && inherits(columns[[1]], "Pair")
+        d <- NULL
 
         # detect which kind of tests we have -----------------
 
@@ -1050,7 +1108,7 @@
             } else if (grepl(" by ", x$data.name, fixed = TRUE)) {
               # t-Test: Paired t-test, formula (no reshape required) ----
               return(.htest_no_reshape(columns))
-            } else if (startsWith(x$data.name, "Pair(")) {
+            } else if (is_pair) {
               # t-Test: Paired t-test ----
               return(.htest_reshape_matrix(columns))
             }
@@ -1068,7 +1126,7 @@
             return(.htest_reshape_long(columns))
           }
         } else if (startsWith(x$method, "Wilcoxon signed rank")) {
-          if (startsWith(x$data.name, "Pair(")) {
+          if (is_pair) {
             return(.htest_reshape_matrix(columns))
           } else if (grepl(" and ", x$data.name, fixed = TRUE)) {
             # Wilcoxon: Paired Wilcoxon, two vectors ----
@@ -1114,7 +1172,12 @@
           strsplit(x$data.name, ",[[:space:]]*|[[:space:]]+(and|by)[[:space:]]+"),
           use.names = FALSE
         ))
-        as.table(get(data_name, envir = parent.frame(n = parent_level)))
+        obj <- get(data_name, envir = parent.frame(n = parent_level))
+        if (inherits(obj, "Pair")) {
+          .htest_reshape_matrix(list(obj))
+        } else {
+          as.table(obj)
+        }
       })
       if (!is.null(out)) break
     }

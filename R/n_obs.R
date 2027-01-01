@@ -77,20 +77,13 @@ n_obs.glm <- function(x, disaggregate = FALSE, ...) {
   .nobs <- stats::nobs(x)
 
   if (isTRUE(is_binomial) && isTRUE(disaggregate)) {
-    resp <- deparse(stats::formula(x)[[2]])
-    resp_data <- get_response(x, verbose = FALSE)
+    resp <- .get_model_response(x, verbose = FALSE)
 
-    # response is a matrix of numbers of trials and successes
-    if (grepl("cbind(", resp, fixed = TRUE)) {
-      trials <- trim_ws(sub("cbind\\((.*),(.*)\\)", "\\2", resp))
-      if (grepl("-", trials, fixed = TRUE)) {
-        .nobs <- sum(resp_data[[2]])
-      } else {
-        .nobs <- sum(resp_data)
-      }
-
+    if (NCOL(resp) > 1L) {
+      # response is a matrix of numbers of successes and failures
+      .nobs <- sum(resp)
+    } else if (.is_fraction(resp)) {
       # response is a fraction
-    } else if (!is.data.frame(resp_data) && .is_fraction(resp_data)) {
       .nobs <- sum(get_weights(x))
     }
     .nobs <- as.integer(.nobs)
