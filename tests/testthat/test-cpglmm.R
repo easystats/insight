@@ -157,12 +157,40 @@ test_that("get_variance", {
     list(
       var.fixed = 0.1687617,
       var.random = 0.0002706301,
-      var.residual = 2.682131,
-      var.distribution = 2.682131,
+      var.residual = 0.998833,
+      var.distribution = 0.998833,
       var.dispersion = 0,
       var.intercept = c(Plant = 0.0002706301)
     ),
     tolerance = 1e-3
+  )
+})
+
+test_that("get_variance, Tweedie variance for every way of writing the log link", {
+  skip_on_cran()
+  m_log <- cpglmm(RLD ~ Stock + Spacing + (1 | Plant), data = FineRoot, link = "log")
+  m_zero <- cpglmm(RLD ~ Stock + Spacing + (1 | Plant), data = FineRoot, link = 0)
+  v_default <- suppressWarnings(get_variance(m1))
+  v_log <- suppressWarnings(get_variance(m_log))
+  v_zero <- suppressWarnings(get_variance(m_zero))
+  expect_equal(v_default$var.distribution, v_zero$var.distribution, tolerance = 1e-6)
+  expect_equal(v_log$var.distribution, v_zero$var.distribution, tolerance = 1e-6)
+
+  # Nakagawa et al. 2017: log(1 + phi * mu^(p - 2)), with mu from the null model
+  m_null <- cpglmm(RLD ~ 1 + (1 | Plant), data = FineRoot)
+  mu <- exp(cplm::fixef(m_null) + 0.5 * cplm::VarCorr(m_null)$Plant[1])
+  expect_equal(
+    v_default$var.distribution,
+    log1p(m1@phi * mu^(m1@p - 2)),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
+  )
+  v_delta <- suppressWarnings(get_variance(m1, approximation = "delta"))
+  expect_equal(
+    v_delta$var.distribution,
+    m1@phi * mu^(m1@p - 2),
+    tolerance = 1e-4,
+    ignore_attr = TRUE
   )
 })
 

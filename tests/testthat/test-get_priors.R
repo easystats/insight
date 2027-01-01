@@ -34,6 +34,25 @@ test_that("get_priors, rstanarm", {
   expect_equal(priors$df, c(NA, 5))
 })
 
+test_that("get_priors, rstanarm negative binomial names its priors (#1438)", {
+  skip_if_not_installed("rstanarm")
+
+  model <- suppressWarnings(suppressMessages(rstanarm::stan_glm(
+    carb ~ wt,
+    family = rstanarm::neg_binomial_2,
+    data = mtcars,
+    chains = 1,
+    iter = 400,
+    seed = 123,
+    refresh = 0,
+    open_progress = FALSE
+  )))
+  priors <- insight::get_priors(model)
+
+  expect_identical(priors$Parameter, c("(Intercept)", "wt"))
+  expect_equal(priors$Distribution, c("normal", "normal"))
+})
+
 test_that("get_priors, stanmvref", {
   skip_if_not_installed("curl")
   skip_if_offline()

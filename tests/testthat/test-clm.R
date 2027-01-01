@@ -172,3 +172,23 @@ test_that("get_predicted", {
   tmp <- ordinal::clm(factor(rating) ~ temp * contact, data = tmp)
   expect_s3_class(get_predicted(tmp), "get_predicted")
 })
+
+test_that("link functions, all links", {
+  nd <- expand.grid(temp = levels(wine$temp), contact = levels(wine$contact))
+  X <- model.matrix(~ temp + contact, nd)[, -1]
+  for (link in c("logit", "probit", "cloglog", "loglog", "cauchit")) {
+    m <- ordinal::clm(rating ~ temp + contact, data = wine, link = link)
+    linkinv <- link_inverse(m)
+    expect_equal(link_function(m)(linkinv(0.7)), 0.7, tolerance = 1e-6)
+    cumulative <- linkinv(outer(-drop(X %*% m$beta), m$alpha, "+"))
+    # inner categories only, "ordinal" replaces infinite thresholds by large
+    # finite values, which is inexact for "cauchit"
+    expect_equal(
+      t(apply(cumulative, 1, diff)),
+      predict(m, nd, type = "prob")$fit[, 2:4],
+      tolerance = 1e-6,
+      ignore_attr = TRUE
+    )
+    expect_identical(model_info(m)$link_function, link)
+  }
+})

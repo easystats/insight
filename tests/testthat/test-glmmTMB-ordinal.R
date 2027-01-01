@@ -256,6 +256,8 @@ test_that("non-estimated parameters", {
     tolerance = 1e-6
   )
 
+  skip_if(packageVersion("glmmTMB") > "1.1.15.2")
+
   # supplied covariance matrices are rejected explicitly
   expect_error(get_varcov(m_tmb, vcov = "HC0"), "not supported")
 

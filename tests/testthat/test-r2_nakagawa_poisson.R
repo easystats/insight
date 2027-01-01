@@ -46,11 +46,9 @@ test_that("glmmTMB, Poisson", {
   ))
   out1 <- suppressWarnings(MuMIn::r.squaredGLMM(m))
   out2 <- performance::r2_nakagawa(m, tolerance = 1e-8)
-  # we have slight differences here: MuMIn uses "var(fitted())" to exctract fixed
-  # effects variances, while insight uses "var(beta %*% t(mm))". The latter gives
-  # different values when random slopes are involved
-  expect_equal(out1[2, "R2m"], out2$R2_marginal, ignore_attr = TRUE, tolerance = 1e-1)
-  expect_equal(out1[2, "R2c"], out2$R2_conditional, ignore_attr = TRUE, tolerance = 1e-1)
+  # matches theoretical values
+  expect_equal(out1[2, "R2m"], out2$R2_marginal, ignore_attr = TRUE, tolerance = 1e-4)
+  expect_equal(out1[2, "R2c"], out2$R2_conditional, ignore_attr = TRUE, tolerance = 1e-4)
 
   # glmmTMB, sqrt, random slope -------------------------------------------------
   m <- suppressWarnings(glmmTMB::glmmTMB(

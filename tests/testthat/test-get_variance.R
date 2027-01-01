@@ -236,7 +236,9 @@ test_that("get_variance-11", {
     vmodel,
     list(
       var.fixed = 807.085453556794,
-      var.random = 1446.13555108848,
+      # mean of the variances of the levels, weighted by the share of each level:
+      # 0.4 * 663.274 + 0.3 * 2098.247 + 0.3 * 2722.205
+      var.random = 1711.44533372457,
       var.residual = 748.813858500395,
       var.distribution = 748.813858500395,
       var.dispersion = 0,
@@ -264,7 +266,9 @@ test_that("get_variance-12", {
     vmodel,
     list(
       var.fixed = 807.085453556794,
-      var.random = 1446.13555108848,
+      # mean of the variances of the levels, weighted by the share of each level:
+      # 0.4 * 663.274 + 0.3 * 2098.247 + 0.3 * 2722.205
+      var.random = 1711.44533372457,
       var.residual = 748.813858500395,
       var.distribution = 748.813858500395,
       var.dispersion = 0,
@@ -340,7 +344,8 @@ test_that("random effects CIs, simple slope", {
     vc,
     list(
       var.fixed = 921.929610133035,
-      var.random = 1068.04697608476,
+      # variance of both random slopes, although `Months` has no fixed effect
+      var.random = 1588.59803353,
       var.residual = 764.479364064599,
       var.distribution = 764.479364064599,
       var.dispersion = 0,

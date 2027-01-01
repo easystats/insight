@@ -367,23 +367,33 @@
   if (is.null(terms)) {
     return(NULL)
   }
+  # fix for models w/o intercept
+  X <- mixed_effects_info$X
+  if (!any(startsWith(colnames(X), "(Intercept)"))) {
+    X <- cbind("(Intercept)" = 1, X)
+  }
+  delayedAssign("random_matrices", .random_effects_modelmatrices(model, nrow(X)))
+
   .sigma_sum <- function(Sigma) {
     rn <- rownames(Sigma)
 
-    # fix for models w/o intercept
-    if (!any(startsWith(colnames(mixed_effects_info$X), "(Intercept)"))) {
-      mixed_effects_info$X <- cbind("(Intercept)" = 1, mixed_effects_info$X)
-    }
-
-    if (!is.null(rn)) {
-      valid <- rownames(Sigma) %in% colnames(mixed_effects_info$X)
-      if (!all(valid)) {
-        rn <- rn[valid]
-        Sigma <- Sigma[valid, valid, drop = FALSE]
+    # The model matrix of the fixed effects doesn't have random slopes that are
+    # not present as fixed effects, or all columns of terms like `(0 + f | g)`.
+    # The smallest matrix with all columns is the one of this term.
+    if (!all(rn == "(Intercept)")) {
+      Z <- Filter(function(i) all(rn %in% colnames(i)), random_matrices)
+      if (length(Z) > 0L) {
+        X <- Z[[which.min(vapply(Z, ncol, integer(1)))]]
       }
     }
 
-    Z <- mixed_effects_info$X[, rn, drop = FALSE]
+    valid <- rn %in% colnames(X)
+    if (!all(valid)) {
+      rn <- rn[valid]
+      Sigma <- Sigma[valid, valid, drop = FALSE]
+    }
+
+    Z <- X[, rn, drop = FALSE]
     Z.m <- Z %*% Sigma
     sum(diag(crossprod(Z.m, Z))) / n_obs(model)
   }
@@ -395,6 +405,48 @@
   # }
   vc_terms <- .vc_random_terms(mixed_effects_info)
   sum(sapply(mixed_effects_info$vc[vc_terms %in% terms], .sigma_sum))
+}
+
+
+# Model matrices of the random effects, one for each term. The column names are
+# the names of the random effects in the covariance matrices. Columns of two
+# terms can have the same name, but another coding. With sum contrasts, both
+# terms of `(0 + f | g) + (f | h)` have a column "f1". `find_formula()` splits
+# `(f || g)` into two terms, but glmmTMB has one covariance matrix for them. So
+# there is also a matrix for all terms with the same group. Matrices that can't
+# be created are left out.
+.random_effects_modelmatrices <- function(model, n) {
+  random_formula <- .safe(find_formula(model, verbose = FALSE)$random)
+  if (inherits(random_formula, "formula")) {
+    random_formula <- list(random_formula)
+  }
+  # from `~ x | group` to `~ x`
+  slopes <- lapply(random_formula, function(f) {
+    f[[2]] <- f[[2]][[2]]
+    f
+  })
+  groups <- vapply(random_formula, function(f) safe_deparse(f[[2]][[3]]), character(1))
+  same_group <- Filter(function(f) length(f) > 1L, split(slopes, groups))
+  joined <- lapply(same_group, function(f) {
+    term_labels <- unlist(lapply(f, function(i) labels(stats::terms(i))))
+    stats::reformulate(c("1", term_labels), env = environment(f[[1]]))
+  })
+
+  # lme4 and glmmTMB ignore the argument `contrasts` for random slopes
+  model_contrasts <- if (inherits(model, "lme")) model$contrasts
+  # the model frame also has the transformed variables, like `log(x)`
+  model_frame <- .safe(stats::model.frame(model))
+  delayedAssign("model_data", .safe(get_data(model, verbose = FALSE)))
+
+  out <- lapply(c(slopes, joined), function(f) {
+    contr <- model_contrasts[names(model_contrasts) %in% all.vars(f)]
+    Z <- .safe(stats::model.matrix(f, data = model_frame, contrasts.arg = contr))
+    if (is.null(Z) || nrow(Z) != n) {
+      Z <- .safe(stats::model.matrix(f, data = model_data, contrasts.arg = contr))
+    }
+    if (!is.null(Z) && nrow(Z) == n) Z
+  })
+  compact_list(out)
 }
 
 
@@ -544,6 +596,15 @@
     # ----------------------
 
     resid.variance <- sig^2
+  } else if (isTRUE(faminfo$family %in% c("t", "student"))) {
+    # Student's t ----
+    # ----------------
+
+    resid.variance <- switch(
+      faminfo$link_function,
+      identity = .variance_family_student(model, sig, verbose = verbose),
+      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+    )
   } else if (
     faminfo$is_binomial ||
       faminfo$is_betabinomial ||
@@ -603,6 +664,8 @@
         observation_level = pmean / y_factor / log(1 - pmean)^2 / (1 - pmean),
         pi^2 / (6 * y_factor)
       ),
+      # cumulative link models only
+      loglog = pi^2 / (6 * y_factor),
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
 
@@ -827,6 +890,12 @@
 ) {
   check_if_installed("lme4", "to compute variances for mixed models")
 
+  # cpglmm() models always have a Tweedie distribution. model_info() labels the
+  # link as "tweedie" only if it was given as a number, so we also need to check
+  # for the log link ("log" or the default), which has a link power of 0
+  tweedie_link <- identical(faminfo$link_function, "tweedie") ||
+    .is_cpglmm_log_link(model)
+
   # ------------------------------------------------------------------
   # approximation of distributional variance, see Nakagawa et al. 2017
   # in general want something like log(1+var(x)/mu^2) for log-approximation,
@@ -962,7 +1031,7 @@
   } else {
     tryCatch(
       {
-        if (faminfo$link_function == "tweedie") {
+        if (tweedie_link) {
           # Tweedie models ------------------------------------------------------
           # ---------------------------------------------------------------------
           dispersion_param <- .variance_family_tweedie(model, mu, sig)
@@ -1070,7 +1139,7 @@
 
         # for cpglmm with tweedie link, the model is not of tweedie family,
         # only the link function is tweedie
-        if (faminfo$link_function == "tweedie") {
+        if (tweedie_link) {
           dispersion_param
         } else if (identical(approx_method, "trigamma")) {
           switch(
@@ -1084,8 +1153,7 @@
             `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
             poisson = ,
             quasipoisson = mu / dispersion_param,
-            compois = mu^2 / dispersion_param,
-            dispersion_param / mu^2
+            mu^2 / dispersion_param
           )
         } else {
           switch(
@@ -1300,6 +1368,33 @@
 }
 
 
+# Get distributional variance for Student's t models
+# ----------------------------------------------
+# The variance of Student's t distribution is `sigma^2 * df / (df - 2)`. It is not
+# finite for two or fewer degrees of freedom.
+.variance_family_student <- function(model, sig, verbose = TRUE) {
+  dof <- .safe(
+    if (inherits(model, "brmsfit")) {
+      # `nu` is no parameter of the model if the formula has a fixed value
+      nu <- stats::formula(model)$pfix$nu
+      if (is.null(nu)) mean(as.matrix(model, variable = "nu")) else nu
+    } else {
+      unname(glmmTMB::family_params(model))
+    }
+  )
+  if (length(dof) != 1L || !is.finite(dof) || dof <= 2) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Returning `NA`.",
+        "The variance of Student's t distribution is only finite for more than two degrees of freedom."
+      )
+    }
+    return(NA_real_)
+  }
+  sig^2 * dof / (dof - 2)
+}
+
+
 # Get distributional variance for beta-family
 # ----------------------------------------------
 .variance_family_beta <- function(model, mu, phi) {
@@ -1467,6 +1562,13 @@
     tol = 1e-10
   )
   moments(root$root)[["var"]]
+}
+
+
+# cpglmm() with a log link, written as "log", as 0, or left at the default
+# ----------------------------------------------------------------------------
+.is_cpglmm_log_link <- function(model) {
+  inherits(model, "cpglmm") && isTRUE(.safe(model@link.power) == 0)
 }
 
 

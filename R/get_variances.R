@@ -77,10 +77,12 @@
 #'   \ifelse{html}{\out{&sigma;<sup>2</sup>}}{\eqn{\sigma^2}} (i.e. `sigma(model)^2`).
 #'   For `nlme::lme()` models with a residual variance function, it is the
 #'   mean of the fitted conditional residual variances across observations.
+#' - **Student's t:** Like Gaussian models, with the variance
+#'   \eqn{\sigma^2 \nu / (\nu - 2)}, where \eqn{\nu} are the degrees of freedom.
 #' - **Bernoulli:** For models with binary outcome, it is
 #'   \ifelse{html}{\out{&pi;<sup>2</sup>/3}}{\eqn{\pi^2 / 3}} for logit-link,
 #'   `1` for probit-link, and \ifelse{html}{\out{&pi;<sup>2</sup>/6}}{\eqn{\pi^2 / 6}}
-#'   for cloglog-links.
+#'   for cloglog-links and the `"loglog"` link of cumulative link models.
 #' - **Binomial:** For other binomial models, the distribution-specific variance
 #'   for Bernoulli models is used, divided by a weighting factor based on the
 #'   number of trials and successes.
@@ -181,6 +183,7 @@
 #'
 #' - Compound Poisson regression
 #' - Skew-normal regression
+#' - Student's t regression (`glmmTMB::t_family()`, `brms::student()`)
 #'
 #' For zero-inflated and hurdle models from **glmmTMB**, the distribution-specific
 #' variance refers to the full response. With zero probability `p`, and mean `m`

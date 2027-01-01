@@ -379,7 +379,9 @@ link_inverse.multinom_weightit <- function(x, ...) {
 }
 
 #' @export
-link_inverse.ordinal_weightit <- link_inverse.multinom_weightit
+link_inverse.ordinal_weightit <- function(x, ...) {
+  .ordinal_make_link(.get_ordinal_link(x$family))$linkinv
+}
 
 #' @export
 link_inverse.fastglm_multinom <- function(x, ...) {
@@ -430,7 +432,7 @@ link_inverse.fastglm_zi <- link_inverse.zeroinfl
 
 #' @export
 link_inverse.clm <- function(x, ...) {
-  stats::make.link(.get_ordinal_link(x))$linkinv
+  .ordinal_make_link(.get_ordinal_link(x))$linkinv
 }
 
 #' @export
@@ -446,9 +448,7 @@ link_inverse.serp <- link_inverse.clm
 link_inverse.mixor <- link_inverse.clm
 
 #' @export
-link_inverse.fastglm_ordinal <- function(x, ...) {
-  stats::make.link(link = x$link)$linkinv
-}
+link_inverse.fastglm_ordinal <- link_inverse.clm
 
 
 # mfx models ------------------------------------------------------
@@ -604,23 +604,11 @@ link_inverse.glmmadmb <- function(x, ...) {
 
 
 #' @export
-link_inverse.polr <- function(x, ...) {
-  link <- x$method
-  if (link == "logistic") {
-    link <- "logit"
-  }
-  stats::make.link(link)$linkinv
-}
+link_inverse.polr <- link_inverse.clm
 
 
 #' @export
-link_inverse.svyolr <- function(x, ...) {
-  link <- x$method
-  if (link == "logistic") {
-    link <- "logit"
-  }
-  stats::make.link(link)$linkinv
-}
+link_inverse.svyolr <- link_inverse.clm
 
 
 #' @export
@@ -859,6 +847,17 @@ link_inverse.mira <- function(x, ...) {
 
 
 # helper --------------
+
+# links of cumulative link models, "loglog" is not known by `stats::make.link()`
+.ordinal_make_link <- function(link) {
+  switch(link,
+    loglog = list(
+      linkfun = function(mu) -log(-log(mu)),
+      linkinv = function(eta) exp(-exp(-eta))
+    ),
+    stats::make.link(link)
+  )
+}
 
 # links that are known by brms, but not by `stats::make.link()`
 .brms_make_link <- function(link) {

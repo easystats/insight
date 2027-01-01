@@ -22,6 +22,15 @@
 
 ## Bug fixes
 
+* `get_variance()` returned a wrong distribution-specific variance for
+  `cplm::cpglmm()` models with the default log link or `link = "log"`. It used
+  the Poisson variance instead of the Tweedie variance, which it used only when
+  `link` was a number, such as `link = 0`. Earlier R2 and ICC values from
+  `performance::r2()` and `performance::icc()` for these models were wrong.
+
+* `get_priors()` now names the priors of *rstanarm* negative binomial models,
+  so `parameters::model_parameters()` no longer fails on them (#1438).
+
 * `get_data()` with `source = "frame"` no longer returns standardized values for
   terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
   models with a `subset` argument. For matrix columns, it no longer uses the
@@ -50,6 +59,18 @@
 * `format_number()` now handles negative numbers (prepending `"minus"`) and
   trims the leading whitespace from `"seventeen"`.
 
+* `get_data()` for paired t-tests and signed rank tests now returns the same
+  data frame for `t.test(p ~ 1)`, with `p <- Pair(x, y)`, as for `t.test(Pair(x,
+  y) ~ 1)` (#1454).
+
+* `get_data()` for `htest` objects no longer returns the data of another object
+  with the same name. It evaluated the names of the data in the global
+  environment, even if the test was called in a function. Functions such as
+  `effectsize::effectsize()`, `parameters::model_parameters()` and
+  `report::report()` then silently returned effect sizes for other data. The
+  data is now searched in the calling functions first, and it is only returned
+  if it reproduces the test.
+
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
 
@@ -60,6 +81,22 @@
 
 * `find_parameters()` for `stanmvreg` models no longer returns an empty list
   when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
+  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
+  `link_function()` returned the log-link for `polr` and `svyolr` models with
+  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
+  `ordinal_weightit` models with `"cloglog"` link.
+
+* `link_function()`, `link_inverse()` and `model_info()` now support the
+  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+
+* `get_predicted()` for `polr` models used the logit link to compute confidence
+  intervals for all methods. For other methods than `"logistic"`, many intervals
+  did not include the predicted probability.
+
+* `get_variance()` now returns the residual variance of `clmm` models with
+  `"cloglog"` or `"loglog"` link.
 
 * `find_parameters()` for `cgam` models now works with `component` values other
   than `"all"` by removing a redundant `match.arg()` call.
@@ -88,6 +125,17 @@
 * `get_simulated()` for `merMod` models no longer fails when
   `include_data = TRUE` and `data = NULL`.
 
+* `get_variance()` now includes the variance of all random slopes. Before, it
+  left out random slopes that are not present as fixed effects, and one or all
+  levels of a factor in terms without intercept, such as `(0 + f | g)` or
+  `ar1(time + 0 | g)`. It also used the wrong coding for random slopes of
+  factors in models that were fitted with the `contrasts` argument. The null
+  model has no predictors. The residual variance of Poisson, negative binomial
+  and similar models with random slopes was therefore also wrong, because it
+  depends on the null model. For all these models, `performance::r2()` and
+  `performance::icc()` return different values. They now agree with the
+  definition of Johnson (2014) and with package *MuMIn*.
+
 * `model_info()` for `mvord` models fixed the recursive default argument
   `verbose = verbose` to `verbose = TRUE`, and `model_info()` no longer flags
   regular negative binomial (`neg_binomial`) families as zero-inflated.
@@ -106,6 +154,13 @@
   responses like `log(y + 0.5)` or `sqrt(y + 3)`, which `find_transformation()`
   already detected. Previously it returned `NULL` and alerted that the
   functions could not be determined.
+
+* `get_variance()` now returns the variance of the t distribution for Student's
+  t models from *glmmTMB* and *brms*. Before, the residual variance was `sigma`,
+  so that ICC and R2 depended on the unit of the response.
+
+* `get_variance()` with `approximation = "trigamma"` returned a much too large
+  residual variance for ordered beta and Tweedie models.
 
 * `find_transformation()` returned `"log"` and `"sqrt"` for `log(y - 2)` and
   `sqrt(y - 3)`, so that predictions were back-transformed without the
@@ -321,6 +376,11 @@
   different statistics. For `scam::scam()` fits, it also returns the statistic
   values from the model summary (#135).
 
+* `format_table()` with `select` now places the columns named in the `idvars`
+  attribute of `x` before the formatted columns, in the same way as
+  `focal_terms`. Packages can use this attribute to mark columns that identify
+  a row, in addition to `Parameter` (see easystats/parameters#1023).
+
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
   cannot rebuild the transformed model matrix from new data. Confidence
@@ -485,6 +545,12 @@
 * `n_obs()` for *MCMCglmm* models returns the number of observations for
   models with heterogeneous residual structures such as `rcov = ~ idh(group):units`.
   Before, it returned the number of observations of the first residual term.
+
+* `get_data()` no longer returns rows with missing values in the weights, if the
+  weights are a vector outside of the data. Before, `get_data()` returned more
+  rows than `nobs()` for such models.
+
+* `find_transformation()` and `get_transformation()` no longer fail with "'length = 2' in coercion to 'logical(1)'" for models whose formula is a `Formula` object, such as models from package *mlogit*.
 
 * `get_datagrid()` gives an error that names the variable for numeric variables
   in `by` that contain only missing values. Before, the error was "missing
