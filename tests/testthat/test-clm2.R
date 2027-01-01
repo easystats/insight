@@ -133,3 +133,34 @@ test_that("is_multivariate", {
 test_that("find_statistic", {
   expect_identical(find_statistic(m1), "z-statistic")
 })
+
+test_that("link functions, all links", {
+  data(wine, package = "ordinal")
+  # predict.clm2() returns the probability of the observed category only
+  nd <- merge(
+    expand.grid(temp = levels(wine$temp), contact = levels(wine$contact)),
+    data.frame(rating = factor(1:5, levels(wine$rating)))
+  )
+  cells <- nd[nd$rating == "1", ]
+  X <- model.matrix(~ temp + contact, cells)[, -1]
+  # no "loglog", clm2() fails with 'could not find function "gfun"'
+  for (link in c("logistic", "probit", "cloglog", "cauchit")) {
+    m <- ordinal::clm2(rating ~ temp + contact, data = wine, link = link)
+    linkinv <- link_inverse(m)
+    expect_equal(link_function(m)(linkinv(0.7)), 0.7, tolerance = 1e-6)
+    probs <- matrix(predict(m, newdata = nd), nrow(cells))
+    cumulative <- linkinv(outer(-drop(X %*% m$beta), m$Theta, "+"))
+    # inner categories only, "ordinal" replaces infinite thresholds by large
+    # finite values, which is inexact for "cauchit"
+    expect_equal(
+      t(apply(cumulative, 1, diff)),
+      probs[, 2:4],
+      tolerance = 1e-6,
+      ignore_attr = TRUE
+    )
+    expect_identical(
+      model_info(m)$link_function,
+      if (link == "logistic") "logit" else link
+    )
+  }
+})

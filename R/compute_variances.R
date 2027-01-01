@@ -544,6 +544,15 @@
     # ----------------------
 
     resid.variance <- sig^2
+  } else if (isTRUE(faminfo$family %in% c("t", "student"))) {
+    # Student's t ----
+    # ----------------
+
+    resid.variance <- switch(
+      faminfo$link_function,
+      identity = .variance_family_student(model, sig, verbose = verbose),
+      .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+    )
   } else if (
     faminfo$is_binomial ||
       faminfo$is_betabinomial ||
@@ -603,6 +612,8 @@
         observation_level = pmean / y_factor / log(1 - pmean)^2 / (1 - pmean),
         pi^2 / (6 * y_factor)
       ),
+      # cumulative link models only
+      loglog = pi^2 / (6 * y_factor),
       .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
     )
 
@@ -1084,8 +1095,7 @@
             `negative binomial` = ((1 / mu) + (1 / dispersion_param))^-1,
             poisson = ,
             quasipoisson = mu / dispersion_param,
-            compois = mu^2 / dispersion_param,
-            dispersion_param / mu^2
+            mu^2 / dispersion_param
           )
         } else {
           switch(
@@ -1297,6 +1307,33 @@
   } else {
     stats::family(model)$variance(mu)
   }
+}
+
+
+# Get distributional variance for Student's t models
+# ----------------------------------------------
+# The variance of Student's t distribution is `sigma^2 * df / (df - 2)`. It is not
+# finite for two or fewer degrees of freedom.
+.variance_family_student <- function(model, sig, verbose = TRUE) {
+  dof <- .safe(
+    if (inherits(model, "brmsfit")) {
+      # `nu` is no parameter of the model if the formula has a fixed value
+      nu <- stats::formula(model)$pfix$nu
+      if (is.null(nu)) mean(as.matrix(model, variable = "nu")) else nu
+    } else {
+      unname(glmmTMB::family_params(model))
+    }
+  )
+  if (length(dof) != 1L || !is.finite(dof) || dof <= 2) {
+    if (verbose) {
+      format_warning(
+        "Can't calculate model's distribution-specific variance. Returning `NA`.",
+        "The variance of Student's t distribution is only finite for more than two degrees of freedom."
+      )
+    }
+    return(NA_real_)
+  }
+  sig^2 * dof / (dof - 2)
 }
 
 

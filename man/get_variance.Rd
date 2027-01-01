@@ -158,10 +158,12 @@ which depends on the model family.
 \ifelse{html}{\out{&sigma;<sup>2</sup>}}{\eqn{\sigma^2}} (i.e. \code{sigma(model)^2}).
 For \code{nlme::lme()} models with a residual variance function, it is the
 mean of the fitted conditional residual variances across observations.
+\item \strong{Student's t:} Like Gaussian models, with the variance
+\eqn{\sigma^2 \nu / (\nu - 2)}, where \eqn{\nu} are the degrees of freedom.
 \item \strong{Bernoulli:} For models with binary outcome, it is
 \ifelse{html}{\out{&pi;<sup>2</sup>/3}}{\eqn{\pi^2 / 3}} for logit-link,
 \code{1} for probit-link, and \ifelse{html}{\out{&pi;<sup>2</sup>/6}}{\eqn{\pi^2 / 6}}
-for cloglog-links.
+for cloglog-links and the \code{"loglog"} link of cumulative link models.
 \item \strong{Binomial:} For other binomial models, the distribution-specific variance
 for Bernoulli models is used, divided by a weighting factor based on the
 number of trials and successes.
@@ -278,6 +280,7 @@ Following model families are not yet validated, but should work:
 \itemize{
 \item Compound Poisson regression
 \item Skew-normal regression
+\item Student's t regression (\code{glmmTMB::t_family()}, \code{brms::student()})
 }
 
 For zero-inflated and hurdle models from \strong{glmmTMB}, the distribution-specific

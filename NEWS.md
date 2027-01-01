@@ -22,13 +22,8 @@
 
 ## Bug fixes
 
-* `get_data()` for `htest` objects no longer returns the data of another object
-  with the same name. It evaluated the names of the data in the global
-  environment, even if the test was called in a function. Functions such as
-  `effectsize::effectsize()`, `parameters::model_parameters()` and
-  `report::report()` then silently returned effect sizes for other data. The
-  data is now searched in the calling functions first, and it is only returned
-  if it reproduces the test.
+* `get_priors()` now names the priors of *rstanarm* negative binomial models,
+  so `parameters::model_parameters()` no longer fails on them (#1438).
 
 * `get_data()` with `source = "frame"` no longer returns standardized values for
   terms like `scale(x)` in `ivreg`, `segmented` and `MixMod` models, and in
@@ -62,6 +57,14 @@
   data frame for `t.test(p ~ 1)`, with `p <- Pair(x, y)`, as for `t.test(Pair(x,
   y) ~ 1)` (#1454).
 
+* `get_data()` for `htest` objects no longer returns the data of another object
+  with the same name. It evaluated the names of the data in the global
+  environment, even if the test was called in a function. Functions such as
+  `effectsize::effectsize()`, `parameters::model_parameters()` and
+  `report::report()` then silently returned effect sizes for other data. The
+  data is now searched in the calling functions first, and it is only returned
+  if it reproduces the test.
+
 * `export_table()` no longer fails when `by` gives more than one column
   position, such as `by = c(1, 2)`.
 
@@ -72,6 +75,22 @@
 
 * `find_parameters()` for `stanmvreg` models no longer returns an empty list
   when one of the parameter components (e.g., `random` or `sigma`) is `NULL`.
+
+* `link_function()`, `link_inverse()` and `model_info()` returned the log-link for
+  `clm`, `clm2`, `clmm`, `serp` and `mixor` models with `"cloglog"` link.
+  `link_function()` returned the log-link for `polr` and `svyolr` models with
+  `"cloglog"` or `"cauchit"` link, and `model_info()` returned it for
+  `ordinal_weightit` models with `"cloglog"` link.
+
+* `link_function()`, `link_inverse()` and `model_info()` now support the
+  `"loglog"` link of `clm`, `clmm`, `serp`, `polr` and `ordinal_weightit` models.
+
+* `get_predicted()` for `polr` models used the logit link to compute confidence
+  intervals for all methods. For other methods than `"logistic"`, many intervals
+  did not include the predicted probability.
+
+* `get_variance()` now returns the residual variance of `clmm` models with
+  `"cloglog"` or `"loglog"` link.
 
 * `find_parameters()` for `cgam` models now works with `component` values other
   than `"all"` by removing a redundant `match.arg()` call.
@@ -118,6 +137,13 @@
   responses like `log(y + 0.5)` or `sqrt(y + 3)`, which `find_transformation()`
   already detected. Previously it returned `NULL` and alerted that the
   functions could not be determined.
+
+* `get_variance()` now returns the variance of the t distribution for Student's
+  t models from *glmmTMB* and *brms*. Before, the residual variance was `sigma`,
+  so that ICC and R2 depended on the unit of the response.
+
+* `get_variance()` with `approximation = "trigamma"` returned a much too large
+  residual variance for ordered beta and Tweedie models.
 
 * `find_transformation()` returned `"log"` and `"sqrt"` for `log(y - 2)` and
   `sqrt(y - 3)`, so that predictions were back-transformed without the
@@ -312,6 +338,11 @@
   new attribute `statistic_type`, because parametric and smooth terms have
   different statistics. For `scam::scam()` fits, it also returns the statistic
   values from the model summary (#135).
+
+* `format_table()` with `select` now places the columns named in the `idvars`
+  attribute of `x` before the formatted columns, in the same way as
+  `focal_terms`. Packages can use this attribute to mark columns that identify
+  a row, in addition to `Parameter` (see easystats/parameters#1023).
 
 * `get_predicted()` gains methods for `plm::plm()` and `panelr::wbm()` models. They
   use the `predict()` methods of the packages, because `get_modelmatrix()`
