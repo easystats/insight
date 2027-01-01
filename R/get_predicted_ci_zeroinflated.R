@@ -79,13 +79,10 @@
 
   tryCatch(
     {
-      condformula <- .nobars(stats::formula(model)[-2])
-      ziformula <- .nobars(stats::formula(model$modelInfo$allForm$ziformula))
-
-      matrix.conditional <- stats::model.matrix(condformula, newdata)
+      matrix.conditional <- get_modelmatrix(model, data = newdata)
       beta.conditional <- lme4::fixef(model)$cond
 
-      matrix.zero_inflated <- stats::model.matrix(ziformula, newdata)
+      matrix.zero_inflated <- get_modelmatrix(model, data = newdata, component = "zi")
       beta.zero_inflated <- lme4::fixef(model)$zi
 
       .get_simulation_from_zi(
@@ -112,13 +109,10 @@
 
   tryCatch(
     {
-      condformula <- stats::formula(model, type = "fixed")
-      ziformula <- stats::formula(model, type = "zi_fixed")
-
-      matrix.conditional <- stats::model.matrix(condformula, newdata)
+      matrix.conditional <- get_modelmatrix(model, data = newdata)
       beta.conditional <- lme4::fixef(model, sub_model = "main")
 
-      matrix.zero_inflated <- stats::model.matrix(ziformula, newdata)
+      matrix.zero_inflated <- get_modelmatrix(model, data = newdata, type = "zi_fixed")
       beta.zero_inflated <- lme4::fixef(model, sub_model = "zero_part")
 
       .get_simulation_from_zi(
@@ -140,38 +134,12 @@
 # pscl::zeroinfl ----------------------
 
 .simulate_predictions_zeroinfl <- function(model, newdata, nsim = 1000) {
-  # check for at least to factor levels, in order to build contrasts
-  single_factor_levels <- sapply(newdata, function(i) is.factor(i) && nlevels(i) == 1)
-  if (any(single_factor_levels)) {
-    format_warning(
-      "Some factors in the data have only one level. Cannot compute model matrix for standard errors and confidence intervals."
-    )
-    return(NULL)
-  }
-
   tryCatch(
     {
-      condformula <- stats::as.formula(paste0(
-        "~",
-        safe_deparse(stats::formula(model)[[3]][[2]])
-      ))
-      ziformula <- stats::as.formula(paste0(
-        "~",
-        safe_deparse(stats::formula(model)[[3]][[3]])
-      ))
-
-      matrix.conditional <- stats::model.matrix(
-        condformula,
-        model = "count",
-        data = newdata
-      )
+      matrix.conditional <- get_modelmatrix(model, data = newdata, model = "count")
       beta.conditional <- stats::coef(model, model = "count")
 
-      matrix.zero_inflated <- stats::model.matrix(
-        ziformula,
-        model = "zero",
-        data = newdata
-      )
+      matrix.zero_inflated <- get_modelmatrix(model, data = newdata, model = "zero")
       beta.zero_inflated <- stats::coef(model, model = "zero")
 
       .get_simulation_from_zi(
