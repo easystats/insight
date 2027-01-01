@@ -14,7 +14,10 @@
 #' @name get_sigma
 #'
 #' @param x A model.
-#' @param ci Scalar, the CI level. The default (`NULL`) returns no CI.
+#' @param ci Scalar, the CI level. The default (`NULL`) returns no CI. CIs are
+#' based on the chi-squared distribution of the residual sum of squares with the
+#' residual degrees of freedom. They are only available for models that estimate
+#' sigma from the deviance and these degrees of freedom, such as `lm()`.
 #' @param ... For internal use.
 #' @inheritParams find_parameters
 #'
@@ -42,6 +45,11 @@
 #' residual standard deviation is accessed using the square-root from
 #' `get_variance_residual()`.
 #'
+#' For `survreg` and `gamlss` models, the scale parameter of the model is
+#' returned. This is the residual standard deviation for Gaussian models. If
+#' the residual standard deviation varies between observations, for example in
+#' `mmrm` models with one variance per visit, `get_sigma()` returns `NULL`.
+#'
 #' @references Gelman, A., Hill, J., & Vehtari, A. (2020). Regression and Other
 #' Stories. Cambridge University Press.
 #'
@@ -54,7 +62,7 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
   s <- .get_sigma(x, verbose = verbose, ...)
 
   # Confidence interval for sigma
-  ci <- .safe(.get_sigma_ci(x, ci = ci))
+  ci <- .safe(.get_sigma_ci(x, s, ci = ci))
 
   if (!is.null(ci)) {
     attributes(s) <- c(attributes(s), ci)
@@ -251,6 +259,33 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
 }
 
 
+# `deviance()` returns minus twice the log-likelihood, or the sum of the squared
+# deviance residuals, for the next three classes. Thus, `stats::sigma()` does not
+# return the residual standard deviation.
+
+.get_sigma.survreg <- function(x, ...) {
+  # one scale per stratum for models with `strata()`
+  .constant_sigma(x$scale)
+}
+
+
+.get_sigma.gamlss <- function(x, ...) {
+  # fitted values, which vary if sigma is modelled with predictors
+  .constant_sigma(x$sigma.fv)
+}
+
+
+.get_sigma.mmrm_tmb <- function(x, ...) {
+  check_if_installed("mmrm")
+  # a list of covariance matrices for models with groups
+  vc <- mmrm::component(x, "varcor")
+  if (!is.list(vc)) {
+    vc <- list(vc)
+  }
+  .constant_sigma(sqrt(unlist(lapply(vc, diag))))
+}
+
+
 .get_sigma.cpglmm <- function(x, ...) {
   s <- .safe(stats::deviance(x)[["sigmaML"]])
   if (!is.null(s)) {
@@ -367,6 +402,17 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
 }
 
 
+# returns `NULL` if there is more than one residual standard deviation
+.constant_sigma <- function(s) {
+  if (is_empty_object(s) || !isTRUE(all.equal(min(s), max(s)))) {
+    return(NULL)
+  }
+  s <- as.vector(s)[1]
+  class(s) <- c("insight_aux", class(s))
+  s
+}
+
+
 # default handling ---------------
 
 .get_sigma.default <- function(x, verbose = TRUE, ...) {
@@ -404,19 +450,24 @@ get_sigma <- function(x, ci = NULL, verbose = TRUE, ...) {
 
 # Methods -----------------------------------------------------------------
 
-.get_sigma_ci <- function(x, ci = 0.95, ...) {
-  # TODO: What does it work for Bayesian models?
-
+.get_sigma_ci <- function(x, s, ci = 0.95, ...) {
   if (is.null(ci) || is.na(ci)) {
     return(NULL)
   }
 
+  dev <- get_deviance(x, verbose = FALSE)
+  dof <- get_df(x, type = "residual", verbose = FALSE)
+
+  # The deviance is not a residual sum of squares for all models, and sigma is
+  # not always based on it, e.g. for robust or mixed models. The chi-squared
+  # distribution does not apply to these models.
+  if (!isTRUE(all.equal(as.numeric(s)^2 * dof, dev))) {
+    return(NULL)
+  }
+
   alpha <- 1 - ci
-  dev <- get_deviance(x)
-  n <- n_obs(x)
-  ## FIXME: use residual df instead of n?
-  low <- dev / stats::qchisq(1 - alpha / 2, n)
-  high <- dev / stats::qchisq(alpha / 2, n)
+  low <- dev / stats::qchisq(1 - alpha / 2, dof)
+  high <- dev / stats::qchisq(alpha / 2, dof)
   list(CI_low = sqrt(low), CI_high = sqrt(high))
 }
 

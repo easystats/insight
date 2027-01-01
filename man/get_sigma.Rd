@@ -9,7 +9,10 @@ get_sigma(x, ci = NULL, verbose = TRUE, ...)
 \arguments{
 \item{x}{A model.}
 
-\item{ci}{Scalar, the CI level. The default (\code{NULL}) returns no CI.}
+\item{ci}{Scalar, the CI level. The default (\code{NULL}) returns no CI. CIs are
+based on the chi-squared distribution of the residual sum of squares with the
+residual degrees of freedom. They are only available for models that estimate
+sigma from the deviance and these degrees of freedom, such as \code{lm()}.}
 
 \item{verbose}{Toggle messages and warnings.}
 
@@ -54,6 +57,11 @@ sigma as square-root of the model-deviance divided by the residual degrees of
 freedom. Finally, if even this approach fails, and \code{x} is a mixed model, the
 residual standard deviation is accessed using the square-root from
 \code{get_variance_residual()}.
+
+For \code{survreg} and \code{gamlss} models, the scale parameter of the model is
+returned. This is the residual standard deviation for Gaussian models. If
+the residual standard deviation varies between observations, for example in
+\code{mmrm} models with one variance per visit, \code{get_sigma()} returns \code{NULL}.
 }
 
 \examples{

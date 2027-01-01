@@ -165,6 +165,19 @@
   log-likelihood and a warning. `get_loglikelihood()` does not warn for other
   unknown transformations such as `scale(y)`, as before.
 
+* `get_sigma()` returned a value based on the log-likelihood instead of the
+  residual standard deviation for `survreg` (including `tobit`), `gamlss` and
+  `mmrm` models, and zero for `speedlm` models. For Gaussian `survreg` models,
+  prediction intervals of `get_predicted()` had the wrong width. `get_sigma()`
+  now returns `NULL` if there is more than one residual standard deviation.
+
+* Confidence intervals of `get_sigma()` use the residual degrees of freedom, not
+  the number of observations. They are no longer returned if sigma is not based
+  on the deviance, such as for mixed, robust or `glmmTMB` models.
+
+* `get_deviance()` returned zero for `speedlm` models and for models without
+  residuals.
+
 # insight 1.8.0
 
 ## New supported models

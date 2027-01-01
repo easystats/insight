@@ -170,3 +170,14 @@ test_that("find_statistic", {
   expect_identical(find_statistic(m1), "t-statistic")
   expect_identical(find_statistic(m2), "t-statistic")
 })
+
+test_that("get_deviance and get_sigma", {
+  m <- stats::lm(Sepal.Length ~ Petal.Width + Species, data = iris)
+  expect_equal(get_deviance(m1), stats::deviance(m), tolerance = 1e-6)
+  expect_equal(
+    get_sigma(m1, ci = 0.95),
+    get_sigma(m, ci = 0.95),
+    tolerance = 1e-6,
+    ignore_attr = "class"
+  )
+})

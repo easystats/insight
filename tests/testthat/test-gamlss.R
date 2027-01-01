@@ -270,3 +270,12 @@ test_that("get_predicted, arguments passed on to predict()", {
     tolerance = 1e-8
   )
 })
+
+test_that("get_sigma", {
+  # sigma is modelled with predictors
+  expect_null(get_sigma(m_gamlss1))
+
+  m <- gamlss::gamlss(mpg ~ wt, data = mtcars, trace = FALSE)
+  rss <- stats::deviance(stats::lm(mpg ~ wt, data = mtcars))
+  expect_equal(as.numeric(get_sigma(m)), sqrt(rss / 32), tolerance = 1e-4)
+})

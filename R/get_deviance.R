@@ -34,12 +34,19 @@ get_deviance.default <- function(x, verbose = TRUE, ...) {
     dev <- .safe(x$deviance)
   }
   if (is.null(dev)) {
-    dev <- .safe(sum(
-      get_residuals(x, weighted = TRUE, verbose = verbose)^2,
-      na.rm = TRUE
-    ))
+    res <- .safe(get_residuals(x, weighted = TRUE, verbose = verbose))
+    # the sum of `NULL` is zero
+    if (!is.null(res)) {
+      dev <- sum(res^2, na.rm = TRUE)
+    }
   }
   dev
+}
+
+
+#' @export
+get_deviance.speedlm <- function(x, ...) {
+  x$RSS
 }
 
 
