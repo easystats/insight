@@ -493,3 +493,25 @@ test_that("detect custom families", {
   out <- model_info(km1)
   expect_true(out$is_zero_inflated)
 })
+
+test_that("get_data restores variables in scale()", {
+  set.seed(1)
+  d <- data.frame(x = rnorm(200), z = rgamma(200, 6, 1.2), g = gl(10, 20))
+  d$y <- rpois(200, 2) * rbinom(200, 1, 0.7)
+  m <- GLMMadaptive::mixed_model(
+    y ~ x + scale(z),
+    random = ~ 1 | g,
+    data = d,
+    family = GLMMadaptive::zi.poisson(),
+    zi_fixed = ~ scale(z)
+  )
+  expect_equal(get_data(m, source = "frame")$z, d$z, ignore_attr = TRUE)
+  # no zero-inflation component
+  m <- GLMMadaptive::mixed_model(
+    y ~ x + scale(z),
+    random = ~ 1 | g,
+    data = d,
+    family = poisson()
+  )
+  expect_equal(get_data(m, source = "frame")$z, d$z, ignore_attr = TRUE)
+})

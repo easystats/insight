@@ -39,7 +39,9 @@ compatibility with \code{stats::logLik()}. Setting it to \code{TRUE} will
 overwrite the \code{estimator} argument and is thus equivalent to setting
 \code{estimator="REML"}. It will give the same results as
 \code{stats::logLik(..., REML=TRUE)}. Note that individual log-likelihoods
-are not available under REML.}
+are not available under REML.
+If the ML log-likelihood is requested for a mixed model that was fitted by
+REML, it is evaluated at the REML estimates. The model is not refitted.}
 
 \item{check_response}{Logical, if \code{TRUE}, checks if the response variable
 is transformed (like \code{log()} or \code{sqrt()}), and if so, returns a corrected
