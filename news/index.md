@@ -536,6 +536,20 @@ CRAN release: 2026-12-16
   `rcov = ~ idh(group):units`. Before, it returned the number of
   observations of the first residual term.
 
+- [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  no longer returns rows with missing values in the weights, if the
+  weights are a vector outside of the data. Before,
+  [`get_data()`](https://easystats.github.io/insight/reference/get_data.md)
+  returned more rows than [`nobs()`](https://rdrr.io/r/stats/nobs.html)
+  for such models.
+
+- [`find_transformation()`](https://easystats.github.io/insight/reference/find_transformation.md)
+  and
+  [`get_transformation()`](https://easystats.github.io/insight/reference/get_transformation.md)
+  no longer fail with “‘length = 2’ in coercion to ‘logical(1)’” for
+  models whose formula is a `Formula` object, such as models from
+  package *mlogit*.
+
 - [`get_datagrid()`](https://easystats.github.io/insight/reference/get_datagrid.md)
   gives an error that names the variable for numeric variables in `by`
   that contain only missing values. Before, the error was “missing value

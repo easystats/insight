@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">insight</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -122,6 +122,8 @@
 <li><p><code><a href="../reference/find_formula.html">find_formula()</a></code> and functions that depend on it, such as <code><a href="../reference/find_predictors.html">find_predictors()</a></code>, failed for <em>mclogit</em> models with random effects written in parentheses, e.g. <code>random = (~ 1 | g)</code>, and returned <code>NULL</code> (strengejacke/ggeffects#667).</p></li>
 <li><p><code><a href="../reference/get_predicted.html">get_predicted()</a></code> for <code>mblogit()</code> models (package <em>mclogit</em>) returned log-odds instead of probabilities for <code>predict = "expectation"</code>, without the reference category of the response and without standard errors. It now returns the predicted probabilities of all response categories, with standard errors and confidence intervals. <code>predict = "link"</code> and <code>predict = "classification"</code> are also supported.</p></li>
 <li><p><code><a href="../reference/n_obs.html">n_obs()</a></code> for <em>MCMCglmm</em> models returns the number of observations for models with heterogeneous residual structures such as <code>rcov = ~ idh(group):units</code>. Before, it returned the number of observations of the first residual term.</p></li>
+<li><p><code><a href="../reference/get_data.html">get_data()</a></code> no longer returns rows with missing values in the weights, if the weights are a vector outside of the data. Before, <code><a href="../reference/get_data.html">get_data()</a></code> returned more rows than <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> for such models.</p></li>
+<li><p><code><a href="../reference/find_transformation.html">find_transformation()</a></code> and <code><a href="../reference/get_transformation.html">get_transformation()</a></code> no longer fail with “‘length = 2’ in coercion to ‘logical(1)’” for models whose formula is a <code>Formula</code> object, such as models from package <em>mlogit</em>.</p></li>
 <li><p><code><a href="../reference/get_datagrid.html">get_datagrid()</a></code> gives an error that names the variable for numeric variables in <code>by</code> that contain only missing values. Before, the error was “missing value where TRUE/FALSE needed”.</p></li>
 <li><p><code><a href="../reference/get_datagrid.html">get_datagrid()</a></code> no longer fails for numeric variables that contain whole numbers and missing values.</p></li>
 <li><p><code><a href="../reference/export_table.html">export_table()</a></code> uses the minimum column width in <code>width</code> also when <code>align</code> is specified. Before, <code>width</code> was ignored in this case.</p></li>
