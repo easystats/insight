@@ -109,6 +109,7 @@ find_statistic.AGGTEobj <- find_statistic.MP
 
 #' @export
 get_varcov.MP <- function(x, ...) {
+  .check_get_varcov_dots(x, ...)
   out <- as.matrix(x$V_analytical)
   dimnames(out) <- list(.did_estimates(x)$Parameter, .did_estimates(x)$Parameter)
   out

@@ -73,6 +73,7 @@ get_parameters.unmarkedFit <- function(x, component = "all", ...) {
 
 #' @export
 get_varcov.unmarkedFit <- function(x, component = "all", ...) {
+  .check_get_varcov_dots(x, ...)
   est <- names(.unmarked_estimates(x))
   type <- if (identical(component, "all")) NULL else est[.unmarked_component(est) %in% component]
   check_if_installed("unmarked")
