@@ -22,6 +22,12 @@
 
 ## Bug fixes
 
+* `get_variance()` returned a wrong distribution-specific variance for
+  `cplm::cpglmm()` models with the default log link or `link = "log"`. It used
+  the Poisson variance instead of the Tweedie variance, which it used only when
+  `link` was a number, such as `link = 0`. Earlier R2 and ICC values from
+  `performance::r2()` and `performance::icc()` for these models were wrong.
+
 * `get_priors()` now names the priors of *rstanarm* negative binomial models,
   so `parameters::model_parameters()` no longer fails on them (#1438).
 
