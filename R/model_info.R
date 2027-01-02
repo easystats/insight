@@ -1273,19 +1273,12 @@ model_info.glmgee <- function(x, ...) {
 
 #' @export
 model_info.cpglmm <- function(x, ...) {
-  link <- parse(text = safe_deparse(x@call))[[1]]$link
-  if (is.null(link)) {
-    link <- "log"
-  }
-  if (is.numeric(link)) {
-    link <- "tweedie"
-  }
   .retrieve_model_info(
     x = x,
-    fitfam = "poisson",
+    fitfam = "tweedie",
     logit.link = FALSE,
     multi.var = FALSE,
-    link.fun = link,
+    link.fun = .cplm_link_name(x),
     ...
   )
 }
@@ -1724,3 +1717,19 @@ model_info.externX <- function(x, verbose = TRUE, ...) {
 
 #' @export
 model_info.externVar <- model_info.externX
+
+
+# cplm models use power links, given as a name or as a number. We use the name
+# of the link power stored in the model, so that the same link gets the same
+# name however it was written
+.cplm_link_name <- function(x) {
+  link_power <- .safe(x@link.power)
+  if (is.null(link_power)) {
+    return("log")
+  }
+  known_links <- c(log = 0, identity = 1, sqrt = 0.5, inverse = -1)
+  if (link_power %in% known_links) {
+    return(names(known_links)[match(link_power, known_links)])
+  }
+  paste0("mu^", format(link_power, digits = 15, decimal.mark = "."))
+}

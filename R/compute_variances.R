@@ -686,16 +686,22 @@
     # Tweedie  ----
     # -------------
 
-    resid.variance <- .variance_distributional(
-      model,
-      faminfo = faminfo,
-      sig = sig,
-      model_null = model_null,
-      revar_null = revar_null,
-      approx_method = approx_method,
-      name = name,
-      verbose = verbose
-    )
+    # Nakagawa et al. 2017 give the distribution-specific variance of
+    # cpglmm() models for the log link only
+    if (inherits(model, "cpglmm") && !identical(faminfo$link_function, "log")) {
+      resid.variance <- .badlink(faminfo$link_function, faminfo$family, verbose = verbose)
+    } else {
+      resid.variance <- .variance_distributional(
+        model,
+        faminfo = faminfo,
+        sig = sig,
+        model_null = model_null,
+        revar_null = revar_null,
+        approx_method = approx_method,
+        name = name,
+        verbose = verbose
+      )
+    }
   } else if (faminfo$is_count || faminfo$family == "compois") {
     # count  ----
     # -----------
@@ -890,11 +896,10 @@
 ) {
   check_if_installed("lme4", "to compute variances for mixed models")
 
-  # cpglmm() models always have a Tweedie distribution. model_info() labels the
-  # link as "tweedie" only if it was given as a number, so we also need to check
-  # for the log link ("log" or the default), which has a link power of 0
-  tweedie_link <- identical(faminfo$link_function, "tweedie") ||
-    .is_cpglmm_log_link(model)
+  # the distribution-specific variance of cpglmm() models is computed
+  # differently from that of glmmTMB's Tweedie models, see
+  # ".variance_family_tweedie()"
+  cpglmm_tweedie <- inherits(model, "cpglmm")
 
   # ------------------------------------------------------------------
   # approximation of distributional variance, see Nakagawa et al. 2017
@@ -1031,7 +1036,7 @@
   } else {
     tryCatch(
       {
-        if (tweedie_link) {
+        if (cpglmm_tweedie) {
           # Tweedie models ------------------------------------------------------
           # ---------------------------------------------------------------------
           dispersion_param <- .variance_family_tweedie(model, mu, sig)
@@ -1137,9 +1142,9 @@
 
         # now compute cvsquared -------------------------------------------
 
-        # for cpglmm with tweedie link, the model is not of tweedie family,
-        # only the link function is tweedie
-        if (tweedie_link) {
+        # for cpglmm, ".variance_family_tweedie()" already returns the squared
+        # coefficient of variation
+        if (cpglmm_tweedie) {
           dispersion_param
         } else if (identical(approx_method, "trigamma")) {
           switch(
@@ -1562,13 +1567,6 @@
     tol = 1e-10
   )
   moments(root$root)[["var"]]
-}
-
-
-# cpglmm() with a log link, written as "log", as 0, or left at the default
-# ----------------------------------------------------------------------------
-.is_cpglmm_log_link <- function(model) {
-  inherits(model, "cpglmm") && isTRUE(.safe(model@link.power) == 0)
 }
 
 

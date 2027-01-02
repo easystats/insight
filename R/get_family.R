@@ -48,6 +48,29 @@ get_family.model_fit <- function(x, ...) {
 }
 
 #' @export
+get_family.cpglmm <- function(x, ...) {
+  # cplm models have a Tweedie distribution with a power link
+  var_power <- if (inherits(x, "bcplm")) {
+    # the draws are ordered as coefficients, phi, p. We don't select "p" by name,
+    # because a predictor can have that name, too
+    p_column <- x@dims[["n.beta"]] + 2
+    mean(unlist(lapply(x@sims.list, function(i) i[, p_column])))
+  } else {
+    x@p
+  }
+  .safe({
+    check_if_installed("statmod")
+    statmod::tweedie(var.power = var_power, link.power = x@link.power)
+  })
+}
+
+#' @export
+get_family.cpglm <- get_family.cpglmm
+
+#' @export
+get_family.bcplm <- get_family.cpglmm
+
+#' @export
 get_family.sdmTMB <- function(x, ...) {
   check_if_installed("sdmTMB")
   f <- x$family
