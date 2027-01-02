@@ -164,3 +164,5 @@ test_that("cplm, tweedie", {
   )
   expect_equal(out$R2_marginal, out3$R2_marginal, tolerance = 1e-1, ignore_attr = TRUE)
 })
+
+unloadNamespace("cplm")
