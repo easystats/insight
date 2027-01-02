@@ -22,6 +22,27 @@
 
 ## Bug fixes
 
+* `model_info()` now reports `cplm::cpglmm()`, `cplm::cpglm()` and
+  `cplm::bcplm()` models as Tweedie models, with family `"tweedie"` and
+  `is_count` and `is_poisson` set to `FALSE`, as for *glmmTMB* models with
+  `family = tweedie()`. Before, it reported them as Poisson count models, so
+  functions in other easystats packages that check for count models treated
+  them as such. For example, `bayestestR::rope_range()` used its rule for count
+  models, and `performance::check_zeroinflation()` compared the observed zeros
+  with a Poisson prediction. The `link_function` element is now named from the
+  model's link power, so the same link gets the same name however it was written
+  (`"log"` for the default, `link = "log"` or `link = 0`). Before, any numeric
+  link was called `"tweedie"`.
+
+* `get_family()` returns the Tweedie family for `cplm::cpglmm()`,
+  `cplm::cpglm()` and `cplm::bcplm()` models. Before, it returned the Poisson
+  family, or `NULL` if `link` was a number.
+
+* `get_variance()` now warns and returns `NA` for the distribution-specific
+  variance of `cplm::cpglmm()` models with a link other than log. Before, it
+  returned a value, but Nakagawa et al. (2017) give the Tweedie variance only
+  for the log link.
+
 * `get_variance()` returned a wrong distribution-specific variance for
   `cplm::cpglmm()` models with the default log link or `link = "log"`. It used
   the Poisson variance instead of the Tweedie variance, which it used only when

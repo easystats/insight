@@ -16,8 +16,35 @@ data("FineRoot", package = "cplm")
 m1 <- cpglmm(RLD ~ Stock + Spacing + (1 | Plant), data = FineRoot)
 
 test_that("model_info", {
-  expect_true(model_info(m1)$is_count)
-  expect_false(model_info(m1)$is_linear)
+  out <- model_info(m1)
+  expect_identical(out$family, "tweedie")
+  expect_identical(out$link_function, "log")
+  expect_true(out$is_tweedie)
+  expect_false(out$is_count)
+  expect_false(out$is_poisson)
+  expect_false(out$is_linear)
+})
+
+test_that("model_info, link name from the link power", {
+  m_log <- cpglm(RLD ~ Stock + Spacing, data = FineRoot, link = "log")
+  m_zero <- cpglm(RLD ~ Stock + Spacing, data = FineRoot, link = 0)
+  m_sqrt <- cpglm(RLD ~ Stock + Spacing, data = FineRoot, link = "sqrt")
+  m_half <- cpglm(RLD ~ Stock + Spacing, data = FineRoot, link = 0.5)
+  m_power <- cpglm(RLD ~ Stock + Spacing, data = FineRoot, link = 0.3)
+  expect_identical(model_info(m_log)$link_function, "log")
+  expect_identical(model_info(m_zero)$link_function, "log")
+  expect_identical(model_info(m_sqrt)$link_function, "sqrt")
+  expect_identical(model_info(m_half)$link_function, "sqrt")
+  expect_identical(model_info(m_power)$link_function, "mu^0.3")
+  expect_identical(model_info(m_log)$family, "tweedie")
+  expect_false(model_info(m_log)$is_count)
+})
+
+test_that("get_family", {
+  out <- get_family(m1)
+  expect_identical(out$family, "Tweedie")
+  expect_equal(out$linkinv(0.2), exp(0.2), tolerance = 1e-6)
+  expect_equal(out$variance(2), 2^m1@p, tolerance = 1e-6)
 })
 
 test_that("find_predictors", {
@@ -192,6 +219,22 @@ test_that("get_variance, Tweedie variance for every way of writing the log link"
     tolerance = 1e-4,
     ignore_attr = TRUE
   )
+})
+
+test_that("get_variance, no Tweedie variance for links other than log", {
+  skip_on_cran()
+  m_sqrt <- cpglmm(RLD ~ Stock + Spacing + (1 | Plant), data = FineRoot, link = "sqrt")
+  expect_warning(
+    get_variance(m_sqrt, component = "distribution"),
+    "not yet supported"
+  )
+  out <- suppressWarnings(get_variance(m_sqrt, component = "distribution"))
+  expect_true(is.na(out$var.distribution))
+})
+
+test_that("get_predicted, standard errors", {
+  out <- as.data.frame(get_predicted(m1, ci = 0.95))
+  expect_false(anyNA(out$SE))
 })
 
 test_that("find_random_slopes", {
