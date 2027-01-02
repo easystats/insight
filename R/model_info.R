@@ -1727,12 +1727,9 @@ model_info.externVar <- model_info.externX
   if (is.null(link_power)) {
     return("log")
   }
-  switch(
-    as.character(link_power),
-    `0` = "log",
-    `1` = "identity",
-    `0.5` = "sqrt",
-    `-1` = "inverse",
-    paste0("mu^", link_power)
-  )
+  known_links <- c(log = 0, identity = 1, sqrt = 0.5, inverse = -1)
+  if (link_power %in% known_links) {
+    return(names(known_links)[match(link_power, known_links)])
+  }
+  paste0("mu^", format(link_power, digits = 15, decimal.mark = "."))
 }

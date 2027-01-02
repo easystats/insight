@@ -51,7 +51,10 @@ get_family.model_fit <- function(x, ...) {
 get_family.cpglmm <- function(x, ...) {
   # cplm models have a Tweedie distribution with a power link
   var_power <- if (inherits(x, "bcplm")) {
-    mean(unlist(lapply(x@sims.list, function(i) i[, "p"])))
+    # the draws are ordered as coefficients, phi, p. We don't select "p" by name,
+    # because a predictor can have that name, too
+    p_column <- x@dims[["n.beta"]] + 2
+    mean(unlist(lapply(x@sims.list, function(i) i[, p_column])))
   } else {
     x@p
   }

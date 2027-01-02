@@ -38,6 +38,12 @@ test_that("model_info, link name from the link power", {
   expect_identical(model_info(m_power)$link_function, "mu^0.3")
   expect_identical(model_info(m_log)$family, "tweedie")
   expect_false(model_info(m_log)$is_count)
+
+  # names don't depend on the decimal mark
+  withr::with_options(list(OutDec = ","), {
+    expect_identical(model_info(m_half)$link_function, "sqrt")
+    expect_identical(model_info(m_power)$link_function, "mu^0.3")
+  })
 })
 
 test_that("get_family", {
@@ -45,6 +51,23 @@ test_that("get_family", {
   expect_identical(out$family, "Tweedie")
   expect_equal(out$linkinv(0.2), exp(0.2), tolerance = 1e-6)
   expect_equal(out$variance(2), 2^m1@p, tolerance = 1e-6)
+})
+
+test_that("get_family, bcplm with a predictor named p", {
+  d <- FineRoot
+  d$p <- as.numeric(d$Stock)
+  set.seed(42)
+  m_bayes <- bcplm(
+    RLD ~ p + Spacing,
+    data = d,
+    n.iter = 200,
+    tune.iter = 100,
+    n.chains = 2,
+    n.report = 0
+  )
+  # the last column holds the draws of the Tweedie power
+  power <- mean(unlist(lapply(m_bayes@sims.list, function(i) i[, 5])))
+  expect_equal(get_family(m_bayes)$variance(2), 2^power, tolerance = 1e-6)
 })
 
 test_that("find_predictors", {
